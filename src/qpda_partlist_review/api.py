@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from qpda_partlist_review.assemble import assemble, render, render_command
+from qpda_partlist_review.assemble import assemble
 from qpda_partlist_review.check import CheckResult, check_prompt
+from qpda_partlist_review.deploy import deploy
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import (
     Criterion,
@@ -28,6 +29,7 @@ from qpda_partlist_review.runner import (
     run,
 )
 from qpda_partlist_review.sessions import SessionFormat, first_user_message, session_format
+from qpda_partlist_review.site import stage_site
 from qpda_partlist_review.sync import sync
 from qpda_partlist_review.tools import Component, ToolEntry, load_tool
 
@@ -52,6 +54,7 @@ __all__ = [
     "check_prompt",
     "claude_command",
     "default_replacements",
+    "deploy",
     "fetch_json",
     "find_root",
     "first_user_message",
@@ -67,10 +70,9 @@ __all__ = [
     "prompt_kind",
     "redact_file",
     "redact_text",
-    "render",
-    "render_command",
     "render_prompt",
     "run",
     "session_format",
+    "stage_site",
     "sync",
 ]

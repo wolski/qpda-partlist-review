@@ -532,7 +532,7 @@ def run(
         harness: "claude-code", "pi" or "codex".
         model: Model id; for pi ``<provider>/<model id>``.
         kind: "review" or "adversary".
-        report: For adversary runs, the checked ``report.qmd``, with its ``session.jsonl``
+        report: For adversary runs, the checked ``report.md``, with its ``session.jsonl``
             next to it.
         workdir_base: Folder for the run directory; defaults to the system temporary folder.
         pi_agent_dir: pi's agent folder; defaults to ``$PI_CODING_AGENT_DIR`` or

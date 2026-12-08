@@ -35,6 +35,10 @@ dev = [
 workflow = [
     "snakemake>=9,<10",
 ]
+docs = [
+    "pymdown-extensions>=11,<12",
+    "zensical==0.0.43",
+]
 
 [tool.ruff]
 line-length = 100

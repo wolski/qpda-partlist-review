@@ -8,4 +8,5 @@ dist/
 *.egg-info/
 uv.lock
 logs/
+public/
 .snakemake/

@@ -59,7 +59,7 @@ def _linked_base(tmp_path: Path) -> Path:
 
 
 def _fake_report(tmp_path: Path, source: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    report = tmp_path / "fake-report.qmd"
+    report = tmp_path / "fake-report.md"
     extra = "\nCloned into RUN_DIR/src/alphalib; cache in HOME_DIR/.cache.\n"
     report.write_text(source.read_text(encoding="utf-8") + extra, encoding="utf-8")
     monkeypatch.setenv("FAKE_REPORT", str(report))
@@ -240,7 +240,7 @@ def test_dry_run_of_codex_copies_only_its_skill(
         "codex",
         "gpt-6.2-sol",
         kind="review" if kind == "review" else "adversary",
-        report=None if kind == "review" else repo / ALPHA_RUN / "report.qmd",
+        report=None if kind == "review" else repo / ALPHA_RUN / "report.md",
         workdir_base=tmp_path,
         execute=False,
     )
@@ -254,7 +254,7 @@ def test_dry_run_of_codex_copies_only_its_skill(
 
 
 def test_adversary_dry_run_copies_the_inputs(repo: Path, tmp_path: Path) -> None:
-    report = repo / ALPHA_RUN / "report.qmd"
+    report = repo / ALPHA_RUN / "report.md"
     result = run(
         repo,
         "alpha",
@@ -269,10 +269,10 @@ def test_adversary_dry_run_copies_the_inputs(repo: Path, tmp_path: Path) -> None
     inputs = result.run_dir / "input"
     assert sorted(path.name for path in inputs.iterdir()) == [
         "prompt_check.txt",
-        "report.qmd",
+        "report.md",
         "session.jsonl",
     ]
-    assert (inputs / "report.qmd").read_bytes() == report.read_bytes()
+    assert (inputs / "report.md").read_bytes() == report.read_bytes()
     assert (inputs / "prompt_check.txt").read_text(encoding="utf-8").startswith("passed")
     command = list(result.command)
     assert command[command.index("--skill") + 1].endswith("qpda-adversary-review")
@@ -281,7 +281,7 @@ def test_adversary_dry_run_copies_the_inputs(repo: Path, tmp_path: Path) -> None
 def test_review_run_with_fake_claude(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     result = run(
         repo,
         "alpha",
@@ -292,7 +292,7 @@ def test_review_run_with_fake_claude(
     )
     destination = repo / ALPHA_RUN
     assert result.destination == destination
-    report = (destination / "report.qmd").read_text(encoding="utf-8")
+    report = (destination / "report.md").read_text(encoding="utf-8")
     assert "Cloned into <run-dir>/src/alphalib; cache in <home>/.cache." in report
     session = (destination / "session.jsonl").read_text(encoding="utf-8")
     assert '"cwd": "<run-dir>"' in session
@@ -317,9 +317,9 @@ def test_review_run_with_fake_claude(
 def test_adversary_run_with_fake_pi(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _fake_report(tmp_path, DATA / "repo" / ALPHA_ADVERSARY_RUN / "adversary.qmd", monkeypatch)
-    monkeypatch.setenv("FAKE_REPORT_NAME", "adversary.qmd")
-    (repo / ALPHA_ADVERSARY_RUN / "adversary.qmd").unlink()
+    _fake_report(tmp_path, DATA / "repo" / ALPHA_ADVERSARY_RUN / "adversary.md", monkeypatch)
+    monkeypatch.setenv("FAKE_REPORT_NAME", "adversary.md")
+    (repo / ALPHA_ADVERSARY_RUN / "adversary.md").unlink()
     result = run(
         repo,
         "alpha",
@@ -327,12 +327,12 @@ def test_adversary_run_with_fake_pi(
         "pi",
         "anthropic/claude-sonnet-4-5",
         kind="adversary",
-        report=repo / ALPHA_RUN / "report.qmd",
+        report=repo / ALPHA_RUN / "report.md",
         workdir_base=tmp_path,
     )
     destination = repo / ALPHA_ADVERSARY_RUN
     assert result.destination == destination
-    assert "<run-dir>/src" in (destination / "adversary.qmd").read_text(encoding="utf-8")
+    assert "<run-dir>/src" in (destination / "adversary.md").read_text(encoding="utf-8")
     assert check_prompt(repo, destination).passed
     info = load_run_info(destination)
     assert info is not None
@@ -342,7 +342,7 @@ def test_adversary_run_with_fake_pi(
 def test_run_info_records_a_failed_prompt_check(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     monkeypatch.setenv("FAKE_PROMPT", "Review alpha, please.")
     run(
         repo,
@@ -389,7 +389,7 @@ def test_harness_usage_reads_the_last_event(tmp_path: Path) -> None:
 def test_review_run_with_fake_codex(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     monkeypatch.setenv("CODEX_HOME", str(fake_bin / ".codex"))
     monkeypatch.delenv("UV_CACHE_DIR", raising=False)
     codex_home = tmp_path / "codex-home"
@@ -418,7 +418,7 @@ def test_review_run_with_fake_codex(
     assert '"creator_account_id": "<codex-account-id>"' in session
     assert "<codex-home>/.codex/skills/.system" in session
     assert '"cwd": "<run-dir>"' in session
-    report = (destination / "report.qmd").read_text(encoding="utf-8")
+    report = (destination / "report.md").read_text(encoding="utf-8")
     assert "Cloned into <run-dir>/src/alphalib; cache in <codex-home>/.cache." in report
     for secret in (CODEX_USER_ID, CODEX_ACCOUNT_ID, str(tmp_path)):
         assert secret not in report + session
@@ -432,8 +432,8 @@ def test_review_run_with_fake_codex(
 def test_codex_run_without_a_session_fails(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
-    script = 'test "$1" = --version || cp "$FAKE_REPORT" report.qmd'
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
+    script = 'test "$1" = --version || cp "$FAKE_REPORT" report.md'
     make_executable(tmp_path / "bin", "codex", script)
     with pytest.raises(QpdaError, match=r"no Codex session in .* since the run started"):
         run(repo, "alpha", "normalisation", "codex", "m", workdir_base=tmp_path)
@@ -443,7 +443,7 @@ def test_codex_run_without_a_session_fails(
     ("environment", "message"),
     [
         ({"FAKE_EXIT": "3"}, "claude exited with status 3"),
-        ({"FAKE_REPORT_NAME": "notes.qmd"}, "the harness wrote no report.qmd"),
+        ({"FAKE_REPORT_NAME": "notes.qmd"}, "the harness wrote no report.md"),
     ],
 )
 def test_failed_harness_runs_are_reported(
@@ -454,7 +454,7 @@ def test_failed_harness_runs_are_reported(
     environment: dict[str, str],
     message: str,
 ) -> None:
-    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     for key, value in environment.items():
         monkeypatch.setenv(key, value)
     with pytest.raises(QpdaError, match=message):
@@ -464,7 +464,7 @@ def test_failed_harness_runs_are_reported(
 def test_report_on_another_tool_is_rejected(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     with pytest.raises(QpdaError, match="reports on alpha/normalisation, not beta/normalisation"):
         run(repo, "beta", "normalisation", "claude-code", "opus", workdir_base=tmp_path)
 
@@ -478,7 +478,7 @@ def test_missing_harness_is_reported(
 
 
 def test_report_argument_must_match_the_kind(repo: Path, tmp_path: Path) -> None:
-    report = repo / ALPHA_RUN / "report.qmd"
+    report = repo / ALPHA_RUN / "report.md"
     with pytest.raises(QpdaError, match="a review run takes no report"):
         run(repo, "alpha", "normalisation", "pi", "a/m", report=report, workdir_base=tmp_path)
     with pytest.raises(QpdaError, match="an adversary run needs the checked report"):
@@ -494,7 +494,7 @@ def test_adversary_inputs_are_validated(repo: Path, tmp_path: Path) -> None:
             "pi",
             "a/m",
             kind="adversary",
-            report=repo / BETA_RUN / "report.qmd",
+            report=repo / BETA_RUN / "report.md",
             workdir_base=tmp_path,
             execute=False,
         )
@@ -507,7 +507,7 @@ def test_adversary_inputs_are_validated(repo: Path, tmp_path: Path) -> None:
             "pi",
             "a/m",
             kind="adversary",
-            report=repo / ALPHA_RUN / "report.qmd",
+            report=repo / ALPHA_RUN / "report.md",
             workdir_base=tmp_path,
             execute=False,
         )

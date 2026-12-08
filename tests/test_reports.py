@@ -24,7 +24,7 @@ ALPHA_PINS = {"alphalib": "v1.2.0"}
 
 
 def test_load_review(repo: Path) -> None:
-    review = load_review(repo / ALPHA_RUN / "report.qmd", load_partlist(repo))
+    review = load_review(repo / ALPHA_RUN / "report.md", load_partlist(repo))
     assert (review.tool, review.part) == ("alpha", "normalisation")
     assert review.harness == "claude-code 2.1.309"
     assert review.model == "claude-opus-4-1"
@@ -36,7 +36,7 @@ def test_load_review(repo: Path) -> None:
 
 
 def test_review_with_features_found_and_new(repo: Path) -> None:
-    review = load_review(repo / ALPHA_RUN / "report.qmd", load_partlist(repo))
+    review = load_review(repo / ALPHA_RUN / "report.md", load_partlist(repo))
     assert [f.label for f in review.features] == [
         "choice among several normalisation methods",
         "median centring",
@@ -55,7 +55,7 @@ def test_review_with_features_found_and_new(repo: Path) -> None:
 
 
 def test_feature_not_found_has_no_implementation(repo: Path) -> None:
-    review = load_review(repo / CODEX_RUN / "report.qmd", load_partlist(repo))
+    review = load_review(repo / CODEX_RUN / "report.md", load_partlist(repo))
     finding = review.feature("median centring")
     assert isinstance(finding, FeatureFinding)
     assert finding == FeatureFinding("median centring", "not found")
@@ -71,25 +71,25 @@ def test_feature_not_found_has_no_implementation(repo: Path) -> None:
 
 
 def test_review_without_a_verdict_for_a_criterion(repo: Path) -> None:
-    review = load_review(repo / BETA_RUN / "report.qmd", load_partlist(repo))
+    review = load_review(repo / BETA_RUN / "report.md", load_partlist(repo))
     assert review.verdict("NRM-UNC-REPORT") is None
     assert review.not_run == ()
 
 
 def test_review_with_defects(repo: Path) -> None:
-    review = load_review(repo / CODEX_RUN / "report.qmd", load_partlist(repo))
+    review = load_review(repo / CODEX_RUN / "report.md", load_partlist(repo))
     assert len(review.defects) == 2
     assert review.defects[0] == Defect(
         summary='normalise(method = "median") drops samples that are all NA without a warning',
         evidence="https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
         "/R/normalise.R#L12-L14",
     )
-    replace_in(repo / CODEX_RUN / "report.qmd", "  defects:\n", "  defects: []\n  other:\n")
-    assert load_review(repo / CODEX_RUN / "report.qmd", load_partlist(repo)).defects == ()
+    replace_in(repo / CODEX_RUN / "report.md", "  defects:\n", "  defects: []\n  other:\n")
+    assert load_review(repo / CODEX_RUN / "report.md", load_partlist(repo)).defects == ()
 
 
 def test_load_adversary(repo: Path) -> None:
-    adversary = load_adversary(repo / ALPHA_ADVERSARY_RUN / "adversary.qmd", load_partlist(repo))
+    adversary = load_adversary(repo / ALPHA_ADVERSARY_RUN / "adversary.md", load_partlist(repo))
     assert adversary.reviewed_report.harness == "claude-code 2.1.309"
     assert adversary.prompt_check == "passed"
     assert adversary.disputed() == frozenset({"NRM-PRV-RAW"})
@@ -145,7 +145,7 @@ def test_load_adversary(repo: Path) -> None:
     ],
 )
 def test_invalid_review_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
-    path = repo / ALPHA_RUN / "report.qmd"
+    path = repo / ALPHA_RUN / "report.md"
     replace_in(path, old, new)
     with pytest.raises(QpdaError, match=message):
         load_review(path, load_partlist(repo))
@@ -174,27 +174,27 @@ def test_invalid_review_is_rejected(repo: Path, old: str, new: str, message: str
     ],
 )
 def test_invalid_adversary_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
-    path = repo / ALPHA_ADVERSARY_RUN / "adversary.qmd"
+    path = repo / ALPHA_ADVERSARY_RUN / "adversary.md"
     replace_in(path, old, new)
     with pytest.raises(QpdaError, match=message):
         load_adversary(path, load_partlist(repo))
 
 
 def test_front_matter_must_be_closed(tmp_path: Path) -> None:
-    path = tmp_path / "report.qmd"
+    path = tmp_path / "report.md"
     path.write_text("---\ntitle: x\n", encoding="utf-8")
     with pytest.raises(QpdaError, match="not closed"):
         front_matter(path)
 
 
 def test_front_matter_may_end_with_dots(tmp_path: Path) -> None:
-    path = tmp_path / "report.qmd"
+    path = tmp_path / "report.md"
     path.write_text("---\ntitle: x\n...\nbody\n", encoding="utf-8")
     assert front_matter(path) == {"title": "x"}
 
 
 def test_empty_and_missing_reports(tmp_path: Path) -> None:
-    path = tmp_path / "report.qmd"
+    path = tmp_path / "report.md"
     with pytest.raises(QpdaError, match="file not found"):
         front_matter(path)
     path.write_text("", encoding="utf-8")
@@ -204,7 +204,7 @@ def test_empty_and_missing_reports(tmp_path: Path) -> None:
 
 def _check(repo: Path, run: Path, pins: dict[str, str]) -> None:
     partlist = load_partlist(repo)
-    report = repo / run / "report.qmd"
+    report = repo / run / "report.md"
     check_complete(load_review(report, partlist), partlist.part("normalisation"), pins, "report")
 
 
@@ -241,20 +241,20 @@ def test_complete_review_passes(repo: Path) -> None:
 def test_incomplete_or_unpinned_review_is_rejected(
     repo: Path, old: str, new: str, pins: dict[str, str], message: str
 ) -> None:
-    replace_in(repo / ALPHA_RUN / "report.qmd", old, new)
+    replace_in(repo / ALPHA_RUN / "report.md", old, new)
     with pytest.raises(QpdaError, match=message):
         _check(repo, ALPHA_RUN, pins)
 
 
 def test_review_without_a_feature_row_is_rejected(repo: Path) -> None:
-    report = repo / CODEX_RUN / "report.qmd"
+    report = repo / CODEX_RUN / "report.md"
     replace_in(report, '    - label: median centring\n      status: "not found"\n', "")
     with pytest.raises(QpdaError, match="no entry for the feature rows median centring"):
         _check(repo, CODEX_RUN, ALPHA_PINS)
 
 
 def test_unclear_feature_needs_a_note(repo: Path) -> None:
-    report = repo / CODEX_RUN / "report.qmd"
+    report = repo / CODEX_RUN / "report.md"
     replace_in(report, '      note: "The method argument', '      other: "The method argument')
     with pytest.raises(QpdaError, match=r"features\[0\]: missing key 'note'"):
         load_review(report, load_partlist(repo))

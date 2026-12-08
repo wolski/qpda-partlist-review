@@ -61,7 +61,7 @@ def review_targets(root: Path, config: dict[str, Any]) -> list[str]:
     """
     parts = load_partlist(root).part_ids()
     return [
-        f"reviews/{tool}/{part}/{r.label}/report.qmd"
+        f"reviews/{tool}/{part}/{r.label}/report.md"
         for tool in tool_ids(root, config)
         for part in parts
         for r in reviewers(config)
@@ -74,7 +74,7 @@ def adversary_targets(root: Path, config: dict[str, Any]) -> list[str]:
         return []
     parts = load_partlist(root).part_ids()
     return [
-        f"reviews/{tool}/{part}/{r.label}/adversary/{adversary_of(config, r.label).label}/adversary.qmd"
+        f"reviews/{tool}/{part}/{r.label}/adversary/{adversary_of(config, r.label).label}/adversary.md"
         for tool in tool_ids(root, config)
         for part in parts
         for r in reviewers(config)

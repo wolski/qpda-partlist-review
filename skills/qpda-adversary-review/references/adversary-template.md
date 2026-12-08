@@ -1,4 +1,4 @@
-# Adversary review template: `adversary.qmd`
+# Adversary review template: `adversary.md`
 
 One file per checked report. The YAML block is machine-read by the qpda package: keep the keys and values exactly as below.
 
@@ -9,12 +9,6 @@ One file per checked report. The YAML block is machine-read by the qpda package:
 title: "<tool> — <part title>: adversary review"
 author: "<person accountable> (AI-assisted, <harness> <harness version> / <model>)"
 date: <YYYY-MM-DD>
-format:
-  html:
-    toc: true
-    embed-resources: true
-execute:
-  eval: false
 qpda:
   schema: 1
   kind: adversary

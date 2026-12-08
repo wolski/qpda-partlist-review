@@ -45,7 +45,7 @@ This repository replaces the tick with a review: one part, one tool, a pinned ve
 2. Run the review for every part; `qpda run` uses a fresh empty directory with the reviewer's user context switched off ([docs/running.md](docs/running.md)):
 
    ```bash
-   uv sync --group dev --group workflow
+   uv sync --group dev --group workflow --group docs
    .venv/bin/qpda run <tool> <part> --harness claude-code --model <model>
    .venv/bin/qpda run <tool> <part> --harness pi --model <provider>/<model>
    .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1   # all tools, parts and models in config.yaml
@@ -63,6 +63,6 @@ This repository replaces the tick with a review: one part, one tool, a pinned ve
 ## Development
 
 ```bash
-uv sync --group dev --group workflow
+uv sync --group dev --group workflow --group docs
 make check
 ```

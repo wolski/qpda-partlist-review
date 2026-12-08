@@ -1,9 +1,8 @@
-"""Assembly of all reviews into ``comparison.qmd``, and its rendering with Quarto."""
+"""Assembly of all reviews into ``comparison.md``."""
 
 from __future__ import annotations
 
 import re
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,7 +22,7 @@ from qpda_partlist_review.reports import (
 from qpda_partlist_review.runinfo import RunInfo, load_run_info
 from qpda_partlist_review.tools import Component, ToolEntry, load_tool, tool_ids
 
-COMPARISON_FILE = "comparison.qmd"
+COMPARISON_FILE = "comparison.md"
 """Assembled comparison, at the repository root."""
 
 MARK = "†"
@@ -52,14 +51,6 @@ SHORT_LENGTH = 30
 FRONT_MATTER = """\
 ---
 title: "QPDA tools compared part by part"
-format:
-  html:
-    toc: true
-    embed-resources: true
-  docx:
-    toc: true
-execute:
-  eval: false
 ---
 """
 
@@ -140,7 +131,7 @@ def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
 
 
 def assemble(root: Path) -> Path:
-    """Write ``comparison.qmd`` from the part list, tool entries, profiles and reviews.
+    """Write ``comparison.md`` from the part list, tool entries, profiles and reviews.
 
     The document has a tool profile table; per part a feature table and a verdict table, each
     with one column per tool whose cells list what every run found, in one fixed order; each
@@ -179,28 +170,6 @@ def assemble(root: Path) -> Path:
     path = root / COMPARISON_FILE
     path.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
     return path
-
-
-def render_command(formats: tuple[str, ...] = ("html", "docx")) -> list[str]:
-    """Return the Quarto command that renders ``comparison.qmd``."""
-    return ["quarto", "render", COMPARISON_FILE, "--to", ",".join(formats)]
-
-
-def render(root: Path, formats: tuple[str, ...] = ("html", "docx")) -> None:
-    """Render ``comparison.qmd`` with Quarto, in the repository root.
-
-    Raises:
-        QpdaError: If the file is missing, Quarto is not installed, or rendering fails.
-    """
-    if not (root / COMPARISON_FILE).is_file():
-        raise QpdaError(f"{root / COMPARISON_FILE}: file not found; run qpda assemble first")
-    command = render_command(formats)
-    try:
-        completed = subprocess.run(command, cwd=root, check=False)
-    except FileNotFoundError as error:
-        raise QpdaError("quarto: not found on PATH") from error
-    if completed.returncode != 0:
-        raise QpdaError(f"{' '.join(command)} exited with status {completed.returncode}")
 
 
 def short_name(implementation: str) -> str:
