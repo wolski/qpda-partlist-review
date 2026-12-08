@@ -1,13 +1,14 @@
 # Review grid: every part of every tool, by every model in config.yaml, then an
 # adversary review of each report by the next model, then the comparison.
 #   .venv/bin/snakemake -s workflow.smk -n                              # what would run
-#   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1    # run
+#   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1 codex=2    # run
 # See docs/running.md.
 
 from pathlib import Path
 
 from workflow_helpers import (
     adversary_targets,
+    codex_slots,
     gpu_slots,
     review_targets,
     run_args,
@@ -45,6 +46,7 @@ rule review:
         args=lambda wc: run_args(config, wc.label),
     resources:
         local_gpu=lambda wc: gpu_slots(config, wc.label),
+        codex=lambda wc: codex_slots(config, wc.label),
     log:
         "logs/review/{tool}/{part}/{label}.log",
     shell:
@@ -62,6 +64,7 @@ rule adversary:
         args=lambda wc: run_args(config, wc.adv),
     resources:
         local_gpu=lambda wc: gpu_slots(config, wc.adv),
+        codex=lambda wc: codex_slots(config, wc.adv),
     log:
         "logs/adversary/{tool}/{part}/{label}/{adv}.log",
     shell:

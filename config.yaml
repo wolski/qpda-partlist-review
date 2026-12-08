@@ -10,12 +10,12 @@ models:
   - harness: pi
     model: local-deepseek/DeepSeek-V4-Flash-DSpark
     local: true
-  # Not run for the moment (internal models only):
+  - harness: codex
+    model: gpt-6.2-sol
+    local: false
+  # Not run for the moment:
   # - harness: claude-code
   #   model: claude-opus-5-5
-  #   local: false
-  # - harness: codex
-  #   model: gpt-6.2-sol
   #   local: false
 
 # Tools to review: "all" (every tools/*.yaml) or a list of tool ids.
