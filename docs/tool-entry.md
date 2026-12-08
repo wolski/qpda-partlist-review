@@ -1,6 +1,6 @@
-# Tool entry: `tools/<tool>.yaml`
+# Tool entry
 
-The tool entry is the input of a review: what to clone, and which papers to count citations of. Nothing else. What the tool offers is found by the reviews, which fill the part list's feature table with links to the code; see [features.md](features.md).
+A tool entry, `tools/<tool>.yaml`, tells a review what to clone and which papers to count citations for. It says nothing about what the tool can do. The reviews find that out and fill the [feature rows](features.md) with links to the code.
 
 ```yaml
 schema: 1
@@ -10,15 +10,16 @@ components:
   - name: <component name>
     repository: <public git URL>
     version: <tag or full commit SHA>
-    licence: <SPDX, read from DESCRIPTION / pyproject / LICENSE, not from GitHub's detection>
+    licence: <SPDX identifier>
     language: <R | Python | ...>
 papers:
   - doi: <DOI of a paper describing the tool>
 ```
 
-Rules:
+A tool can have several components, for example a library and the application built on it. Every component is cloned for every part, and the review works out which of them implement the part.
 
-- Every component is cloned for every part; the review finds which implement it
-- `version` is a tag or a full commit SHA, never a branch
-- Licence comes from the package metadata, because GitHub's detection reports NOASSERTION for most R packages
-- Tool profile (citations, age, commit history) is measured by `qpda profile`, never written here
+`version` is a tag or a full commit SHA. A branch name moves, so a review of a branch could not be repeated.
+
+Take the licence from the package metadata (DESCRIPTION, pyproject.toml or the LICENSE file). GitHub's licence detection reports NOASSERTION for most R packages.
+
+Citations, age and commit history are measured by `qpda profile` and written to `tools/<tool>.profile.json`. They are never entered by hand.

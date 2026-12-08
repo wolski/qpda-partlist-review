@@ -13,32 +13,50 @@ from pathlib import Path
 
 from qpda_partlist_review.assemble import assemble
 from qpda_partlist_review.check import SESSION_FILE
-from qpda_partlist_review.partlist import PARTLIST_FILE
-from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE
-from qpda_partlist_review.runinfo import RUN_INFO_FILE
+from qpda_partlist_review.fields import as_mapping
+from qpda_partlist_review.partlist import PARTLIST_FILE, Partlist, load_partlist
+from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, front_matter
+from qpda_partlist_review.runinfo import RUN_INFO_FILE, load_run_info
 
 SITE_SOURCE = Path("build") / "site-src"
 """Staged site source, relative to the repository root."""
 
+ASSETS_DIR = "assets"
+"""Folder of the site's style sheet, below ``docs/``."""
+
+HIDE_NAVIGATION = "hide:\n  - navigation"
+"""Front matter lines that give a page the full width: reports are not in the navigation."""
+
 ROOT_FILES = (PARTLIST_FILE, "config.yaml")
 """Files at the repository root that docs pages link to; staged as downloads."""
 
-INDEX_NOTE = "One criteria table and one feature table per part; reasons, reports, defects and tool profiles follow."
-"""Paragraph below the title of the front page."""
-
-TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)")
+TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)(?!!--)")
 """A "<" that would open an HTML tag; reports use such text for placeholders like <run-dir>."""
+
+BARE_BRACKETS = re.compile(r"(?<![\\!\]])\[([^\]\[]*)\](?![(\[:])")
+"""Square brackets that are no link, as in "document[s]"; the site would read a reference."""
+
+RESULTS_FIRST = (
+    "Headline",
+    "Verdicts",
+    "Verdict checks",
+    "Features",
+    "Feature checks",
+    "Details",
+    "Defects noticed",
+    "Not run",
+)
+"""Report sections shown first, in this order; the prompt and the method follow."""
 
 
 def stage_site(root: Path) -> Path:
     """Assemble the comparison and collect the site source under ``build/site-src/``.
 
     The folder is emptied first. It receives the comparison as ``index.md``, the pages of
-    ``docs/`` in ``docs/``, the root files those pages link to, and every review and adversary
-    review at its path under ``reviews/``, with its session file and ``run.json`` next to it.
-    Each report page gets a line of links to those files below its front matter. Text that
-    would be read as an HTML tag is escaped in the comparison and the reports, so placeholders
-    such as ``<run-dir>`` stay visible and report text cannot inject markup.
+    ``docs/`` in ``docs/``, the root files those pages
+    link to, and every review and adversary review at its path under ``reviews/``, with its
+    session file and ``run.json`` next to it. Report pages are rewritten for reading, see
+    :func:`report_page`; the files under ``reviews/`` stay as the agents wrote them.
 
     Args:
         root: Repository root.
@@ -47,16 +65,19 @@ def stage_site(root: Path) -> Path:
         The staged folder.
 
     Raises:
-        QpdaError: If assembling the comparison fails.
+        QpdaError: If assembling the comparison fails or a report has no valid front matter.
     """
     comparison = assemble(root)
+    partlist = load_partlist(root)
     target = root / SITE_SOURCE
     if target.exists():
         shutil.rmtree(target)
     (target / "docs").mkdir(parents=True)
-    _write(target / "index.md", with_note(comparison.read_text(encoding="utf-8"), INDEX_NOTE))
+    _write(target / "index.md", titled(comparison.read_text(encoding="utf-8")))
     for page in sorted((root / "docs").glob("*.md")):
         shutil.copyfile(page, target / "docs" / page.name)
+    if (root / "docs" / ASSETS_DIR).is_dir():
+        shutil.copytree(root / "docs" / ASSETS_DIR, target / "docs" / ASSETS_DIR)
     for name in ROOT_FILES:
         if (root / name).is_file():
             shutil.copyfile(root / name, target / name)
@@ -65,24 +86,30 @@ def stage_site(root: Path) -> Path:
         staged = target / run_dir.relative_to(root)
         adversaries = sorted(run_dir.glob(f"adversary/*/{ADVERSARY_FILE}"))
         links = [
-            f"[{path.parent.name}](adversary/{path.parent.name}/{ADVERSARY_FILE})"
+            f"[{model_name(path.parent)}](adversary/{path.parent.name}/{ADVERSARY_FILE})"
             for path in adversaries
         ]
-        note = f"Adversary reviews: {', '.join(links) or 'none'}."
-        _stage_run(run_dir, staged, REPORT_FILE, note)
+        checked = f"Checked by: {', '.join(links)}." if links else "No adversary review yet."
+        _stage_run(run_dir, staged, REPORT_FILE, partlist, checked)
         for adversary in adversaries:
-            note = f"Checked report: [{run_dir.name}](../../{REPORT_FILE})."
-            _stage_run(
-                adversary.parent, staged / "adversary" / adversary.parent.name, ADVERSARY_FILE, note
-            )
+            folder = staged / "adversary" / adversary.parent.name
+            checks = f"Checks the [review by {model_name(run_dir)}](../../{REPORT_FILE})."
+            _stage_run(adversary.parent, folder, ADVERSARY_FILE, partlist, checks)
     return target
 
 
-def escape_tags(text: str) -> str:
-    """Escape every "<" that would open an HTML tag, outside code.
+def model_name(run_dir: Path) -> str:
+    """Return the model of a run without its provider: from ``run.json``, else the folder name."""
+    info = load_run_info(run_dir)
+    return info.model.rsplit("/", 1)[-1] if info else run_dir.name
 
-    Fenced code blocks and inline code spans are left alone, and so are autolinks such as
-    ``<https://example.org>``.
+
+def escape_tags(text: str) -> str:
+    """Escape what the site would misread in running text, outside code.
+
+    Every "<" that would open an HTML tag is escaped, and so are square brackets that are no
+    link, as in "document[s]". Fenced code blocks and inline code spans are left alone, and so
+    are links, comments and autolinks such as ``<https://example.org>``.
     """
     lines: list[str] = []
     fenced = False
@@ -91,43 +118,105 @@ def escape_tags(text: str) -> str:
             fenced = not fenced
         elif not fenced:
             pieces = line.split("`")
-            pieces[::2] = [TAG_START.sub("&lt;", piece) for piece in pieces[::2]]
+            pieces[::2] = [
+                BARE_BRACKETS.sub(r"\\[\1\\]", TAG_START.sub("&lt;", piece))
+                for piece in pieces[::2]
+            ]
             line = "`".join(pieces)
         lines.append(line)
     return "\n".join(lines)
 
 
-TITLE = re.compile(r"""title:\s*["']?(.*?)["']?\s*""")
-"""The ``title:`` line of a front matter."""
+def split_front_matter(text: str) -> tuple[str, str]:
+    """Split a page into its front matter, with the closing line, and its body.
 
-
-def with_note(text: str, note: str) -> str:
-    """Insert the title as a heading, and ``note`` as a paragraph, below the front matter.
-
-    The body below the front matter is escaped with :func:`escape_tags`. A page without
-    front matter gets the note only.
+    Returns:
+        ``("", text)`` when the page has no closed front matter.
     """
     lines = text.split("\n")
-    end = next(
-        (i for i in range(1, len(lines)) if lines[i].rstrip() in ("---", "...")),
-        None,
-    )
-    if not lines or lines[0].rstrip() != "---" or end is None:
-        return f"{note}\n\n{text}"
-    head, body = lines[: end + 1], escape_tags("\n".join(lines[end + 1 :]))
-    titles = [match.group(1) for line in head if (match := TITLE.fullmatch(line))]
-    heading = f"# {escape_tags(titles[0])}\n\n" if titles else ""
-    return "\n".join(head) + f"\n\n{heading}{note}\n{body}"
+    if lines and lines[0].rstrip() == "---":
+        for end in range(1, len(lines)):
+            if lines[end].rstrip() in ("---", "..."):
+                return "\n".join(lines[: end + 1]), "\n".join(lines[end + 1 :])
+    return "", text
 
 
-def _stage_run(run_dir: Path, staged: Path, report_name: str, note: str) -> None:
-    staged.mkdir(parents=True)
-    files = [name for name in (SESSION_FILE, RUN_INFO_FILE) if (run_dir / name).is_file()]
-    for name in files:
-        shutil.copyfile(run_dir / name, staged / name)
+def titled(text: str) -> str:
+    """Return a page with the title of its front matter as heading and its body escaped."""
+    head, body = split_front_matter(text)
+    match = re.search(r"""^title:\s*["']?(.*?)["']?\s*$""", head, flags=re.MULTILINE)
+    heading = f"# {escape_tags(match.group(1))}\n" if match else ""
+    return f"{head}\n\n{heading}{escape_tags(body)}" if head else escape_tags(body)
+
+
+def results_first(body: str) -> str:
+    """Reorder the top-level sections of a report and lower every heading by one level.
+
+    The sections named in ``RESULTS_FIRST`` come first, in that order; the others (prompt,
+    skill, method) follow in their original order. Headings move down one level because the
+    page gets its own title. Lines inside fenced code blocks are left alone.
+    """
+    preamble: list[str] = []
+    sections: list[tuple[str, list[str]]] = []
+    fenced = False
+    for line in body.split("\n"):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+        heading = not fenced and line.startswith("#")
+        if heading and line.startswith("# "):
+            sections.append((line[2:].strip(), ["#" + line]))
+        else:
+            (sections[-1][1] if sections else preamble).append("#" + line if heading else line)
+    rank = {name: position for position, name in enumerate(RESULTS_FIRST)}
+    sections.sort(key=lambda section: rank.get(section[0], len(rank)))
+    return "\n".join([*preamble, *(line for _, lines in sections for line in lines)])
+
+
+def report_page(path: Path, partlist: Partlist, note: str) -> str:
+    """Return a review or adversary review as a page of the site.
+
+    The page keeps the front matter, gets a title built from the tool and the part, a line
+    naming the model, the harness, the date and the run files, and then the report with its
+    results first (:func:`results_first`) and its text escaped (:func:`escape_tags`).
+
+    Args:
+        path: The report as the agent wrote it, with ``run.json`` next to it if it has one.
+        partlist: The part list, for the part's title.
+        note: Sentence linking the adversary reviews, or the checked report.
+
+    Raises:
+        QpdaError: If the report has no valid front matter or names an unknown part.
+    """
+    head, body = split_front_matter(path.read_text(encoding="utf-8"))
+    meta = front_matter(path)
+    qpda = as_mapping(meta.get("qpda")) or {}
+    part = partlist.part(str(qpda.get("part")))
+    kind = "adversary review" if qpda.get("kind") == "adversary" else "review"
+    info = load_run_info(path.parent)
+    model = info.model_label() if info else str(qpda.get("model"))
+    harness = info.harness_label() if info else str(qpda.get("harness"))
+    date = info.started[:10] if info else str(meta.get("date"))
+    files = [name for name in (SESSION_FILE, RUN_INFO_FILE) if (path.parent / name).is_file()]
     downloads = ", ".join(f"[{name}]({name})" for name in files) or "none"
-    text = (run_dir / report_name).read_text(encoding="utf-8")
-    _write(staged / report_name, with_note(text, f"Run files: {downloads}. {note}"))
+    lines = [
+        head.replace("---", f"---\n{HIDE_NAVIGATION}", 1),
+        "",
+        f"# {qpda.get('tool')}: {part.title}, {kind}",
+        "",
+        f"By {model.rsplit('/', 1)[-1]} with {harness}, {date}. {note} Run files: {downloads}.",
+        "",
+        escape_tags(results_first(body)).strip("\n"),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _stage_run(run_dir: Path, staged: Path, name: str, partlist: Partlist, note: str) -> None:
+    staged.mkdir(parents=True)
+    for file in (SESSION_FILE, RUN_INFO_FILE):
+        if (run_dir / file).is_file():
+            shutil.copyfile(run_dir / file, staged / file)
+    _write(staged / name, report_page(run_dir / name, partlist, note))
 
 
 def _write(path: Path, text: str) -> None:
