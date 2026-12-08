@@ -8,7 +8,7 @@ import pytest
 
 from qpda_partlist_review import cli
 from qpda_partlist_review.cli import main
-from support import ALPHA_RUN, BETA_RUN, make_executable, replace_in
+from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, make_executable, replace_in
 
 
 def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
@@ -78,6 +78,24 @@ def test_run_reports_the_destination(
     arguments += ["--model", "claude-opus-4-1", "--workdir-base", str(tmp_path)]
     assert main(arguments) == 0
     assert f"copied to: {repo / ALPHA_RUN}" in capsys.readouterr().out
+
+
+def test_codex_run_uses_the_codex_home(
+    repo: Path,
+    tmp_path: Path,
+    fake_bin: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("FAKE_REPORT", str(repo / ALPHA_RUN / "report.qmd"))
+    codex_home = tmp_path / "codex-home"
+    arguments = ["--root", str(repo), "run", "alpha", "normalisation", "--harness", "codex"]
+    arguments += ["--model", "gpt-6.2-sol", "--codex-home", str(codex_home)]
+    assert main([*arguments, "--workdir-base", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "command: codex exec --ignore-user-config" in out
+    assert f"copied to: {repo / CODEX_RUN}" in out
+    assert list((codex_home / ".codex" / "sessions").rglob("rollout-*.jsonl"))
 
 
 def test_redact(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
