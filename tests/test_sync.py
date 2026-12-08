@@ -15,32 +15,58 @@ def test_sync_writes_docs_and_skill_references(repo: Path) -> None:
         references = repo / "skills" / skill / "references"
         assert (references / "partlist.yaml").read_bytes() == (repo / "partlist.yaml").read_bytes()
         assert (references / "standards" / "general.md").is_file()
-        assert (references / "criteria.md").read_bytes() == (
-            repo / "docs" / "criteria.md"
-        ).read_bytes()
+        assert (references / "criteria.md").is_file()
     assert len(written) == 3 + 2 * 5
     assert sync(repo, check=True) == []
 
 
-def test_rendered_docs(repo: Path) -> None:
+def test_skill_references_are_compact_lists(repo: Path) -> None:
     sync(repo)
-    parts = (repo / "docs" / "partlist.md").read_text(encoding="utf-8")
+    references = repo / "skills" / "qpda-review" / "references"
+    parts = (references / "partlist.md").read_text(encoding="utf-8")
     assert "## Normalisation\n\n- id: `normalisation`\n" in parts
     assert "- criteria: NRM-STD-DOC, NRM-PRV-RAW, NRM-UNC-REPORT\n" in parts
     assert "- PrePAIReD rows: Normalisation method choice\n" in parts
-    criteria = (repo / "docs" / "criteria.md").read_text(encoding="utf-8")
+    criteria = (references / "criteria.md").read_text(encoding="utf-8")
     assert (
         "- NRM-STD-DOC (STD, agreed): Each method is documented with a primary reference. "
         "Standards: G1.0, G1.3.\n"
     ) in criteria
     assert "- UI-REP-EXPORT (REP, candidate): " in criteria
     assert "Standards: none." in criteria
-    features = (repo / "docs" / "features.md").read_text(encoding="utf-8")
+    features = (references / "features.md").read_text(encoding="utf-8")
     assert (
         "- choice among several normalisation methods; PrePAIReD row: Normalisation method choice\n"
         in features
     )
     assert "## UI\n\n- none\n" in features
+
+
+def test_docs_pages_are_tables_for_readers(repo: Path) -> None:
+    sync(repo)
+    parts = (repo / "docs" / "partlist.md").read_text(encoding="utf-8")
+    assert parts.startswith("# Parts\n\n<!-- Rendered from partlist.yaml")
+    assert (
+        "| Normalisation (`normalisation`) | Making intensities comparable across samples. "
+        "| [3](criteria.md#normalisation) | [2](features.md#normalisation) |"
+    ) in parts
+    assert "| Normalisation | Normalisation method choice |" in parts
+    assert "at commit `abcdef0` (CC0-1.0)" in parts
+    criteria = (repo / "docs" / "criteria.md").read_text(encoding="utf-8")
+    assert "| STD | rOpenSci statistical software standards |" in criteria
+    assert "| REP | Reproducibility: " in criteria
+    assert "| UNB |" not in criteria
+    assert (
+        "| NRM-STD-DOC | Each method is documented with a primary reference. | G1.0, G1.3 |"
+        in criteria
+    )
+    assert "| UI-REP-EXPORT (candidate) | " in criteria
+    features = (repo / "docs" / "features.md").read_text(encoding="utf-8")
+    assert (
+        "| choice among several normalisation methods | Normalisation method choice |" in features
+    )
+    assert "| median centring |  |" in features
+    assert "## UI\n\nNo feature rows yet.\n" in features
 
 
 def test_check_reports_drift_without_writing(repo: Path) -> None:

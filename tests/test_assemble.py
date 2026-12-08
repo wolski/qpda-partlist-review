@@ -24,73 +24,96 @@ ALPHA_EVIDENCE = (
 BETA_EVIDENCE = "https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e8f901234567890/betapy/normalize.py"
 
 
-def test_comparison_has_profiles_features_verdicts_and_details(repo: Path) -> None:
+def test_comparison_starts_with_the_tables_and_ends_with_the_profiles(repo: Path) -> None:
     _profile_alpha(repo)
     text = assemble(repo).read_text(encoding="utf-8")
-    assert text.startswith('---\ntitle: "QPDA tools compared part by part"')
+    assert text.startswith('---\ntitle: "QPDA tools compared part by part"\nhide:\n  - navigation')
+    assert (
+        "Each cell gives one answer per model, in this order: 1. claude-opus-4-1, "
+        "2. gpt-6.2-sol, 3. claude-sonnet-4-5."
+    ) in text
+    assert '??? note "How to read the tables"' in text
+    assert text.index("## Normalisation") < text.index("## Reasons") < text.index("## Reports")
+    assert text.index("## Reports") < text.index("## Tool profiles")
     assert (
         "| alpha | alphalib | v1.2.0 | MIT | R | 2019-03-01 | 2026-11-30 | 812 | 9 | 41 |" in text
     )
     assert "| beta | betapy | 2.0 | BSD-3-Clause | Python | — | — | — | — | — |" in text
     assert "| alpha | 10.1234/alpha.2024.1 | 42 |" in text
     assert "beta not profiled" in text
-    assert text.index("## Normalisation") < text.index("## Reasons") < text.index("## Reports")
-    assert text.index("## Reports") < text.index("## Tool profiles")
-    assert "| UI-REP-EXPORT (candidate) | — — — | — — — |\n\nNo feature rows." in text
     assert (
-        f"1. alpha, Normalisation: [claude-code-claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md)"
-        in text
+        "| [UI-REP-EXPORT](docs/criteria.md#ui) (candidate) | — | — |\n\nNo feature rows." in text
     )
-    assert "prompt check passed, verdicts disputed 1 of 3, false feature claims 1" in text
-    assert "pi 1.8.0 / anthropic/claude-sonnet-4-5. Adversary reviews: none." in text
-    assert "claude-code 2.1.309 / claude-opus-4-1. Adversary reviews: [pi-" in text
-    assert "codex 0.174.0 / gpt-6.2-sol. Adversary reviews: none." in text
+
+
+def test_reports_are_listed_with_their_adversary_reviews(repo: Path) -> None:
+    text = assemble(repo).read_text(encoding="utf-8")
+    assert "| Tool | Part | Review by | Harness | Checked by |" in text
+    assert (
+        f"| alpha | Normalisation | [claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md) "
+        f"| claude-code 2.1.309 | [claude-sonnet-4-5]({ALPHA_RUN.as_posix()}/adversary/"
+        "pi-anthropic-claude-sonnet-4-5/adversary.md): 1 of 3 verdicts disputed, "
+        "1 false feature claim |"
+    ) in text
+    assert f"| [gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md) | codex 0.174.0 | none yet |" in text
 
 
 def test_feature_cells_list_each_run_with_a_link_to_the_code(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
+    codex = f"{CODEX_RUN.as_posix()}/report.md"
     assert "| Feature | alpha | beta |" in text
-    assert "| choice among several normalisation methods | [normalise](" in text
-    assert "#L1-L50); ?; — |" in text
     assert (
-        f"| median centring | [normalise]({ALPHA_EVIDENCE}#L10-L20); no; — "
-        f"| —; —; [normalize]({BETA_EVIDENCE}#L12-L18) |"
+        f"| choice among several normalisation methods | [normalise]({ALPHA_EVIDENCE}#L1-L50); "
+        f"[?]({codex}); — |"
     ) in text
     assert (
-        f"| robust z-score (new) | [normalise]({ALPHA_EVIDENCE}#L30-L40)†; —; — | —; —; — |" in text
-    )
+        f"| median centring | [normalise]({ALPHA_EVIDENCE}#L10-L20); [no]({codex}); — "
+        f"| —; —; [normalize]({BETA_EVIDENCE}#L12-L18) |"
+    ) in text
 
 
-def test_verdicts_have_one_column_per_tool_and_runs_in_a_fixed_order(repo: Path) -> None:
+def test_proposed_feature_rows_are_folded_below_the_table(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
+    assert (
+        '??? note "Feature rows proposed by the reviews: 1"\n\n'
+        "    | Proposed feature (new) | alpha | beta |\n"
+        "    | --- | --- | --- |\n"
+        f"    | robust z-score | [normalise]({ALPHA_EVIDENCE}#L30-L40)†; —; — | — |"
+    ) in text
+
+
+def test_verdicts_link_to_their_reports_in_a_fixed_order(repo: Path) -> None:
+    text = assemble(repo).read_text(encoding="utf-8")
+    claude, codex, beta = (
+        f"{run.as_posix()}/report.md" for run in (ALPHA_RUN, CODEX_RUN, BETA_RUN)
+    )
     table = (
         "| Criterion | alpha | beta |\n"
         "| --- | --- | --- |\n"
-        "| NRM-STD-DOC | ✓ ✓ — | — — ✗ |\n"
-        "| NRM-PRV-RAW | ✗† ✓ — | — — ✓ |\n"
-        "| NRM-UNC-REPORT (candidate) | n/c n/c — | — — — |\n"
+        f"| [NRM-STD-DOC](docs/criteria.md#normalisation) | [✓]({claude}) [✓]({codex}) — "
+        f"| — — [✗]({beta}) |\n"
+        f"| [NRM-PRV-RAW](docs/criteria.md#normalisation) | [✗]({claude})† [✓]({codex}) — "
+        f"| — — [✓]({beta}) |\n"
+        f"| [NRM-UNC-REPORT](docs/criteria.md#normalisation) (candidate) | [n/c]({claude}) "
+        f"[n/c]({codex}) — | — |\n"
     )
     assert table in text
-    assert (
-        "Each cell lists one entry per run, in this order: claude-code-claude-opus-4-1, "
-        "codex-gpt-6-2-sol, pi-anthropic-claude-sonnet-4-5."
-    ) in text
 
 
 def test_reasons_are_listed_per_part(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
     reasons = text.split("### Normalisation\n\n", 1)[1].split("\n\n", 1)[0].splitlines()
-    claude = f"[claude-code/claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md)"
-    codex = f"[codex/gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md)"
-    beta = f"[pi/anthropic/claude-sonnet-4-5]({BETA_RUN.as_posix()}/report.md)"
+    claude = f"[claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md)"
+    codex = f"[gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md)"
+    beta = f"[claude-sonnet-4-5]({BETA_RUN.as_posix()}/report.md)"
     assert reasons[:4] == [
-        f"- NRM-STD-DOC, alpha: ✓ {claude} — Each method cites a primary reference. See 1.",
-        f"- NRM-STD-DOC, alpha: ✓ {codex} — The vignette cites a reference per method. See 1.",
-        f"- NRM-STD-DOC, beta: ✗ {beta} — No reference for the median method | other. See 1.",
-        f"- NRM-PRV-RAW, alpha: ✗† {claude} — Raw values are overwritten. See 2.",
+        f"- NRM-STD-DOC, alpha, {claude}: ✓ Each method cites a primary reference. See 1.",
+        f"- NRM-STD-DOC, alpha, {codex}: ✓ The vignette cites a reference per method. See 1.",
+        f"- NRM-STD-DOC, beta, {beta}: ✗ No reference for the median method | other. See 1.",
+        f"- NRM-PRV-RAW, alpha, {claude}: ✗† Raw values are overwritten. See 2.",
     ]
     assert reasons[-1] == (
-        f"- NRM-UNC-REPORT, alpha: not claimed {codex} — "
+        f"- NRM-UNC-REPORT, alpha, {codex}: not claimed "
         "No uncertainty is reported for normalisation. See 3."
     )
     assert len(reasons) == 8
@@ -103,7 +126,7 @@ def test_runs_without_verdicts_have_no_reasons(repo: Path) -> None:
         head, tail = content.split("  verdicts:\n", 1)
         report.write_text(head + "  verdicts: []\n  dropped:\n" + tail, encoding="utf-8")
     text = assemble(repo).read_text(encoding="utf-8")
-    assert "| NRM-STD-DOC | — — — | — — — |" in text
+    assert "| [NRM-STD-DOC](docs/criteria.md#normalisation) | — | — |" in text
     assert "### Normalisation" not in text
 
 
@@ -133,11 +156,11 @@ def test_pipes_in_cells_are_escaped(repo: Path) -> None:
 def test_repository_without_reviews(repo: Path) -> None:
     shutil.rmtree(repo / "reviews")
     text = assemble(repo).read_text(encoding="utf-8")
-    assert "— no review yet. No reviews yet.\n" in text
-    assert "| Criterion | alpha | beta |\n| --- | --- | --- |\n| NRM-STD-DOC | — | — |" in text
+    assert "\n\nNo reviews yet.\n\n??? note" in text
+    assert "| [NRM-STD-DOC](docs/criteria.md#normalisation) | — | — |" in text
     assert "| median centring | — | — |" in text
     assert "## Reports\n\nNo reviews yet." in text
-    assert "verdict.\n\nNone noticed.\n\n## Tool profiles" in text
+    assert "\n\nNone noticed.\n\n## Tool profiles" in text
 
 
 @pytest.mark.parametrize(
@@ -167,7 +190,7 @@ def test_short_name(implementation: str, name: str) -> None:
 def test_link_text_is_escaped(repo: Path) -> None:
     replace_in(repo / BETA_RUN / "report.md", 'normalize(method="median")', "'[a] $1 or $2 x'")
     text = assemble(repo).read_text(encoding="utf-8")
-    assert rf"; [\[a\] \$1 or \$2 x]({BETA_EVIDENCE}#L12-L18) |" in text
+    assert rf"; [\[a\] $1 or $2 x]({BETA_EVIDENCE}#L12-L18) |" in text
 
 
 def test_misfiled_report_is_rejected(repo: Path) -> None:

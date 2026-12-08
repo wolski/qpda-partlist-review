@@ -1,0 +1,37 @@
+/* Wider page: the comparison tables have one column per tool. */
+.md-grid {
+  max-width: 88rem;
+}
+
+/* Compact, full-width tables whose cells wrap instead of running off the page. */
+.md-typeset table:not([class]) {
+  display: table;
+  width: 100%;
+  font-size: 0.7rem;
+}
+
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  padding: 0.55em 0.8em;
+  min-width: 0;
+}
+
+.md-typeset table:not([class]) th {
+  white-space: nowrap;
+}
+
+/* Only cells with links (long function names) may break inside a word. */
+.md-typeset table:not([class]) td:has(a) {
+  overflow-wrap: anywhere;
+}
+
+.md-typeset table:not([class]) td:first-child {
+  min-width: 11rem;
+  overflow-wrap: normal;
+}
+
+/* Tables of one part line up: each takes the full width of the page. */
+.md-typeset__table {
+  display: block;
+  width: 100%;
+}

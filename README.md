@@ -1,48 +1,49 @@
 # qpda-partlist-review
 
-Part-by-part, adversarially reviewed comparison of quantitative proteomics downstream analysis (QPDA) tools: software that takes quantification tables (precursor, peptide or protein) and returns a preprocessed matrix, differential-expression results, or both.
+A comparison of quantitative proteomics downstream analysis (QPDA) tools, built from reviews instead of ticks. A QPDA tool takes quantification tables (precursor, peptide or protein) and returns a preprocessed matrix, differential-expression results, or both.
 
-Tool authors review their own tools one part at a time with the agent skills in this repository. Reviewers from outside each tool's team check those reviews adversarially. A script assembles the merged reports into a comparison table.
+Each tool is reviewed one part at a time by an AI agent that reads the code at a pinned commit. A second model then tries to refute the review. A script assembles the reports into the comparison and a website.
 
 ## Why
 
-Comparison tables of analysis tools are usually ticked by hand. A recent example is Supplementary Table 1 of the PrePAIReD preprint ([Lemke et al., bioRxiv 2026](https://www.biorxiv.org/content/10.64898/2026.11.27.769732v1)); see [docs/negative_example.md](docs/negative_example.md). Such tables tend to share four problems:
+Comparison tables of analysis tools are usually ticked by hand. A recent example is Supplementary Table 1 of the PrePAIReD preprint ([Lemke et al., bioRxiv 2026](https://www.biorxiv.org/content/10.64898/2026.11.27.769732v1)), discussed in [docs/negative_example.md](docs/negative_example.md). Such tables tend to share four problems:
 
-- No tool versions, assessment date or assessor
-- Rows derived from the authors' own tool's feature list
-- Specialised libraries marked ✗ for workflow features they never claim
-- A tick records that a feature exists, not whether it is sound
+- They give no tool versions, assessment date or assessor.
+- Their rows come from the authors' own tool's feature list.
+- They mark specialised libraries ✗ for workflow features the libraries never claim.
+- A tick records that a feature exists, and says nothing about whether it is sound.
 
-This repository replaces the tick with a review: one part, one tool, a pinned version, evidence links, the full agent session, and an adversary review.
+Here each cell of the comparison is backed by a review of one part of one tool at a pinned version, with links to the code, the full agent session, and an adversary review.
 
 ## How it works
 
-- **Partlist:** ten parts (IO, Filtering, Normalisation, Missing values, Technical-effect correction, Summarisation, Differential expression, Transparency, Workflow, UI); see [docs/partlist.md](docs/partlist.md)
-- **The part list is the form, the review fills it:** the input per tool is only its repositories, pinned versions and paper DOIs ([docs/tool-entry.md](docs/tool-entry.md)). Each review returns its part filled in: every feature row found or not found, linked to the code at the pinned commit, and every criterion judged
-- **Features are found, not judged:** tool-agnostic rows per part ([docs/features.md](docs/features.md)), following the [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) vocabulary once released. Adversary reviewers check found features for false claims. A feature without a row is proposed as a new row in the pull request; once merged it joins the form for every tool
-- **Criteria are judged:** ✓, ✗ or "not claimed" per criterion, never "partial"; see [docs/criteria.md](docs/criteria.md)
-  - Standards: [rOpenSci statistical standards](https://stats-devguide.ropensci.org/standards.html)
-  - Unbiasedness: group labels used before testing
-  - Provenance: per-value and per-step records
-  - Reproducibility and uncertainty reporting: candidate families
-- **Reviews read, they never run:** the tool's code is cloned and read; nothing is installed or executed
-- **One review = one part of one tool**, written by the [qpda-review](skills/qpda-review/SKILL.md) skill from a fixed [prompt](prompts/review.md)
-- **Adversary review** by the [qpda-adversary-review](skills/qpda-adversary-review/SKILL.md) skill, from a fixed [prompt](prompts/adversary_review.md)
-- **Tool profile** measured by the script, never reported by the submitter: citations (OpenAlex), age and commit history (git)
+The part list, [partlist.yaml](partlist.yaml), is a form with ten parts: IO, Filtering, Normalisation, Missing values, Technical-effect correction, Summarisation, Differential expression, Transparency, Workflow and UI. Each part has feature rows and criteria ([docs/partlist.md](docs/partlist.md)).
+
+The input for a tool is only its repositories, pinned versions and paper DOIs ([docs/tool-entry.md](docs/tool-entry.md)). A review fills in one part of the form:
+
+- Feature rows record what the tool offers: found, with a link to the code and to the tool's documentation, not found, or unclear. They carry no verdict ([docs/features.md](docs/features.md)). A method without a row is proposed as a new row.
+- Criteria are judged ✓, ✗ or "not claimed" ([docs/criteria.md](docs/criteria.md)). They come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html) and from two general properties: unbiasedness (are group labels used before testing?) and provenance (what does the output record about each value and step?). Reproducibility and uncertainty reporting are candidate families.
+
+Reviews read the tool's code and never install or run it. They are written by the [qpda-review](skills/qpda-review/SKILL.md) skill from a fixed [prompt](prompts/review.md).
+
+Adversary reviews are written by the [qpda-adversary-review](skills/qpda-adversary-review/SKILL.md) skill, also from a fixed [prompt](prompts/adversary_review.md). A report is never checked by the model that wrote it.
+
+Citations, age and commit history of each tool are measured by a script (OpenAlex and git), so no submitter reports them.
 
 ## Tools in scope
 
-- Open source (OSI licence), with source and tests public
-- Input: quantification tables; output: a preprocessed matrix, DE results, or both
-- Bottom-up MS, label-free or isobaric, DDA or DIA
-- A version a review can pin: a git tag or commit (no CRAN, Bioconductor or PyPI requirement)
+- Open source under an OSI licence, with source and tests public
+- Input is quantification tables; output is a preprocessed matrix, differential-expression results, or both
+- Bottom-up mass spectrometry, label-free or isobaric, DDA or DIA
+- A version a review can pin: a git tag or commit. A release on CRAN, Bioconductor or PyPI is not required
 - Any language and interface
-- Out of scope: search engines and quantifiers, closed-source tools, affinity proteomics
+
+Search engines and quantifiers, closed-source tools and affinity proteomics are out of scope.
 
 ## Contribute a review
 
-1. Add or update `tools/<tool>.yaml`: repositories, pinned versions, DOIs ([schema](docs/tool-entry.md))
-2. Run the review for every part; `qpda run` uses a fresh empty directory with the reviewer's user context switched off ([docs/running.md](docs/running.md)):
+1. Add or update `tools/<tool>.yaml` with the repositories, pinned versions and DOIs ([schema](docs/tool-entry.md)).
+2. Run the review for every part. `qpda run` uses a fresh empty directory with your own agent configuration switched off ([docs/running.md](docs/running.md)):
 
    ```bash
    uv sync --group dev --group workflow --group docs
@@ -51,14 +52,14 @@ This repository replaces the tick with a review: one part, one tool, a pinned ve
    .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1   # all tools, parts and models in config.yaml
    ```
 
-3. Commit the reports and their session files (native format), add proposed new feature rows to `partlist.yaml`, then open a pull request; the [template](.github/pull_request_template.md) carries the submission checklist
-4. Two adversary reviews by people outside the tool's team, each with its own report and session file, are required before merging
+3. Commit the reports with their session files, add the proposed feature rows to `partlist.yaml`, and open a pull request. The [template](.github/pull_request_template.md) has the submission checklist.
+4. Before merging, two people from outside the tool's team each add an adversary review, with its report and session file.
 
 ## Licences
 
 - Skills, prompt templates and the Python package: [MIT](LICENSE)
 - Documentation and reports: [CC BY 4.0](LICENSE-docs)
-- `standards/` text: rOpenSci statistical software review book, [CC0-1.0](https://github.com/ropensci/statistical-software-review-book), commit 13acd72
+- The text in `standards/`: rOpenSci statistical software review book, [CC0-1.0](https://github.com/ropensci/statistical-software-review-book), commit 13acd72
 
 ## Development
 

@@ -9,8 +9,9 @@ theme:
   name: material
   features:
     - content.code.copy
-    - navigation.sections
+    - navigation.tabs
     - navigation.top
+    - toc.follow
 
 nav:
   - Comparison: index.md
@@ -21,9 +22,14 @@ nav:
   - How it is done:
       - Running reviews: docs/running.md
       - Tool entry: docs/tool-entry.md
-      - Negative example: docs/negative_example.md
+      - Why not a ticked table: docs/negative_example.md
       - Term requests: docs/term_requests.md
+
+extra_css:
+  - docs/assets/site.css
 
 markdown_extensions:
   - admonition
   - tables
+  - pymdownx.details
+  - pymdownx.superfences

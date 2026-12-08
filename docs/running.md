@@ -1,6 +1,8 @@
 # Running reviews
 
-Every review runs unattended in a fresh, empty directory, with the reviewer's own user context switched off: no personal instruction files, skills, memories or MCP servers. Only this repository's skills are loaded. The session file records what the agent saw and did, and the prompt check compares its first message with the fixed template.
+A review is one agent run on one part of one tool. It starts in a fresh, empty directory from a fixed prompt, with only this repository's skills loaded. The reviewer's personal instruction files, skills, memories and MCP servers are switched off. The agent clones the tool at the pinned commit and reads it; it never installs or runs the tool's code.
+
+Every run leaves three files: the report, the session file that records what the agent read and did, and `run.json` with the model, the harness version and the commit of this repository.
 
 ## Setup
 
@@ -8,38 +10,54 @@ Every review runs unattended in a fresh, empty directory, with the reviewer's ow
 uv sync --group dev --group workflow --group docs
 ```
 
-- `qpda` (this package) renders prompts, runs one review, checks prompts, redacts sessions, measures tool profiles and assembles the comparison
-- `workflow.smk` runs the whole grid with Snakemake: every part of every tool, by every model in [config.yaml](../config.yaml), then the adversary reviews, the tool profiles and the comparison
+`qpda` is this repository's command line. `workflow.smk` runs the whole grid with Snakemake: every part of every tool by every model in [config.yaml](../config.yaml), then the adversary reviews, the tool profiles, the comparison and the site.
 
 ## One review
 
 ```bash
 .venv/bin/qpda run <tool> <part> --harness pi --model <provider>/<model>
-.venv/bin/qpda run <tool> <part> --harness claude-code --model <claude model>
-.venv/bin/qpda run <tool> <part> --kind adversary --report reviews/<tool>/<part>/<run>/report.md --harness pi --model <provider>/<model>
+.venv/bin/qpda run <tool> <part> --harness claude-code --model <claude model> --effort medium
+.venv/bin/qpda run <tool> <part> --harness codex --model <openai model>
 ```
 
-`qpda run` creates the run directory, launches the harness with the isolation below, checks the result, redacts the session and copies `report.md` and `session.jsonl` to `reviews/<tool>/<part>/<harness>-<model>/`. Adversary reviews land in `adversary/<harness>-<model>/` below the checked run.
+`qpda run` creates the run directory, starts the harness, checks the report, redacts local paths and copies the report, the session and `run.json` to `reviews/<tool>/<part>/<harness>-<model>/`.
+
+A fresh report is rejected, and not copied, unless it answers every criterion and every feature row of the part, the components were checked out at the pinned commit, and every feature link starts with `<repository>/blob/<commit>/`.
+
+## Adversary reviews
+
+An adversary review tries to refute one report. It reads the report and its session file, opens every cited line in its own clone, and marks each verdict as confirmed or disputed and each found feature as confirmed or a false claim.
+
+A report is never checked by the model that wrote it. In the grid, the models in `config.yaml` form a ring and each model's reports are checked by the next one.
+
+```bash
+.venv/bin/qpda run <tool> <part> --kind adversary \
+  --report reviews/<tool>/<part>/<run>/report.md --harness pi --model <provider>/<model>
+```
+
+The result lands in `adversary/<harness>-<model>/` below the checked run.
 
 ## The whole grid
 
 ```bash
-.venv/bin/snakemake -s workflow.smk -n                                # what would run
-.venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1      # run
+.venv/bin/snakemake -s workflow.smk -n                                        # what would run
+.venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1 codex=2      # run
 .venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<part>/<run>/report.md -j 1   # redo one review
 ```
 
-- **Models:** listed in `config.yaml`, in rotation order. Each report is checked by the next model in the list
-- **Local GPU:** `local: true` marks models served from one shared GPU. `--resources local_gpu=1` runs them one at a time, while hosted models run in parallel
-- **Codex:** `--resources codex=2` limits how many Codex runs are active at once
-- **Effort:** `effort:` on a claude-code model in `config.yaml` (or `qpda run --effort`) sets Claude Code's effort level; it is recorded in `run.json` and shown in the list of reports
-- **Finished reviews are kept:** inputs are marked `ancient()`, so editing a tool entry, the part list or a prompt does not rerun them. Rerun on purpose with `-f <report>` or `-R review`
-- **Logs:** `logs/<rule>/...`; failed runs keep their run directory, named in the log
-- **Time limit:** `timeout_min` in `config.yaml` stops a hung run and counts it as failed
-- **Checks on a fresh report:** every criterion and feature row answered; components checked out at the pinned commit; feature links start with `<repository>/blob/<commit>/`. A report that fails is not copied to `reviews/`
-- **`run.json`:** harness and version, model, duration, prompt check, and the commit of this repository the run used (`skill_commit`, `skill_dirty`). Commit before a grid run, so reports can be tied to a skill version
+| Setting | Where | What it does |
+| --- | --- | --- |
+| `models` | `config.yaml` | The reviewing models, in the order of the ring |
+| `local: true` | per model | Marks models served from one shared GPU; `--resources local_gpu=1` runs them one at a time |
+| `effort` | per Claude Code model | Effort level passed to Claude Code; recorded in `run.json` |
+| `timeout_min` | `config.yaml` | Stops a hung run and counts it as failed |
+| `--resources codex=2` | command line | Limits how many Codex runs are active at once |
 
-## Isolation per harness
+Finished reviews are kept. Editing a tool entry, the part list or a prompt does not rerun them; use `-f <report>` or `-R review` to rerun on purpose. Logs are in `logs/<rule>/`, and a failed run keeps its run directory, which the log names.
+
+Commit before starting a grid. `run.json` records the commit and whether the working tree had uncommitted changes, and that is the only link between a report and the version of the skill that wrote it.
+
+## How each harness is isolated
 
 ### Claude Code
 
@@ -50,13 +68,15 @@ claude -p --setting-sources project,local --permission-mode acceptEdits \
   --output-format stream-json --verbose "<prompt>"
 ```
 
-- **No user settings:** leaving out the `user` setting source drops the user's CLAUDE.md, skills, hooks and plugins while keeping the subscription login. `--bare` would also work, but accepts only `ANTHROPIC_API_KEY`
-- **No MCP:** `--strict-mcp-config` with no config file loads no MCP server
-- **Plugin copy:** the plugin (`.claude-plugin/` and `skills/`) is copied into the run directory, because Claude Code reads files only inside its working directories
-- **Narrow permissions:** `acceptEdits` and an explicit tool allowlist let the unattended run clone, read and write its report; everything else is refused, so the reviewed tool's code is never installed or run
-- **Visible context:** the system-prompt snapshot puts the full context into the session file
+| Flag | Effect |
+| --- | --- |
+| `--setting-sources project,local` | Leaves out the user's CLAUDE.md, skills, hooks and plugins, and keeps the subscription login. `--bare` would do the same but accepts only an API key |
+| `--strict-mcp-config` | With no config file, loads no MCP server |
+| `--plugin-dir` | Loads a copy of this repository's plugin from inside the run directory, because Claude Code reads files only in its working directories |
+| `--allowedTools` | Allows cloning, reading and writing the report. Everything else is refused, which is what keeps the tool's code from being installed or run |
+| `--system-prompt-snapshot on` | Writes the full context into the session file |
 
-### pi (local models)
+### pi, for local models
 
 ```bash
 pi -p --no-context-files --no-skills --skill <repo>/skills/<skill> --no-extensions --no-mcp \
@@ -64,7 +84,7 @@ pi -p --no-context-files --no-skills --skill <repo>/skills/<skill> --no-extensio
   --model <provider>/<model> "<prompt>"
 ```
 
-A separate agent directory keeps local host names out of session files. Name the providers neutrally there:
+pi runs with a separate agent directory so that local host names stay out of the session files. Give the providers neutral names there:
 
 ```json
 {
@@ -80,17 +100,25 @@ A separate agent directory keeps local host names out of session files. Name the
 }
 ```
 
-Use the fully qualified host name if the short one does not resolve over VPN.
+pi has no command allowlist. For local models the rule against running the tool's code is an instruction in the skill, and the adversary review reports a session that broke it.
 
 ### Codex
 
-`codex exec --ignore-user-config --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true -c approval_policy="never" -m <model> --json "<prompt>"`, run with `HOME` set to a directory that holds only `.codex/auth.json` (a link to the login). `--ignore-user-config` alone still loads `~/.codex/AGENTS.md` and the skills in `~/.agents/skills`. The skill is copied to `<run>/.agents/skills/`.
+```bash
+codex exec --ignore-user-config --skip-git-repo-check -s workspace-write \
+  -c sandbox_workspace_write.network_access=true -c approval_policy="never" \
+  -m <model> --json "<prompt>"
+```
+
+Codex runs with `HOME` set to a directory that holds only `.codex/auth.json`, a link to the login. `--ignore-user-config` alone still loads `~/.codex/AGENTS.md` and the skills in `~/.agents/skills`. The skill is copied to `<run>/.agents/skills/`.
 
 ## After a run
 
-- `qpda check-prompt <run dir>`: the session's first user message must equal the rendered template
-- **Redaction:** run directory and home paths become `<run-dir>` and `<home>`. For Codex, the account and user IDs in the session metadata are replaced as well
-- `qpda assemble`: writes `comparison.md`
+`qpda check-prompt <run dir>` compares the first user message of the session with the prompt rendered from the template. `qpda run` does this itself and writes the result to `run.json`.
+
+Redaction replaces the run directory, the home directory and the local folder of this repository with `<run-dir>`, `<home>` and `<repository>`. For Codex it also replaces the account and user ids in the session metadata.
+
+`qpda assemble` writes `comparison.md` from all reports.
 
 ## The site
 
@@ -100,7 +128,8 @@ make docs-serve                                               # look at it on lo
 QPDA_DEPLOY_TARGET=user@web-host.example.org:/srv/www/site/ .venv/bin/qpda deploy
 ```
 
-- `qpda site` collects the comparison (front page), the pages of `docs/` and every report with its session file and `run.json` in `build/site-src/`; [Zensical](https://zensical.org) builds `public/` from there, configured by `mkdocs.yml`
-- Text in reports that would be read as an HTML tag is escaped, so placeholders such as `<run-dir>` stay visible and report text cannot inject markup
-- `qpda deploy` makes the target folder equal to `public/` with rsync over SSH, then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target`; it is not stored in this repository
-- The grid's last rule builds the site; deploying is a separate, deliberate command
+`qpda site` collects the comparison, the pages of `docs/` and every report with its session file and `run.json` in `build/site-src/`. [Zensical](https://zensical.org) builds `public/` from there, configured by `mkdocs.yml`.
+
+On the site a report page shows its results first and the prompt and command log last. The files under `reviews/` stay exactly as the agents wrote them. Text in a report that a browser would read as an HTML tag is escaped, so placeholders such as `<run-dir>` stay visible and a report cannot inject markup.
+
+`qpda deploy` copies `public/` to a web folder with rsync over SSH and then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository. The grid builds the site as its last step but does not deploy it.

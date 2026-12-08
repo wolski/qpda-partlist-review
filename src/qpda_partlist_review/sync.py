@@ -1,6 +1,8 @@
-"""Rendering of ``docs/`` from ``partlist.yaml``, and copies into each skill's references.
+"""Rendering of ``partlist.yaml`` for two readers: pages in ``docs/`` and skill references.
 
-Each skill gets its own copy because skills must not read each other's files.
+The pages in ``docs/`` are written for people and published on the site. The references in
+each skill are compact lists for the reviewing agent. Each skill gets its own copy because
+skills must not read each other's files.
 """
 
 from __future__ import annotations
@@ -19,8 +21,22 @@ NOTE = "Rendered from `partlist.yaml` by `qpda sync`; edit `partlist.yaml`, not 
 """First paragraph of every rendered document."""
 
 
-def render_docs(partlist: Partlist) -> dict[str, str]:
-    """Return the rendered documents by file name: partlist.md, criteria.md, features.md."""
+COMMENT = "<!-- Rendered from partlist.yaml by `qpda sync`; edit partlist.yaml, not this file. -->"
+"""Maintainer note of every rendered page; not shown on the site."""
+
+FAMILIES = {
+    "STD": "rOpenSci statistical software standards",
+    "UNB": "Unbiasedness: whether group labels are used before testing, and how the tool "
+    "accounts for it",
+    "PRV": "Provenance: what the output records about each value and each processing step",
+    "REP": "Reproducibility: whether a run can be repeated from what the tool records",
+    "UNC": "Uncertainty reporting: whether estimates come with their uncertainty",
+}
+"""What each criterion family judges, by the family's code in the criterion ids."""
+
+
+def render_references(partlist: Partlist) -> dict[str, str]:
+    """Return the skill references by file name: partlist.md, criteria.md, features.md."""
     return {
         "partlist.md": _partlist_doc(partlist),
         "criteria.md": _criteria_doc(partlist),
@@ -28,13 +44,25 @@ def render_docs(partlist: Partlist) -> dict[str, str]:
     }
 
 
+def render_pages(partlist: Partlist) -> dict[str, str]:
+    """Return the pages of ``docs/`` by file name: partlist.md, criteria.md, features.md."""
+    return {
+        "partlist.md": _parts_page(partlist),
+        "criteria.md": _criteria_page(partlist),
+        "features.md": _features_page(partlist),
+    }
+
+
 def expected_files(root: Path) -> dict[Path, bytes]:
     """Return every file ``sync`` maintains under ``root``, with its expected content."""
-    docs = {name: text.encode("utf-8") for name, text in render_docs(load_partlist(root)).items()}
+    partlist = load_partlist(root)
+    docs = {name: text.encode("utf-8") for name, text in render_references(partlist).items()}
     standards = {
         path.name: path.read_bytes() for path in sorted((root / STANDARDS_DIR).glob("*.md"))
     }
-    files = {root / "docs" / name: content for name, content in docs.items()}
+    files = {
+        root / "docs" / name: text.encode("utf-8") for name, text in render_pages(partlist).items()
+    }
     for skill in SKILLS:
         references = root / "skills" / skill / "references"
         files[references / PARTLIST_FILE] = (root / PARTLIST_FILE).read_bytes()
@@ -151,4 +179,137 @@ def _features_doc(partlist: Partlist) -> str:
         if not part.features:
             lines.append("- none")
         lines.append("")
+    return "\n".join(lines)
+
+
+def anchor(title: str) -> str:
+    """Return the anchor of a heading, e.g. "Missing values" -> "missing-values"."""
+    return "".join(c if c.isalnum() else "-" for c in title.lower()).strip("-")
+
+
+def _row(cells: list[str]) -> str:
+    return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
+
+
+def _page_table(header: list[str], rows: list[list[str]]) -> list[str]:
+    return [_row(header), _row(["---"] * len(header)), *(_row(row) for row in rows), ""]
+
+
+def _parts_page(partlist: Partlist) -> str:
+    source = partlist.standards_source
+    rows = [
+        [
+            f"{part.title} (`{part.id}`)",
+            part.covers,
+            f"[{len(part.criteria)}](criteria.md#{anchor(part.title)})",
+            f"[{len(part.features)}](features.md#{anchor(part.title)})",
+        ]
+        for part in partlist.parts
+    ]
+    lines = [
+        "# Parts",
+        "",
+        COMMENT,
+        "",
+        "A tool is reviewed one part at a time. Each part has its own criteria and feature rows, "
+        "so a library that only normalises is judged on normalisation, and a part it does not "
+        'offer comes back as "not claimed".',
+        "",
+        *_page_table(["Part", "What it covers", "Criteria", "Feature rows"], rows),
+        f"The criteria cite the rOpenSci statistical software standards, copied from "
+        f"[{source.repository.removeprefix('https://github.com/')}]({source.repository}) at commit "
+        f"`{source.commit[:7]}` ({source.licence}).",
+        "",
+    ]
+    mapped = [part for part in partlist.parts if part.prepaired_rows]
+    if mapped:
+        lines += [
+            "## Rows of the PrePAIReD table",
+            "",
+            "Where the rows of the hand-ticked table discussed in the "
+            "[negative example](negative_example.md) fall in this part list.",
+            "",
+            *_page_table(
+                ["Part", "PrePAIReD rows"],
+                [[part.title, "; ".join(part.prepaired_rows)] for part in mapped],
+            ),
+        ]
+    return "\n".join(lines)
+
+
+def _criteria_page(partlist: Partlist) -> str:
+    used = {criterion.family for part in partlist.parts for criterion in part.criteria}
+    candidates = {
+        criterion.family
+        for part in partlist.parts
+        for criterion in part.criteria
+        if criterion.status == "candidate"
+    }
+    families = [
+        [code, text + (" (candidate)" if code in candidates else "")]
+        for code, text in FAMILIES.items()
+        if code in used
+    ]
+    lines = [
+        "# Criteria",
+        "",
+        COMMENT,
+        "",
+        'A review gives each criterion one verdict: ✓ met, ✗ not met, or "not claimed" when the '
+        "tool does not offer what the criterion is about. A criterion that is half met gets ✗, "
+        "and the reason says which half.",
+        "",
+        "The middle of a criterion id names its family:",
+        "",
+        *_page_table(["Family", "What it judges"], families),
+        "Standards codes such as G2.13 are defined in the "
+        "[rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html); "
+        f"the reviewers read the copy in `{STANDARDS_DIR}/` of the repository. Candidate families "
+        "are still under discussion.",
+        "",
+    ]
+    for part in partlist.parts:
+        rows = [
+            [
+                criterion.id + (" (candidate)" if criterion.status == "candidate" else ""),
+                criterion.statement,
+                ", ".join(criterion.standards),
+            ]
+            for criterion in part.criteria
+        ]
+        lines += [
+            f"## {part.title}",
+            "",
+            *_page_table(["Criterion", "Met when", "Standards"], rows),
+        ]
+    return "\n".join(lines)
+
+
+def _features_page(partlist: Partlist) -> str:
+    lines = [
+        "# Features",
+        "",
+        COMMENT,
+        "",
+        "Feature rows record what a tool offers. They carry no verdict: a tool is not marked "
+        "down for lacking a method. A review answers each row of its part:",
+        "",
+        "- found, with the function or option, a link to the code and a link to the tool's own "
+        "documentation of it",
+        "- not found",
+        "- unclear, with the reason, for example code that no documentation describes",
+        "",
+        "A method without a row is proposed by the review as a new row. Once it is merged into "
+        "the part list, it is part of the form for every tool.",
+        "",
+    ]
+    for part in partlist.parts:
+        lines += [f"## {part.title}", ""]
+        if not part.features:
+            lines += ["No feature rows yet.", ""]
+        elif any(feature.prepaired_row for feature in part.features):
+            rows = [[feature.label, feature.prepaired_row or ""] for feature in part.features]
+            lines += _page_table(["Feature", "Row in the PrePAIReD table"], rows)
+        else:
+            lines += [*(f"- {feature.label}" for feature in part.features), ""]
     return "\n".join(lines)
