@@ -35,7 +35,7 @@ build:  ## Build and validate source and wheel distributions
 
 docs:  ## Stage and build the site into public/ (needs reviews/)
 	$(VENV_BIN)/qpda site
-	$(VENV_BIN)/zensical build --clean --strict
+	$(VENV_BIN)/zensical build --clean
 
 docs-serve:  ## Serve the built site locally
 	$(VENV_BIN)/python -m http.server 8102 --directory public

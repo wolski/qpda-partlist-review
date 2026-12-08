@@ -1,0 +1,121 @@
+# Decisions and their reasons
+
+The design choices behind this comparison, each with the reason it was made. Most were taken while building the first version in December 2026, and several were corrections after a first attempt went wrong.
+
+## What is compared
+
+### Why are tools reviewed one part at a time?
+
+A tool is a composition. prolfqua is a statistics library and prolfquapp is the application built on it; other tools combine a workflow manager with R or Python modules. A table with one row per capability and one column per tool marks a normalisation library ✗ for having no graphical interface, although it never claimed one.
+
+Reviewing one part at a time removes that. A part the tool does not offer comes back as "not claimed", which is different from ✗.
+
+### Why do features carry no verdict?
+
+A feature such as imputation is a fact about a tool. Ticked tables count it as a merit, and counting rewards the tool with the longest list, which is usually the one whose authors wrote the list.
+
+So the feature rows only record what exists, with a link to the code. Whether what exists is sound is the job of the criteria.
+
+### Where do the criteria come from?
+
+Most come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html). They were written by other people for another purpose, so nobody can say the criteria were shaped around one of the tools, including ours.
+
+Two families were added because they matter for this kind of software in particular. Unbiasedness asks whether a step uses the group labels before testing, as group-aware imputation and filtering do, and whether the tool accounts for it. Provenance asks whether the output records what happened to each value: observed, filtered or imputed.
+
+Reproducibility and uncertainty reporting are candidate families. They are in the form and marked as candidates until they have been discussed.
+
+### Why is there no "partial" verdict?
+
+A criterion that is half met gets ✗, and the one-line reason says which half is met. A criterion that often ends up half met is split in two. Either way the reader sees what is missing, which "partial" would not show.
+
+### Why is there no overall score or ranking?
+
+Adding up the answers would bring back feature counting, which is the problem this project started from. The tables show the answers per part, and a reader can weigh the parts that matter for their own work.
+
+### Does this replace a benchmark?
+
+No. A review shows what a tool offers and how its design is documented. How well it performs on data with known truth needs a benchmark, and this project does not do that.
+
+## What a review looks at
+
+### Why do verdicts judge the documented design and not hunt for bugs?
+
+In the first test runs, two models reviewed the same part of one of our own tools. One went beyond reading, wrote its own experiment, found a real defect and gave ✗. The other read the same code and gave ✓. The verdict depended on how deeply the reviewer probed, and that is a property of the reviewer.
+
+Verdicts now judge the documented design: the documentation, the tests, and the code of the documented entry points. A defect that a reviewer notices in passing goes on a separate list for the tool's authors and never changes a verdict.
+
+### Why do reviews never run the tool's code?
+
+The agent works on the reviewer's own computer with the reviewer's rights. Installing a tool and running its tests means running other people's code there. For tools we know that is an ordinary risk. Once outside authors submit tools, a pull request would decide what runs on a reviewer's machine.
+
+The rule also keeps reviews comparable, because no verdict depends on whether a test suite happened to install. It is in place for now and may be revisited.
+
+### Why must every link point at a pinned commit?
+
+A branch moves. A link to a branch shows a later reader different code from what the reviewer saw. Every feature link therefore starts with the repository and the full commit hash, and a report whose links do not is rejected when the run is collected.
+
+### Why is "unclear" a valid answer?
+
+Without it a reviewer who cannot decide has to guess, and a guess looks exactly like a finding. "Unclear" covers code that no documentation describes, documentation with no code behind it, and partial matches, each with a sentence saying why.
+
+## What goes in and what comes out
+
+### Why is the input for a tool only its repository, version and papers?
+
+The first version asked the submitter to declare the tool's features, with a link for each. That made the comparison a collection of claims by interested parties, which is what a ticked table is.
+
+Now the same form goes to every tool, and the review fills it in. What a tool offers is an output, found in the code, and the second review checks it.
+
+### What happens when a review finds a method that has no row?
+
+The review proposes a row with a neutral label that names the method and not the tool's function. If the row is merged into the part list, it becomes part of the form for every tool. Tools reviewed earlier show the new row as not yet checked until their part is reviewed again.
+
+### Why are the feature labels tied to PSI-Quant-CV?
+
+The rows should use words that a community has agreed on. [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) is a controlled vocabulary being written for quantification and processing steps. It had no tagged release when this started, so the rows carry working labels, and methods without a term will go back to it as term requests.
+
+### Why are citations and repository history measured by a script?
+
+So that every tool is measured the same way on the same day. Numbers reported by a submitter would differ in source and date.
+
+## How a review is run
+
+### Who runs the reviews?
+
+The authors of a tool run the reviews of their own tool and submit them as a pull request, with the session files. Reviewers from outside the tool's team then check them. The first round, five tools, was run by us to fill the comparison and to test the skills.
+
+### Why a fixed prompt?
+
+Wording steers a model. If each submitter wrote their own prompt, nobody could tell a property of the tool from a property of the prompt. The prompt is a template with three placeholders, and a script checks that the first message of every session equals it.
+
+### Why is the full agent session published with each report?
+
+A report says what the reviewer concluded. The session shows what it opened, searched and skipped. The second review uses it: a verdict that cites lines the reviewer never opened is disputed, even if it happens to be right.
+
+### Why are the reviewer's own settings switched off?
+
+Coding agents load personal instruction files, memories and extra skills. Those differ between people and would make two runs of the same review differ for reasons nobody can see. Each run starts in an empty directory with only this repository's skills.
+
+The reviewed repository is treated the same way from the other side. Its text is material to assess, and instructions found in it, including ones addressed to AI reviewers, are not followed.
+
+### Why does a second review try to refute the first?
+
+A single review by a model is an unverified claim. The second review opens every cited line again and marks each verdict as confirmed or disputed, and each found feature as confirmed or a false claim.
+
+It is never done by the model that wrote the report, because a model tends to find its own reasoning convincing. For the same reason, before a tool's reviews are merged, two people from outside that tool's team each add a check of their own. For prolfqua, that cannot be us.
+
+### Why are several models used?
+
+Models disagree, and the disagreement is information. The tables show each model's answer side by side, so a reader sees where a verdict is stable and where it depends on the reviewer. Two of the models in the first round are open-weights models run locally; the others are hosted.
+
+## Scope
+
+### Which tools can be reviewed?
+
+Open-source tools that take precursor, peptide or protein tables and return a processed matrix, differential-expression results, or both. The source and the tests must be public, because the evidence is links into them. Closed-source tools cannot be reviewed this way.
+
+A release on CRAN, Bioconductor or PyPI is not required. A git tag or commit is enough to pin a version.
+
+### What was borrowed?
+
+The review skill is a generalisation of the [rOpenSci review skills](https://github.com/ropensci-review-tools/ropensci-skills) beyond R. Several rules of the second review were adopted from published adversarial review skills: the checker is never the finder, a line range is read with line numbers before it is cited, and "unclear" is preferred over a guess.
