@@ -1,11 +1,14 @@
 """Running a review or adversary review in a fresh directory through a harness.
 
 The command builders are pure functions; :func:`run` creates the run directory, optionally
-executes the harness there, and copies the redacted report and session into ``reviews/``.
+executes the harness there, and copies the redacted report and session into ``reviews/``,
+with the run's metadata in ``run.json``.
 """
 
 from __future__ import annotations
 
+import datetime as dt
+import json
 import math
 import os
 import re
@@ -21,10 +24,12 @@ from typing import Literal
 
 from qpda_partlist_review.check import SESSION_FILE, check_prompt
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.prompts import PromptKind, render_prompt
 from qpda_partlist_review.redact import codex_replacements, default_replacements, redact_file
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, load_adversary, load_review
+from qpda_partlist_review.runinfo import RUN_INFO_FILE, RunInfo, write_run_info
 from qpda_partlist_review.sessions import claude_project_name
 from qpda_partlist_review.tools import tool_path
 
@@ -92,6 +97,12 @@ CODEX_SESSIONS_DIR = Path(".codex") / "sessions"
 
 type RLibsUser = Callable[[], str | None]
 """Function returning the user's R library folder, or None if it is unknown."""
+
+type ProgramVersion = Callable[[str], str | None]
+"""Function returning the version of an installed program, or None if it is unknown."""
+
+VERSION_PATTERN = re.compile(r"\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?")
+"""A version-looking token, such as ``2.1.339`` or ``0.174.0``."""
 
 
 @dataclass(frozen=True)
@@ -284,6 +295,68 @@ def real_r_libs_user() -> str | None:
     return value if completed.returncode == 0 and value else None
 
 
+def version_token(output: str) -> str | None:
+    """Return the first version-looking token of a ``--version`` output, or None."""
+    match = VERSION_PATTERN.search(output)
+    return match.group(0) if match else None
+
+
+def program_version(program: str) -> str | None:
+    """Return the version ``<program> --version`` prints, such as ``0.174.0``.
+
+    Returns:
+        The first version-looking token on standard output, else on standard error; None if
+        the program is not on PATH or prints no version.
+    """
+    try:
+        completed = subprocess.run(
+            [program, "--version"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return None
+    return version_token(completed.stdout) or version_token(completed.stderr)
+
+
+def harness_usage(harness: Harness, log: Path) -> tuple[float | None, dict[str, object] | None]:
+    """Return the cost in USD and the token usage a harness printed to its log.
+
+    Claude Code: ``total_cost_usd`` and ``usage`` of the last stream-json ``result`` event.
+    Codex: no cost; ``usage`` of the last ``turn.completed`` event. pi: neither. Lines that
+    are not JSON objects are skipped.
+
+    Args:
+        harness: The harness that wrote the log.
+        log: The harness's standard output, ``harness.log``.
+
+    Returns:
+        The cost and the usage; each None when not reported.
+    """
+    if harness == "pi":
+        return None, None
+    wanted = "result" if harness == "claude-code" else "turn.completed"
+    event: dict[str, object] = {}
+    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        record = _json_object(line)
+        if record is not None and record.get("type") == wanted:
+            event = record
+    cost = event.get("total_cost_usd")
+    if isinstance(cost, bool) or not isinstance(cost, int | float):
+        cost = None
+    return (None if cost is None else float(cost)), as_mapping(event.get("usage"))
+
+
+def _json_object(line: str) -> dict[str, object] | None:
+    try:
+        value: object = json.loads(line)
+    except ValueError:
+        return None
+    return as_mapping(value)
+
+
 def codex_environment(codex_home: Path, r_libs_user: str | None) -> dict[str, str]:
     """Return the environment of a Codex run: the current one, with Codex's home replaced.
 
@@ -408,6 +481,7 @@ def run(
     pi_agent_dir: Path | None = None,
     codex_home: Path | None = None,
     r_libs_user: RLibsUser = real_r_libs_user,
+    harness_version: ProgramVersion = program_version,
     execute: bool = True,
 ) -> RunResult:
     """Run one review or adversary review in a fresh, empty directory.
@@ -416,7 +490,8 @@ def run(
     result in ``<run>/input/``. After the harness finishes, the report and the harness's
     session file are validated, redacted and copied to
     ``reviews/<tool>/<part>/<harness>-<model slug>/`` (adversary runs: below the checked run's
-    folder, in ``adversary/<harness>-<model slug>/``).
+    folder, in ``adversary/<harness>-<model slug>/``), with ``run.json`` (see
+    :class:`~qpda_partlist_review.runinfo.RunInfo`).
 
     Args:
         root: Repository root.
@@ -434,6 +509,8 @@ def run(
             ``$QPDA_CODEX_HOME`` or ``~/.config/qpda/codex-home``.
         r_libs_user: Codex runs: function returning the user's R library folder, passed on
             as ``R_LIBS_USER``.
+        harness_version: Function returning the version of the harness program, recorded in
+            ``run.json``.
         execute: Whether to execute the harness; if false, only prepare the run directory.
 
     Returns:
@@ -466,9 +543,23 @@ def run(
     if not execute:
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
     environment = codex_environment(home, r_libs_user()) if harness == "codex" else None
+    version = harness_version(command[0])
     started = time.time()
     _execute(command, run_dir, environment)
+    duration = time.time() - started
     _collect(root, tool, part, harness, kind, run_dir, destination, home, started)
+    cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
+    info = RunInfo(
+        harness=harness,
+        harness_version=version,
+        model=model,
+        started=dt.datetime.fromtimestamp(started, dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        duration_s=round(duration, 1),
+        cost_usd=cost,
+        tokens=tokens,
+        prompt_check="passed" if check_prompt(root, destination).passed else "failed",
+    )
+    write_run_info(destination / RUN_INFO_FILE, info)
     return RunResult(run_dir=run_dir, command=tuple(command), destination=destination)
 
 

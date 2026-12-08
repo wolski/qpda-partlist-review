@@ -17,6 +17,7 @@ from qpda_partlist_review.reports import (
     load_adversary,
     load_review,
 )
+from qpda_partlist_review.runinfo import RunInfo, load_run_info
 from qpda_partlist_review.tools import Component, ToolEntry, load_tool, tool_ids
 
 COMPARISON_FILE = "comparison.qmd"
@@ -54,12 +55,22 @@ class AdversaryRun:
 
 @dataclass(frozen=True)
 class ReviewRun:
-    """A review, with its folder name, path relative to the repository root, and adversaries."""
+    """A review, with its folder name, path relative to the repository root, adversaries, and
+    the runner's ``run.json`` if the folder has one."""
 
     label: str
     path: Path
     review: Review
     adversaries: tuple[AdversaryRun, ...]
+    info: RunInfo | None = None
+
+    def harness(self) -> str:
+        """Return the harness with its version: from ``run.json``, else from the report."""
+        return self.info.harness_label() if self.info else self.review.harness
+
+    def model(self) -> str:
+        """Return the model id: from ``run.json``, else from the report."""
+        return self.info.model if self.info else self.review.model
 
     def disputed(self) -> frozenset[str]:
         """Return the criteria whose verdicts any adversary review disputed."""
@@ -88,7 +99,13 @@ def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
             _check_place(path, root, adversary.tool, adversary.part)
             adversaries.append(AdversaryRun(path.parent.name, path.relative_to(root), adversary))
         runs.append(
-            ReviewRun(report.parent.name, report.relative_to(root), review, tuple(adversaries))
+            ReviewRun(
+                report.parent.name,
+                report.relative_to(root),
+                review,
+                tuple(adversaries),
+                load_run_info(report.parent),
+            )
         )
     return runs
 
@@ -286,7 +303,7 @@ def _details_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
         adversaries = "; ".join(_adversary_summary(adversary) for adversary in run.adversaries)
         lines.append(
             f"{number}. {review.tool}, {title}: [{run.label}]({run.path.as_posix()}), "
-            f"{review.harness} / {review.model}. Adversary reviews: {adversaries or 'none'}."
+            f"{run.harness()} / {run.model()}. Adversary reviews: {adversaries or 'none'}."
         )
     return [*lines, ""]
 

@@ -3,7 +3,7 @@
 Called as ``python fake_harness.py <claude|pi|codex> <harness arguments...>``. With the single
 argument ``--version`` it prints a version line as the real harness does. Otherwise, like the
 real harness, it writes a session file whose first user message is the prompt (the last
-argument), prints its output events, and writes a report into the working directory: the file
+argument, or ``$FAKE_PROMPT`` if set), prints its output events, and writes a report into the working directory: the file
 ``$FAKE_REPORT``, saved as ``$FAKE_REPORT_NAME``, with ``RUN_DIR`` and ``HOME_DIR`` replaced by
 the working and home directories. codex also writes the environment it saw to
 ``fake-env.json``. It exits with ``$FAKE_EXIT``.
@@ -95,7 +95,7 @@ def main(argv: list[str]) -> int:
         print(VERSIONS[harness])
         return 0
     cwd = Path.cwd()
-    prompt = arguments[-1]
+    prompt = os.environ.get("FAKE_PROMPT", arguments[-1])
     if harness == "claude":
         session, records, events = _claude(prompt, cwd)
     elif harness == "pi":

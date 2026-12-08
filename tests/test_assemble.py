@@ -43,6 +43,8 @@ def test_comparison_has_profiles_features_verdicts_and_details(repo: Path) -> No
     )
     assert "prompt check passed, verdicts disputed 1 of 3, false feature claims 1" in text
     assert "pi 1.8.0 / anthropic/claude-sonnet-4-5. Adversary reviews: none." in text
+    assert "claude-code 2.1.309 / claude-opus-4-1. Adversary reviews: [pi-" in text
+    assert "codex 0.174.0 / gpt-6.2-sol. Adversary reviews: none." in text
 
 
 def test_pipes_in_cells_are_escaped(repo: Path) -> None:
