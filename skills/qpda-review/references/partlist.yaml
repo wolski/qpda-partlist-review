@@ -1,0 +1,330 @@
+# Single source for parts, criteria and feature rows.
+# docs/partlist.md, docs/criteria.md, docs/features.md and the skill references are rendered
+# from this file by `qpda sync`; edit here, never in the rendered copies.
+#
+# Criterion families:
+#   STD  rOpenSci statistical standards (codes from statistical-software-review-book, CC0-1.0)
+#   UNB  unbiasedness: use of group labels before testing, and how the tool accounts for it
+#   PRV  provenance: what is recorded about values and steps
+#   REP  reproducibility (candidate family, not yet confirmed)
+#   UNC  uncertainty reporting (candidate family, not yet confirmed)
+# Criterion status: agreed | candidate. Verdicts: "✓", "✗", "not claimed".
+# Feature rows are working labels until PSI-Quant-CV v0.1.0 is tagged; `term` then holds the accession.
+
+schema: 1
+standards_source:
+  repository: https://github.com/ropensci/statistical-software-review-book
+  commit: 13acd72dde7d7c020c8f8e40f4f58b51c410405d
+  licence: CC0-1.0
+  files: [standards/general.Rmd, standards/eda.Rmd, standards/regression.Rmd]
+
+parts:
+  - id: io
+    title: IO
+    covers: Reading quantification tables (precursor, peptide, protein) from quantification software and writing results.
+    criteria:
+      - id: IO-STD-INPUT
+        family: STD
+        status: agreed
+        statement: Inputs are checked for length and type, with diagnostic messages, and feature or sample identifiers are checked for uniqueness.
+        standards: [G2.0, G2.1, G2.9, EA2.1]
+      - id: IO-STD-OUTPUT
+        family: STD
+        status: agreed
+        statement: The types and structure of returned or written results are documented and tested.
+        standards: [EA4.0, EA6.0, G4.0]
+      - id: IO-PRV-SOURCE
+        family: PRV
+        status: agreed
+        statement: The source software, its version and the input files are recorded with the imported data.
+        standards: []
+    features:
+      - label: reads DIA-NN output
+      - label: reads MaxQuant output
+      - label: reads FragPipe output
+      - label: reads Spectronaut output
+      - label: reads AlphaDIA output
+      - label: reads a generic long or wide table
+      - label: writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
+
+  - id: filtering
+    title: Filtering
+    covers: Removing precursors, peptides, proteins or samples by score, detection count or other rules before analysis.
+    criteria:
+      - id: FLT-STD-DOC
+        family: STD
+        status: agreed
+        statement: Each filter is documented with its rule and, where it implements a published method, a primary reference.
+        standards: [G1.0, G1.3]
+      - id: FLT-UNB-LABELS
+        family: UNB
+        status: agreed
+        statement: Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering).
+        standards: []
+      - id: FLT-PRV-RECORD
+        family: PRV
+        status: agreed
+        statement: Every removed value, feature or sample is recorded with the rule that removed it and can be recovered.
+        standards: []
+      - id: FLT-STD-TEST
+        family: STD
+        status: agreed
+        statement: Filters are tested against known results and edge cases (empty input, all-missing rows).
+        standards: [G5.4, G5.8a, G5.8c]
+    features:
+      - label: filter by q-value or score
+      - label: filter by number of peptides per protein
+      - label: filter by detection count across all samples
+      - label: filter by detection count per group
+
+  - id: normalisation
+    title: Normalisation
+    covers: Making intensities comparable across samples.
+    prepaired_rows: [Normalisation method choice]
+    criteria:
+      - id: NRM-STD-DOC
+        family: STD
+        status: agreed
+        statement: Each method is documented with a primary reference and its assumptions.
+        standards: [G1.0, G1.3]
+      - id: NRM-UNB-LABELS
+        family: UNB
+        status: agreed
+        statement: Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test.
+        standards: []
+      - id: NRM-PRV-RAW
+        family: PRV
+        status: agreed
+        statement: Unnormalised values are kept alongside normalised ones.
+        standards: []
+      - id: NRM-STD-TEST
+        family: STD
+        status: agreed
+        statement: Methods are tested for correctness against known results, with a fixed seed where random.
+        standards: [G5.4, G5.5]
+    features:
+      - label: choice among several normalisation methods
+        prepaired_row: Normalisation method choice
+      - label: median or mean centring
+      - label: quantile normalisation
+      - label: variance-stabilising normalisation
+      - label: robust scaling (e.g. z-score with robust estimators)
+
+  - id: missing_values
+    title: Missing values
+    covers: Handling values that are not observed, by imputing a matrix or within the statistical model.
+    prepaired_rows: [Imputation, Per-value missingness-type-specific imputation, Hierarchical / within-batch imputation]
+    criteria:
+      - id: MIS-STD-CHECKS
+        family: STD
+        status: agreed
+        statement: Functions check for missing and undefined values and never assume their absence.
+        standards: [G2.13, G2.15, G2.16]
+      - id: MIS-STD-OPTIONS
+        family: STD
+        status: agreed
+        statement: Users can choose how missing values are handled (error, ignore with a warning, or impute).
+        standards: [G2.14, G2.14a, G2.14b, G2.14c]
+      - id: MIS-UNB-LABELS
+        family: UNB
+        status: agreed
+        statement: Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated).
+        standards: []
+      - id: MIS-PRV-MARK
+        family: PRV
+        status: agreed
+        statement: Each value in the output is marked as observed or imputed.
+        standards: []
+      - id: MIS-STD-TEST
+        family: STD
+        status: agreed
+        statement: Imputation is tested against known values and edge cases (all-missing rows or groups).
+        standards: [G5.4, G5.8c]
+    features:
+      - label: matrix imputation
+        prepaired_row: Imputation
+      - label: left-censored imputation (e.g. down-shifted normal, minimum)
+      - label: kNN or random-forest imputation
+      - label: missingness-mechanism-specific imputation, chosen per value or per protein
+        prepaired_row: Per-value missingness-type-specific imputation
+      - label: hierarchical or within-batch imputation
+        prepaired_row: Hierarchical / within-batch imputation
+      - label: model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)
+
+  - id: technical_effects
+    title: Technical-effect correction
+    covers: Batch, run-order drift and other technical effects, as a corrected matrix or as a model term.
+    prepaired_rows: [Matrix-level technical-effect correction]
+    criteria:
+      - id: TEC-STD-DOC
+        family: STD
+        status: agreed
+        statement: Each method is documented with a primary reference and its assumptions.
+        standards: [G1.0, G1.3]
+      - id: TEC-UNB-BIOLOGY
+        family: UNB
+        status: agreed
+        statement: Correction protects biological differences, and where a corrected matrix feeds a test, the degrees of freedom used by the correction are accounted for (or batch is a model term instead).
+        standards: []
+      - id: TEC-PRV-RAW
+        family: PRV
+        status: agreed
+        statement: Uncorrected values are kept alongside corrected ones.
+        standards: []
+      - id: TEC-STD-TEST
+        family: STD
+        status: agreed
+        statement: Correction is tested against data with a known technical effect.
+        standards: [G5.4, G5.6]
+    features:
+      - label: technical effects handled as a corrected matrix
+        prepaired_row: Matrix-level technical-effect correction
+      - label: technical effects handled as a model term
+      - label: run-order drift correction
+
+  - id: summarisation
+    title: Summarisation
+    covers: Rolling precursor or peptide values up to proteins.
+    criteria:
+      - id: SUM-STD-DOC
+        family: STD
+        status: agreed
+        statement: Each method is documented with a primary reference and its assumptions.
+        standards: [G1.0, G1.3]
+      - id: SUM-UNB-LABELS
+        family: UNB
+        status: agreed
+        statement: Summarisation does not use group labels.
+        standards: []
+      - id: SUM-PRV-LINK
+        family: PRV
+        status: agreed
+        statement: Each protein value keeps the link to the precursors or peptides that produced it.
+        standards: []
+      - id: SUM-STD-TEST
+        family: STD
+        status: agreed
+        statement: Methods are tested against known results and edge cases (single peptide, all missing).
+        standards: [G5.4, G5.8a, G5.8c]
+    features:
+      - label: sum or top-N
+      - label: median polish or Tukey's median polish
+      - label: MaxLFQ
+      - label: robust linear model per protein
+      - label: peptide-level model without summarisation
+
+  - id: differential_expression
+    title: Differential expression
+    covers: Testing differences between conditions and reporting effect sizes and their uncertainty.
+    prepaired_rows: [Differential-expression testing]
+    criteria:
+      - id: DEA-STD-SPEC
+        family: STD
+        status: agreed
+        statement: The model specification and its assumptions are documented and returned with the results.
+        standards: [RE1.0, RE1.4, RE4.4]
+      - id: DEA-STD-OUTPUT
+        family: STD
+        status: agreed
+        statement: Results include coefficients, their standard errors or confidence intervals, and the number of observations per feature.
+        standards: [RE4.2, RE4.3, RE4.5]
+      - id: DEA-UNB-MULTIPLE
+        family: UNB
+        status: agreed
+        statement: Multiple testing is controlled and documented, and the influence of imputed values on test statistics is documented.
+        standards: []
+      - id: DEA-PRV-INPUT
+        family: PRV
+        status: agreed
+        statement: Each result links to the model, the contrast and the input values that produced it.
+        standards: []
+      - id: DEA-STD-TEST
+        family: STD
+        status: agreed
+        statement: Models are tested with exact or simulated relationships and parameter recovery.
+        standards: [RE7.0, RE7.1, G5.6]
+      - id: DEA-UNC-REPORT
+        family: UNC
+        status: candidate
+        statement: Reported uncertainty (standard errors, degrees of freedom, confidence intervals) is calibrated and documented, not only p-values.
+        standards: []
+    features:
+      - label: differential-expression testing
+        prepaired_row: Differential-expression testing
+      - label: moderated t-test (limma or equivalent)
+      - label: linear or mixed-effects models
+      - label: peptide-level models
+      - label: Bayesian models
+
+  - id: transparency
+    title: Transparency
+    covers: What a user can see and trace about the processing of their data.
+    prepaired_rows: [Per-value filtering and imputation provenance, Automated per-step visual QC]
+    criteria:
+      - id: TRN-PRV-VALUE
+        family: PRV
+        status: agreed
+        statement: The output records each value's history (observed, filtered, imputed).
+        standards: []
+      - id: TRN-PRV-STEP
+        family: PRV
+        status: agreed
+        statement: Each processing step and its parameters are recorded with the output.
+        standards: []
+      - id: TRN-STD-REPRO
+        family: STD
+        status: agreed
+        statement: Code needed to reproduce the results claimed in the tool's publications is available.
+        standards: [G1.5]
+    features:
+      - label: per-value filtering and imputation provenance
+        prepaired_row: Per-value filtering and imputation provenance
+      - label: automated per-step visual QC
+        prepaired_row: Automated per-step visual QC
+      - label: analysis report (HTML or PDF)
+
+  - id: workflow
+    title: Workflow
+    covers: Running a full analysis from inputs to results.
+    prepaired_rows: [Containerised, non-interactive workflow execution, Pre-execution parameter validation, Arbitrary module order / restart from any step]
+    criteria:
+      - id: WRK-REP-RECORD
+        family: REP
+        status: candidate
+        statement: Tool version, parameters and random seeds are recorded with the results.
+        standards: []
+      - id: WRK-REP-RERUN
+        family: REP
+        status: candidate
+        statement: Rerunning with the same inputs and parameters gives identical results, shown by a test or documented procedure.
+        standards: [G5.5]
+      - id: WRK-STD-EXTTEST
+        family: STD
+        status: agreed
+        statement: End-to-end tests run the workflow on example data.
+        standards: [G5.10, G5.12]
+    features:
+      - label: full run without interaction, from a configuration file
+        prepaired_row: Containerised, non-interactive workflow execution
+      - label: container image (Docker, Apptainer)
+      - label: pre-execution parameter validation
+        prepaired_row: Pre-execution parameter validation
+      - label: re-entry or restart from any step
+        prepaired_row: Arbitrary module order / restart from any step
+      - label: workflow manager integration (Nextflow, Snakemake)
+
+  - id: ui
+    title: UI
+    covers: Interactive use, graphical or web.
+    prepaired_rows: [Graphical configuration]
+    criteria:
+      - id: UI-REP-EXPORT
+        family: REP
+        status: candidate
+        statement: Settings chosen in the interface are recorded with the results and can be rerun without the interface.
+        standards: []
+    features:
+      - label: graphical configuration
+        prepaired_row: Graphical configuration
+      - label: web application
+      - label: interactive result exploration

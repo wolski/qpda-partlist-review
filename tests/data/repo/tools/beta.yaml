@@ -1,0 +1,26 @@
+schema: 1
+tool: beta
+title: Beta
+declared_by: B. User (user)
+date: "2026-12-02"
+components:
+  - name: betapy
+    repository: https://example.org/beta/betapy
+    version: "2.0"
+    licence: BSD-3-Clause
+    language: Python
+papers: []
+parts:
+  normalisation:
+    claimed: true
+    components: [betapy]
+    features:
+      - label: choice among several normalisation methods
+        implementation: normalize(method=...)
+        evidence: https://example.org/beta/betapy/blob/2.0/betapy/normalize.py#L1-L50
+      - label: median centring
+        implementation: normalize(method="median")
+        evidence: https://example.org/beta/betapy/blob/2.0/betapy/normalize.py#L12-L18
+  ui:
+    claimed: true
+    components: []

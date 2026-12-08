@@ -1,0 +1,96 @@
+# Report template: `report.qmd`
+
+One file per tool × part. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>.qmd`). Fill every field and every section; write "none" rather than leaving one out. The YAML block is machine-read by the qpda package: keep the keys and the verdict values exactly as below.
+
+## YAML header
+
+```yaml
+---
+title: "<tool> — <part title>: AI-assisted part review"
+author: "<person accountable> (AI-assisted, <harness> <harness version> / <model>)"
+date: <YYYY-MM-DD>
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  eval: false
+qpda:
+  schema: 1
+  kind: review
+  tool: <tool id from the prompt>
+  part: <part id from the prompt>
+  components:
+    - name: <component>
+      repository: <URL from the prompt>
+      version: <tag or commit from the prompt>
+      commit: <full commit SHA you actually checked out (git rev-parse HEAD)>
+  harness: <e.g. claude-code 2.1.309 | pi 1.8.0>
+  model: <model id>
+  skill: qpda-review
+  verdicts:
+    - criterion: <criterion id, e.g. MIS-PRV-MARK>
+      verdict: "✓" | "✗" | "not claimed"
+      reason: "<one line>. See <N>."
+  not_run:
+    - "<what could not be checked, and why>"
+---
+```
+
+Verdict values, exactly one of:
+
+- `"✓"`: the criterion is met; the details give the evidence
+- `"✗"`: the tool claims this part but does not meet the criterion; the details give the evidence of absence or of the defect
+- `"not claimed"`: the tool does not claim the part, or the criterion concerns a capability the tool does not offer within the part
+
+There is no "partial". If a criterion is half met, give ✗ and say in the reason what is met and what is not.
+
+## Body sections
+
+```markdown
+# Prompt
+
+> <the prompt, verbatim>
+
+# Skill
+
+qpda-review, from <repository URL of the skill if known, else "local plugin"> at <commit if known>.
+
+# Method
+
+- Components cloned: <name> at <commit>, ...
+- Commands run, verbatim, with their exit status
+- Tests run: <command> → <result>, or "not run: <reason>"
+- No files in the cloned repositories were modified.
+
+# Headline
+
+<two or three sentences: what the part does in this tool and the overall picture of the verdicts>
+
+# Verdicts
+
+| Criterion | Verdict | Reason |
+| --- | --- | --- |
+| <id> | ✓ | <one line>. See 1. |
+
+# Details
+
+## 1. <criterion id>: <short heading>
+
+<one or two paragraphs: what you looked at and why it supports the verdict>
+
+- [<label>](<GitHub blob URL at the checked-out commit, with #L line anchors>)
+- [<label>](<URL>)
+
+## 2. ...
+
+# Not run
+
+- <what was not checked, and why; "none" if everything was checked>
+```
+
+Rules for evidence links:
+
+- Link to `https://github.com/<owner>/<repo>/blob/<commit SHA>/<path>#L<start>-L<end>`, using the full SHA you checked out, never a branch name
+- Documentation pages count as evidence only if they are in the repository at that commit (vignettes, README, man pages, docs/)
+- A test counts as evidence for "tested" only if you ran it or the session shows it ran in CI at that commit; otherwise say so in Not run

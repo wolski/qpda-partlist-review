@@ -1,0 +1,49 @@
+---
+title: "alpha — Normalisation: adversary review"
+author: "C. Checker (AI-assisted, pi 1.8.0 / anthropic/claude-sonnet-4-5)"
+date: 2026-12-07
+qpda:
+  schema: 1
+  kind: adversary
+  tool: alpha
+  part: normalisation
+  reviewed_report:
+    harness: claude-code 2.1.309
+    model: claude-opus-4-1
+  harness: pi 1.8.0
+  model: anthropic/claude-sonnet-4-5
+  skill: qpda-adversary-review
+  prompt_check: "passed"
+  verdict_checks:
+    - criterion: NRM-STD-DOC
+      outcome: "confirmed"
+      reason: "References present. See 1."
+    - criterion: NRM-PRV-RAW
+      outcome: "disputed"
+      reason: "Raw values are kept in slot raw. See 2."
+    - criterion: NRM-UNC-REPORT
+      outcome: "confirmed"
+      reason: "No uncertainty in this part. See 3."
+  feature_checks:
+    - label: median centring
+      outcome: "confirmed"
+      reason: "normalise(method = 'median') exists. See 4."
+    - label: robust z-score
+      outcome: "false claim"
+      reason: "No robscale method at v1.2.0. See 5."
+  not_run:
+    - "none"
+---
+
+# Prompt
+
+> Use the qpda-adversary-review skill to check one review report.
+>
+> Tool: alpha
+> Part: normalisation
+> Components, each to be cloned at the given version:
+> - alphalib: https://example.org/alpha/alphalib at v1.2.0
+>
+> Inputs in ./input/: report.qmd, session.jsonl, tool.yaml, prompt_check.txt.
+>
+> Write your review to ./adversary.qmd in the current directory.

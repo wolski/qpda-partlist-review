@@ -1,0 +1,15 @@
+Documentation and review reports in this repository (README.md, docs/, reviews/, and the
+.qmd reports and rendered comparison) are licensed under the Creative Commons Attribution
+4.0 International licence (CC BY 4.0).
+
+You may share and adapt them for any purpose, provided you give appropriate credit, link to
+the licence, and indicate if changes were made.
+
+Full licence text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+The files in standards/ are taken from the rOpenSci Statistical Software Peer Review book
+(https://github.com/ropensci/statistical-software-review-book, commit
+13acd72dde7d7c020c8f8e40f4f58b51c410405d) and are dedicated to the public domain under
+CC0-1.0 by their authors.
+
+Skills, prompt templates and the Python package are licensed under MIT (see LICENSE).

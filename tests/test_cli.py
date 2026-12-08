@@ -1,0 +1,118 @@
+"""Tests for the qpda command line."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from qpda_partlist_review import cli
+from qpda_partlist_review.cli import main
+from support import ALPHA_RUN, BETA_RUN, make_executable, replace_in
+
+
+def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["--help"])
+    assert raised.value.code == 0
+    out = capsys.readouterr().out
+    for command in (
+        "render-prompt",
+        "run",
+        "check-prompt",
+        "redact",
+        "profile",
+        "assemble",
+        "sync",
+    ):
+        assert command in out
+
+
+def test_render_prompt(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(repo), "render-prompt", "alpha", "normalisation"]) == 0
+    assert capsys.readouterr().out.startswith("Use the qpda-review skill")
+    assert main(["--root", str(repo), "render-prompt", "--kind", "adversary", "alpha", "ui"]) == 0
+    assert capsys.readouterr().out.startswith("Use the qpda-adversary-review skill")
+
+
+def test_root_is_found_from_the_working_directory(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(repo / "tools")
+    assert main(["render-prompt", "beta", "ui"]) == 0
+    assert "betapy" in capsys.readouterr().out
+
+
+def test_check_prompt_exit_status(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(repo), "check-prompt", str(repo / ALPHA_RUN)]) == 0
+    assert capsys.readouterr().out.startswith("passed")
+    replace_in(repo / BETA_RUN / "session.jsonl", "Part: normalisation", "Part: ui")
+    assert main(["--root", str(repo), "check-prompt", str(repo / BETA_RUN)]) == 1
+    assert capsys.readouterr().out.startswith("failed")
+
+
+def test_errors_exit_with_status_2(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(repo), "render-prompt", "gamma", "ui"]) == 2
+    assert "qpda: error: " in capsys.readouterr().err
+
+
+def test_dry_run(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    arguments = ["--root", str(repo), "run", "alpha", "normalisation", "--harness", "pi"]
+    arguments += ["--model", "anthropic/m", "--workdir-base", str(tmp_path), "--dry-run"]
+    assert main(arguments) == 0
+    out = capsys.readouterr().out
+    assert f"run directory: {tmp_path}/qpda-run-" in out
+    assert "command: pi -p --no-context-files" in out
+    assert "copied to" not in out
+
+
+def test_run_reports_the_destination(
+    repo: Path,
+    tmp_path: Path,
+    fake_bin: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("FAKE_REPORT", str(repo / ALPHA_RUN / "report.qmd"))
+    arguments = ["--root", str(repo), "run", "alpha", "normalisation", "--harness", "claude-code"]
+    arguments += ["--model", "claude-opus-4-1", "--workdir-base", str(tmp_path)]
+    assert main(arguments) == 0
+    assert f"copied to: {repo / ALPHA_RUN}" in capsys.readouterr().out
+
+
+def test_redact(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run_dir = tmp_path / "qpda-run-1"
+    target = tmp_path / "notes.txt"
+    target.write_text(f"see {run_dir}/src\n", encoding="utf-8")
+    assert main(["--root", str(repo), "redact", str(target), "--run-dir", str(run_dir)]) == 0
+    assert target.read_text(encoding="utf-8") == "see <run-dir>/src\n"
+    assert "1 replacements" in capsys.readouterr().out
+
+
+def test_profile(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fake_profile(root: Path, tool_id: str) -> Path:
+        return root / "tools" / f"{tool_id}.profile.json"
+
+    monkeypatch.setattr(cli, "profile_tool", fake_profile)
+    assert main(["--root", str(repo), "profile", "alpha"]) == 0
+    assert capsys.readouterr().out.strip().endswith("alpha.profile.json")
+
+
+def test_assemble_and_render(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make_executable(tmp_path / "bin", "quarto", 'echo "$@" > quarto-arguments.txt')
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    assert main(["--root", str(repo), "assemble", "--render", "--to", "html"]) == 0
+    assert capsys.readouterr().out.strip().endswith("comparison.qmd")
+    assert (repo / "quarto-arguments.txt").read_text(encoding="utf-8").endswith("--to html\n")
+
+
+def test_sync_and_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(repo), "sync", "--check"]) == 1
+    assert "differs: docs/partlist.md" in capsys.readouterr().out
+    assert main(["--root", str(repo), "sync"]) == 0
+    assert "updated: docs/partlist.md" in capsys.readouterr().out
+    assert main(["--root", str(repo), "sync", "--check"]) == 0

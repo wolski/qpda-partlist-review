@@ -1,0 +1,144 @@
+schema: 1
+tool: normalyzerde
+title: NormalyzerDE
+declared_by: Witold E. Wolski (competitor)
+date: 2026-12-08
+components:
+  - name: NormalyzerDE
+    repository: https://github.com/ComputationalProteomics/NormalyzerDE
+    version: 172959e0bd190b656dd78f94e7cf3799df61f06d
+    licence: Artistic-2.0
+    language: R
+papers:
+  - doi: 10.1021/acs.jproteome.8b00523
+parts:
+  io:
+    claimed: true
+    components: [NormalyzerDE]
+    documentation:
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/vignettes/vignette.Rmd#L41-L66
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/man/normalyzer.Rd
+    features:
+      - label: "reads MaxQuant output"
+        implementation: 'normalyzer(inputFormat = "maxquantprot" | "maxquantpep"): maxQuantToNormalyzer() takes the Intensity columns of proteinGroups.txt or peptides.txt'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/preparsers.R#L14-L49
+      - label: "reads a generic long or wide table"
+        implementation: 'normalyzer(dataPath, designPath) and setupRawDataObject(): tab-separated wide matrix of annotation and sample columns plus a design matrix (inputFormat "default"; also "proteios")'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/inputVerification.R#L86-L108
+      - label: "reads an analysis-ready container (e.g. SummarizedExperiment, AnnData)"
+        implementation: 'normalyzer(experimentObj = ) and normalyzerDE(experimentObj = ): SummarizedExperiment input, checked by verifySummarizedExperiment()'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/NormalyzerDE.R#L125-L136
+  filtering:
+    claimed: true
+    components: [NormalyzerDE]
+    documentation:
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/man/normalyzerDE.Rd
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/man/normalyzer.Rd
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/vignettes/vignette.Rmd#L297-L305
+    features:
+      - label: "filter by detection count per group"
+        implementation: 'normalyzerDE(leastRepCount) and calculateContrasts(leastRepCount): filterLowRep() keeps features with at least leastRepCount values in every condition (or condition x batch) level'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/utils.R#L186-L203
+      - label: "filter samples by number of detected values"
+        implementation: 'normalyzer(omitLowAbundSamples = TRUE, sampleAbundThres): getLowCountSampleFiltered() drops samples with fewer non-NA values than the threshold; without the option the run stops'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/inputVerification.R#L488-L533
+  normalisation:
+    claimed: true
+    components: [NormalyzerDE]
+    documentation:
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/vignettes/vignette.Rmd#L68-L85
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/vignettes/vignette.Rmd#L132-L225
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/README.md#L13-L25
+    features:
+      - label: "choice among several normalisation methods"
+        implementation: 'normalyzer() and normMethods(): performNormalizations() writes log2, VSN, GI, median, mean, Quantile, CycLoess, RLR and, with an RT column, RT-segmented matrices; the user picks one from the evaluation report'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/NormalyzerResults.R#L93-L206
+      - label: "median or mean centring"
+        implementation: 'medianNormalization() and meanNormalization(): each sample divided by its median (mean) and multiplied by the mean of the sample medians (means), then log2'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/normMethods.R#L88-L141
+      - label: "quantile normalisation"
+        implementation: 'performQuantileNormalization() (preprocessCore::normalize.quantiles)'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/normMethods.R#L177-L189
+      - label: "variance-stabilising normalisation"
+        implementation: 'performVSNNormalization() (vsn::justvsn)'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/normMethods.R#L156-L161
+      - label: "robust scaling (e.g. z-score with robust estimators)"
+        implementation: 'performSMADNormalization(): per-sample median subtraction and MAD scaling of log2 data; exported, but its call in performNormalizations() is commented out, so normalyzer() does not run it'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/normMethods.R#L202-L219
+      - label: "total-intensity scaling"
+        implementation: 'globalIntensityNormalization() (GI): each sample divided by its total intensity and multiplied by the median of the sample totals, then log2'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/normMethods.R#L56-L74
+      - label: "loess or regression normalisation (e.g. cyclic loess, robust linear regression)"
+        implementation: 'performCyclicLoessNormalization() (limma::normalizeCyclicLoess) and performGlobalRLRNormalization() (MASS::rlm of each sample on the feature medians)'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/normMethods.R#L234-L297
+      - label: "retention-time-segmented normalisation"
+        implementation: 'getSmoothedRTNormalizedMatrix() and getRTNormalizedMatrix(); normalyzer(normalizeRetentionTime = TRUE) adds RT-median, RT-mean, RT-Loess and RT-VSN'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/higherOrderNormMethods.R#L245-L277
+      - label: "normalisation performance evaluation"
+        implementation: 'analyzeNormalizations() and NormalyzerEvaluationResults(): per method replicate CV, MAD, average replicate variance, ANOVA p-values and Pearson and Spearman replicate correlation, plotted in the Norm-report PDF'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/NormalyzerEvaluationResults.R#L56-L150
+  missing_values:
+    claimed: false
+    components: []
+    documentation: []
+    features: []
+  technical_effects:
+    claimed: true
+    components: [NormalyzerDE]
+    documentation:
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/man/normalyzerDE.Rd
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/man/calculateContrasts.Rd
+    features:
+      - label: "technical effects handled as a model term"
+        implementation: 'normalyzerDE(batchCol) and calculateContrasts(batchCol): setupModel() builds ~0 + Variable + Batch for the limma types; Welch tests refuse a batch column'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/NormalyzerStatistics.R#L368-L386
+  summarisation:
+    claimed: false
+    components: []
+    documentation: []
+    features: []
+  differential_expression:
+    claimed: true
+    components: [NormalyzerDE]
+    documentation:
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/vignettes/vignette.Rmd#L87-L108
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/vignettes/vignette.Rmd#L280-L318
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/man/normalyzerDE.Rd
+    features:
+      - label: "differential-expression testing"
+        implementation: 'normalyzerDE() and calculateContrasts(type = "limma" | "limma_intensity" | "welch"): pairwise contrasts with p-value, Benjamini-Hochberg adjusted p-value and log2 fold change'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/NormalyzerStatistics.R#L208-L334
+      - label: "moderated t-test (limma or equivalent)"
+        implementation: 'calculateLimmaContrast(): limma::contrasts.fit and limma::eBayes, with an intensity trend for type "limma_intensity"'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/NormalyzerStatistics.R#L418-L434
+      - label: "linear or mixed-effects models"
+        implementation: 'calculateContrasts(): per-feature linear model ~0 + Variable (+ Batch) fitted with limma::lmFit; fixed design, no random effects'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/NormalyzerStatistics.R#L256-L261
+  transparency:
+    claimed: true
+    components: [NormalyzerDE]
+    documentation:
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/vignettes/vignette.Rmd#L253-L279
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/README.md#L92-L111
+    features:
+      - label: "automated per-step visual QC"
+        implementation: 'generatePlots(), step 5 of normalyzer(): Norm-report PDF with raw-data checks (sample setup, total intensity and missing values per sample) and the same evaluation plots for every normalisation (CV, MA, scatter, QQ, boxplot, RLE, density, MDS, correlation, dendrogram)'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/generatePlots.R#L107-L173
+      - label: "analysis report (HTML or PDF)"
+        implementation: 'generateStatsReport(), called by normalyzerDE(): Norm-stats-report PDF with p-value histograms, MA and volcano plots, contrast PCA and Venn diagrams'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/calculateStatistics.R#L135-L213
+  workflow:
+    claimed: true
+    components: [NormalyzerDE]
+    documentation:
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/README.md#L63-L70
+      - https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/man/normalyzer.Rd
+    features:
+      - label: "pre-execution parameter validation"
+        implementation: 'getVerifiedNormalyzerObject(), step 1 of normalyzer(): design columns against data columns, unique sample names, numeric fields, values below one before log2, replicates per group; loadDesign() checks sampleColName and groupColName; verifyContrasts() checks contrast levels against the design'
+        evidence: https://github.com/ComputationalProteomics/NormalyzerDE/blob/172959e0bd190b656dd78f94e7cf3799df61f06d/R/inputVerification.R#L179-L253
+  ui:
+    claimed: false
+    components: []
+    documentation: []
+    features: []

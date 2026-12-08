@@ -1,0 +1,142 @@
+schema: 1
+tool: alphapeptstats
+title: AlphaPeptStats
+declared_by: Witold E. Wolski (competitor)
+date: 2026-12-08
+components:
+  - name: alphapeptstats
+    repository: https://github.com/MannLabs/alphapeptstats
+    version: cfcaf9092a3b45b701d24519ac5be031032f5b06
+    licence: Apache-2.0
+    language: Python
+papers:
+  - doi: 10.1093/bioinformatics/btad461
+parts:
+  io:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/docs/import_data.md
+    features:
+      - label: reads DIA-NN output
+        implementation: alphastats.loader.DIANNLoader (protein-group matrix report.pg_matrix.tsv)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/loader/diann_loader.py#L4-L25
+      - label: reads MaxQuant output
+        implementation: alphastats.loader.MaxQuantLoader (proteinGroups.txt)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/loader/maxquant_loader.py#L10-L36
+      - label: reads FragPipe output
+        implementation: alphastats.loader.FragPipeLoader (combined_protein.tsv)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/loader/fragpipe_loader.py#L10-L30
+      - label: reads Spectronaut output
+        implementation: alphastats.loader.SpectronautLoader (protein-level PG.Quantity per R.FileName)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/loader/spectronaut_loader.py#L13-L36
+      - label: reads a generic long or wide table
+        implementation: alphastats.loader.GenericLoader (wide table with user-listed intensity columns and index column)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/loader/generic_loader.py#L8-L24
+  filtering:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/docs/data_preprocessing.md#L1-L22
+    features:
+      - label: filter by detection count across all samples
+        implementation: DataSet.preprocess(data_completeness = <fraction>) via Preprocess._remove_na_values (minimum fraction of non-missing values across all samples)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L105-L146
+      - label: remove contaminant proteins
+        implementation: DataSet.preprocess(remove_contaminations = True) via Preprocess._filter (loader filter columns, e.g. MaxQuant Reverse, Potential contaminant, Only identified by site, plus a contamination-library column)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L148-L185
+  normalisation:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/docs/data_preprocessing.md#L25-L42
+    features:
+      - label: choice among several normalisation methods
+        implementation: DataSet.preprocess(normalization = "zscore" | "quantile" | "linear" | "vst") via Preprocess._normalization; same options in the GUI
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L255-L296
+      - label: quantile normalisation
+        implementation: normalization = "quantile" (sklearn QuantileTransformer applied to each sample)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L267-L270
+      - label: variance-stabilising normalisation
+        implementation: normalization = "vst" (sklearn MinMaxScaler then PowerTransformer, Yeo-Johnson, applied to each sample)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L279-L284
+      - label: z-score standardisation (mean and standard deviation)
+        implementation: normalization = "zscore" (sklearn StandardScaler applied to each sample)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L258-L265
+  missing_values:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/docs/data_preprocessing.md#L45-L59
+    features:
+      - label: matrix imputation
+        implementation: DataSet.preprocess(imputation = "mean" | "median" | "knn" | "randomforest") via Preprocess._imputation
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L187-L235
+      - label: kNN or random-forest imputation
+        implementation: imputation = "knn" (sklearn KNNImputer, n_neighbors = 2); imputation = "randomforest" (sklearn IterativeImputer with a HistGradientBoostingRegressor estimator)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L210-L224
+  technical_effects:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L341-L351
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/gui/utils/preprocessing_helper.py#L106-L109
+    features:
+      - label: technical effects handled as a corrected matrix
+        implementation: DataSet.batch_correction(batch = <metadata column>) wrapping combat.pycombat.pycombat; GUI preprocessing option "Batch"
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L341-L361
+  summarisation:
+    claimed: false
+    components: []
+    documentation: []
+    features: []
+  differential_expression:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/docs/functions.rst#L64-L71
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/docs/api_reference/statistics.rst
+    features:
+      - label: differential-expression testing
+        implementation: DataSet.diff_expression_analysis(method = "ttest" | "welch-ttest" | "paired-ttest" | "wald" | "sam"); "wald" fits a GLM per protein with diffxpy; DataSet.anova with Tukey post-hoc
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/statistics/differential_expression_analysis.py#L203-L224
+      - label: linear or mixed-effects models
+        implementation: DataSet.ancova (pingouin.ancova, one protein with covariates) and DataSet.multicova_analysis (per-protein multiple linear regression on metadata covariates with s0 and permutation FDR, multicova.full_regression_analysis)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/statistics.py#L95-L156
+      - label: SAM t-test with s0 and permutation-based FDR
+        implementation: DataSet.diff_expression_analysis(method = "sam", perm, fdr) via multicova.perform_ttest_analysis (t-statistic with fudge factor s0 = 0.05)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/multicova/multicova.py#L31-L56
+  transparency:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/docs/functions.rst#L1-L10
+    features:
+      - label: processing steps and parameters recorded with the results
+        implementation: DataSet.preprocessing_info (PreprocessingStateKeys) updated by each preprocessing step and shown in the GUI by display_preprocessing_info; saved analyses list their parameters on the Results page
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/dataset/preprocessing.py#L14-L41
+  workflow:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/README.md#L81-L94
+    features:
+      - label: container image (Docker, Apptainer)
+        implementation: Docker image mannlabs/alphastats built from Dockerfile, entry point "alphastats gui"
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/Dockerfile#L1-L27
+  ui:
+    claimed: true
+    components: [alphapeptstats]
+    documentation:
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/README.md#L18-L33
+      - https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/README.md#L66-L72
+    features:
+      - label: graphical configuration
+        implementation: Streamlit preprocessing page, configure_preprocessing() widgets for contaminant removal, data completeness, log2, normalisation, imputation and batch
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/gui/utils/preprocessing_helper.py#L178-L258
+      - label: web application
+        implementation: console script `alphastats gui` launching the Streamlit app (alphastats.gui.gui.run)
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/gui/gui.py#L1-L23
+      - label: interactive result exploration
+        implementation: Streamlit Results page listing saved analyses with their parameters and plotly figures
+        evidence: https://github.com/MannLabs/alphapeptstats/blob/cfcaf9092a3b45b701d24519ac5be031032f5b06/alphastats/gui/pages_/07_Results.py#L24-L57

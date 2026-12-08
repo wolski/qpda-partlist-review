@@ -1,0 +1,165 @@
+"""The ``qpda`` command line."""
+
+from __future__ import annotations
+
+import argparse
+import shlex
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+from qpda_partlist_review.api import (
+    HARNESSES,
+    QpdaError,
+    assemble,
+    check_prompt,
+    default_replacements,
+    find_root,
+    parse_harness,
+    profile_tool,
+    prompt_kind,
+    redact_file,
+    render,
+    render_prompt,
+    run,
+    sync,
+)
+
+type Handler = Callable[[argparse.Namespace, Path], int]
+
+
+def _render_prompt(args: argparse.Namespace, root: Path) -> int:
+    sys.stdout.write(render_prompt(root, prompt_kind(args.kind), args.tool, args.part))
+    return 0
+
+
+def _run(args: argparse.Namespace, root: Path) -> int:
+    result = run(
+        root,
+        args.tool,
+        args.part,
+        parse_harness(args.harness),
+        args.model,
+        kind=prompt_kind(args.kind),
+        report=args.report,
+        workdir_base=args.workdir_base,
+        pi_agent_dir=args.pi_agent_dir,
+        execute=not args.dry_run,
+    )
+    print(f"run directory: {result.run_dir}")
+    print(f"command: {shlex.join(result.command)}")
+    if result.destination is not None:
+        print(f"copied to: {result.destination}")
+    return 0
+
+
+def _check_prompt(args: argparse.Namespace, root: Path) -> int:
+    result = check_prompt(root, args.run_dir)
+    sys.stdout.write(result.summary())
+    return 0 if result.passed else 1
+
+
+def _redact(args: argparse.Namespace, root: Path) -> int:
+    replacements = default_replacements(args.run_dir)
+    for path in args.paths:
+        applied = redact_file(path, replacements)
+        print(f"{path}: {len(applied)} replacements")
+        for entry in applied:
+            print(f"  {entry}")
+    return 0
+
+
+def _profile(args: argparse.Namespace, root: Path) -> int:
+    print(profile_tool(root, args.tool))
+    return 0
+
+
+def _assemble(args: argparse.Namespace, root: Path) -> int:
+    print(assemble(root))
+    if args.render:
+        render(root, tuple(args.to.split(",")))
+    return 0
+
+
+def _sync(args: argparse.Namespace, root: Path) -> int:
+    differing = sync(root, check=args.check)
+    verb = "differs" if args.check else "updated"
+    for path in differing:
+        print(f"{verb}: {path.relative_to(root)}")
+    return 1 if args.check and differing else 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Return the argument parser of ``qpda``."""
+    parser = argparse.ArgumentParser(
+        prog="qpda",
+        description="Part-by-part review of QPDA tools: prompts, runs, checks, comparison.",
+    )
+    parser.add_argument(
+        "--root", type=Path, help="repository root (default: nearest folder with partlist.yaml)"
+    )
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    command = commands.add_parser("render-prompt", help="print the prompt of one run")
+    _add_run_target(command)
+    command.set_defaults(handler=_render_prompt)
+
+    command = commands.add_parser("run", help="run a review or adversary review in a fresh folder")
+    _add_run_target(command)
+    command.add_argument("--harness", required=True, choices=HARNESSES)
+    command.add_argument("--model", required=True, help="model id; for pi <provider>/<model id>")
+    command.add_argument("--report", type=Path, help="adversary runs: the checked report.qmd")
+    command.add_argument("--workdir-base", type=Path, help="folder for the run directory")
+    command.add_argument("--pi-agent-dir", type=Path, help="pi agent folder (default ~/.pi/agent)")
+    command.add_argument(
+        "--dry-run", action="store_true", help="prepare the run directory, do not execute"
+    )
+    command.set_defaults(handler=_run)
+
+    command = commands.add_parser("check-prompt", help="check a run's first message vs the prompt")
+    command.add_argument("run_dir", type=Path, help="folder with report.qmd or adversary.qmd")
+    command.set_defaults(handler=_check_prompt)
+
+    command = commands.add_parser("redact", help="replace run and home paths in files, in place")
+    command.add_argument("paths", type=Path, nargs="+", help="files to redact")
+    command.add_argument("--run-dir", type=Path, required=True, help="run directory to replace")
+    command.set_defaults(handler=_redact)
+
+    command = commands.add_parser("profile", help="measure a tool: git history and citations")
+    command.add_argument("tool", help="tool id")
+    command.set_defaults(handler=_profile)
+
+    command = commands.add_parser("assemble", help="write comparison.qmd from all reviews")
+    command.add_argument("--render", action="store_true", help="render it with Quarto")
+    command.add_argument("--to", default="html,docx", help="Quarto formats (default html,docx)")
+    command.set_defaults(handler=_assemble)
+
+    command = commands.add_parser("sync", help="render docs/ and the skill references")
+    command.add_argument("--check", action="store_true", help="report drift, change nothing")
+    command.set_defaults(handler=_sync)
+    return parser
+
+
+def _add_run_target(command: argparse.ArgumentParser) -> None:
+    command.add_argument("tool", help="tool id")
+    command.add_argument("part", help="part id")
+    command.add_argument("--kind", choices=("review", "adversary"), default="review")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run ``qpda``.
+
+    Args:
+        argv: Arguments without the program name; defaults to ``sys.argv[1:]``.
+
+    Returns:
+        Exit status: 0 on success, 1 for a failed check or drift, 2 for an error.
+    """
+    args = build_parser().parse_args(argv)
+    handler: Handler = args.handler
+    try:
+        root = args.root.resolve() if args.root else find_root(Path.cwd())
+        return handler(args, root)
+    except QpdaError as error:
+        print(f"qpda: error: {error}", file=sys.stderr)
+        return 2

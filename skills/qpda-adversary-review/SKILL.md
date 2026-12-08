@@ -1,0 +1,51 @@
+---
+name: qpda-adversary-review
+description: Adversarially check one qpda-review report. Re-verify each verdict against the evidence at the pinned version, check what the review session actually read or ran, and check the tool entry's declared features for false claims. Writes adversary.qmd with confirmed or disputed outcomes. Use when a prompt provides ./input/report.qmd, its session.jsonl, tool.yaml and prompt_check.txt.
+---
+
+# QPDA adversary review
+
+You check **one review report** of one part of one tool and write `adversary.qmd`. You are not writing a new review: you try to refute the given one. Paths below are relative to this skill's directory.
+
+## Discipline: a verdict is a hypothesis
+
+Adapted from verify-review-findings: confirm or refute each verdict against the actual code at the pinned version, never against intuition.
+
+- For a **✓**, look for counter-evidence. The function may exist but not be on the documented path, the test may not assert the claimed behaviour, or the cited lines may say something else.
+- For a **✗**, look for what the reviewer missed. Search the repository for the capability under other names, in other components, in vignettes and tests.
+- For **"not claimed"**, check that the tool really does not offer it in this part.
+- A cited evidence link the session shows was **never opened** by the reviewer makes the verdict `"disputed"`, even if the verdict happens to be right. Say so in the reason.
+
+## Ground rules
+
+- Read-only on the inputs and the cloned repositories.
+- Unattended: ask no questions; record what you could not check under Not run.
+- Neutral: the same scrutiny for every tool and every reviewer model.
+
+## Inputs
+
+- The prompt gives the tool id, the part id and the components with versions
+- `./input/report.qmd`: the review to check
+- `./input/session.jsonl`: the session that produced it, in Claude Code or pi JSONL format
+- `./input/tool.yaml`: the tool entry with the declared features
+- `./input/prompt_check.txt`: result of the mechanical check that the review session's first message equals the rendered prompt template
+
+## Steps
+
+1. **Prompt check.** Read `input/prompt_check.txt` and record `"passed"` or `"failed"`. A failed check is reported in the headline; continue with the other checks.
+2. **Clone each component** into `./src/<name>`:
+   - tag or branch: `git clone --depth 1 --branch <version> <repository> src/<name>`
+   - commit SHA: `git init -q src/<name> && git -C src/<name> fetch -q --depth 1 <repository> <sha> && git -C src/<name> checkout -q --detach FETCH_HEAD`
+3. **Read the session.** List the files the reviewer opened and the commands it ran:
+   - Claude Code: `tool_use` blocks in assistant messages, with their inputs
+   - pi: tool calls in assistant messages, with their arguments
+
+   Note anything the report claims to have run that the session does not show.
+4. **Check each verdict** in the report's `qpda.verdicts`. Use `references/partlist.yaml` and `references/criteria.md` for the criterion text, and `references/standards/` for cited standard codes. Open every evidence link in the local clone and apply the discipline above. Outcome: `"confirmed"` or `"disputed"`, with a one-line reason and details.
+5. **Check declared features.** In `input/tool.yaml`, take the features declared for this part. For each, verify that the `implementation` exists at the pinned version and is reachable from the documented interface (exported function, CLI option, GUI action). Outcome: `"confirmed"`, `"false claim"`, or `"not checked"` with a reason.
+6. **Write `./adversary.qmd`** exactly per `references/adversary-template.md`. Quote the prompt verbatim.
+7. **Self-check before finishing:**
+   - the YAML parses
+   - every verdict in the report has exactly one check
+   - every declared feature of the part has exactly one check
+   - outcome values are exact

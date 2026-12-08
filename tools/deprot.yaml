@@ -1,0 +1,158 @@
+schema: 1
+tool: deprot
+title: DEprot
+declared_by: Witold E. Wolski (competitor)
+date: 2026-12-08
+components:
+  - name: DEprot
+    repository: https://github.com/sebastian-gregoricchio/DEprot
+    version: aadef39325590ac0bb627adf658de331054ec857
+    licence: GPL-3.0-only
+    language: R
+papers:
+  - doi: 10.1093/nargab/lqag015
+parts:
+  io:
+    claimed: true
+    components: [DEprot]
+    documentation:
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L2825-L2860
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L1-L76
+    features:
+      - label: reads DIA-NN output
+        implementation: import.external(source = "diann" | "diann.matrix") (main report .tsv/.parquet or pg_matrix)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L170-L179
+      - label: reads MaxQuant output
+        implementation: import.external(source = "maxquant") (proteinGroups.txt)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L197-L200
+      - label: reads FragPipe output
+        implementation: import.external(source = "fragpipe") (combined_protein.tsv)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L193-L195
+      - label: reads Spectronaut output
+        implementation: import.external(source = "spectronaut" | "spectronaut.pivot")
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L181-L191
+      - label: reads a generic long or wide table
+        implementation: import.external(source = "generic", id.column, sample.columns) for a wide table; load.counts2() for a proteins x samples matrix
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L826-L840
+      - label: writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
+        implementation: export.external(format = "SummarizedExperiment" | "QFeatures" | "MSnSet" | "EList" | "list"); shortcuts as.SummarizedExperiment(), as.QFeatures(), as.MSnSet()
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/export.external.R#L1-L12
+  filtering:
+    claimed: true
+    components: [DEprot]
+    documentation:
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L2457-L2505
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/remove.undetected.proteins.R#L1-L25
+    features:
+      - label: filter by q-value or score
+        implementation: import.external(q.value = 0.01, pg.q.value = 0.01) on DIA-NN and Spectronaut long reports via .filter.long.report()
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L298-L319
+      - label: filter by detection count across all samples
+        implementation: remove.undetected.proteins(min.n.samples = 3)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/remove.undetected.proteins.R#L1-L6
+      - label: remove contaminant proteins
+        implementation: import.external(remove.contaminants = TRUE, contaminant.pattern) dropping contaminant and decoy entries by a tool-aware pattern
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L321-L328
+  normalisation:
+    claimed: true
+    components: [DEprot]
+    documentation:
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L278-L317
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/normalize.counts.R#L1-L12
+    features:
+      - label: quantile normalisation
+        implementation: normalize.counts() calling MBQN::mbqnNRI (mean/median-balanced, tail-robust quantile normalisation)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/normalize.counts.R#L59-L63
+      - label: robust scaling (e.g. z-score with robust estimators)
+        implementation: run.diff.analyses.prolfqua(robust.scaling = TRUE), prolfqua robscale (per-sample median centring and MAD scaling) applied before the model fit
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/run.diff.analyses.prolfqua.R#L369-L404
+  missing_values:
+    claimed: true
+    components: [DEprot]
+    documentation:
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L375-L412
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L1448-L1466
+    features:
+      - label: matrix imputation
+        implementation: impute.counts(method = "missForest" | "kNN" | "tkNN" | "corkNN" | "LLS" | "SVD" | "BPCA" | "PPCA" | "RegImpute")
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/impute.counts.R#L1-L7
+      - label: kNN or random-forest imputation
+        implementation: impute.counts(method = "missForest") (missForest::missForest) and impute.counts(method = "kNN") (VIM::kNN)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/impute.counts.R#L542-L617
+      - label: left-censored imputation (e.g. down-shifted normal, minimum)
+        implementation: randomize.missing.values(tail.percentage = 3) draws replacement values from the bottom tail.percentage of the intensity distribution
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/randomize.missing.values.R#L86-L95
+      - label: missingness-mechanism-specific imputation, chosen per value or per protein
+        implementation: double imputation; randomize.missing.values(group.column, percentage.missing) replaces values of proteins missing in at least percentage.missing of a group (MNAR-like), then impute.counts(which.data = "randomized") imputes the remaining values (MCAR-like); uses group labels
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/randomize.missing.values.R#L110-L127
+      - label: model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)
+        implementation: run.diff.analyses.proDA() fitting proDA::proDA on counts with missing values (dropout-aware model); stops if imputed or randomised counts are given
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/run.diff.analyses.proDA.R#L478-L488
+  technical_effects:
+    claimed: true
+    components: [DEprot]
+    documentation:
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L318-L374
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/harmonize.batches.R#L1-L30
+    features:
+      - label: technical effects handled as a corrected matrix
+        implementation: harmonize.batches(batch.column, algorithm = "ComBat" | "limma") calling HarmonizR::harmonizR on the raw counts
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/harmonize.batches.R#L117-L125
+  summarisation:
+    claimed: true
+    components: [DEprot]
+    documentation:
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L2851-L2860
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L23-L26
+    features:
+      - label: MaxLFQ
+        implementation: import.external(summarization = "maxlfq") on DIA-NN or Spectronaut precursor-level long reports, via .maxlfq.rollup() calling iq::fast_MaxLFQ (iq is in Suggests)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/internal_functions.import.R#L355-L370
+      - label: sum or top-N
+        implementation: import.external(summarization = "sum") on DIA-NN or Spectronaut long reports (sum of precursor values per protein and run)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L408-L417
+      - label: median of precursor values
+        implementation: import.external(summarization = "median") on DIA-NN or Spectronaut long reports (median of precursor values per protein and run)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/import.external.R#L408-L417
+  differential_expression:
+    claimed: true
+    components: [DEprot]
+    documentation:
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L1188-L1210
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L1343-L1387
+    features:
+      - label: differential-expression testing
+        implementation: run.diff.analyses(stat.test = "t.test" | "wilcoxon", paired.test), run.diff.analyses.limma(), run.diff.analyses.prolfqua(), run.diff.analyses.proDA()
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/run.diff.analyses.R#L1-L13
+      - label: moderated t-test (limma or equivalent)
+        implementation: run.diff.analyses.limma() (limma::lmFit, contrasts.fit, eBayes; optional replicate blocking with duplicateCorrelation); run.diff.analyses.prolfqua(moderate.variance = TRUE)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/run.diff.analyses.limma.R#L283-L300
+      - label: linear or mixed-effects models
+        implementation: run.diff.analyses.prolfqua(strategy = "lm" | "rlm" | "lmer"), prolfqua strategy_lm, strategy_rlm and strategy_lmer with replicate as random effect (prolfqua is in Suggests)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/run.diff.analyses.prolfqua.R#L272-L276
+  transparency:
+    claimed: true
+    components: [DEprot]
+    documentation:
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L2083-L2100
+      - https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/vignettes/articles/DEprot.overview.vignette.Rmd#L2794-L2824
+    features:
+      - label: analysis report (HTML or PDF)
+        implementation: export.report() rendering a self-contained HTML report (QC, PCA, correlations, volcano and MA plots, session info)
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/export.report.R#L1-L12
+      - label: automated per-step visual QC
+        implementation: load.counts2(), normalize.counts(), randomize.missing.values() and impute.counts() each store an intensity box/violin plot in the slots boxplot.raw, boxplot.norm, boxplot.random and boxplot.imputed
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/normalize.counts.R#L89-L148
+      - label: processing steps and parameters recorded with the results
+        implementation: normalization.method, randomization.method and imputation.method slots of the DEprot object (method, parameters, seed); generate.mm() drafts a Materials-and-Methods paragraph from them
+        evidence: https://github.com/sebastian-gregoricchio/DEprot/blob/aadef39325590ac0bb627adf658de331054ec857/R/generate.mm.R#L1-L13
+  workflow:
+    claimed: false
+    components: []
+    documentation: []
+    features: []
+  ui:
+    claimed: false
+    components: []
+    documentation: []
+    features: []

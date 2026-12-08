@@ -1,0 +1,12 @@
+# This file is managed by Copier. Do not edit it manually.
+_src_path: .
+author_email: witold.wolski@fgcz.uzh.ch
+author_name: Witold E. Wolski
+copyright_year: '2026'
+description: Part-by-part, adversarially reviewed comparison of quantitative proteomics
+    downstream analysis (QPDA) tools
+distribution_name: qpda-partlist-review
+license_spdx: MIT
+package_name: qpda_partlist_review
+project_name: qpda-partlist-review
+python_min: '3.12'

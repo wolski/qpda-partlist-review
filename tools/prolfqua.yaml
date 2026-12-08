@@ -1,0 +1,203 @@
+schema: 1
+tool: prolfqua
+title: prolfqua + prolfquapp
+declared_by: Witold E. Wolski (author)
+date: 2026-12-08
+components:
+  - name: prolfqua
+    repository: https://github.com/fgcz/prolfqua
+    version: 2e5aca0ad442a849670ff4ea53c08882c1c2f038
+    licence: MIT
+    language: R
+  - name: prolfquapp
+    repository: https://github.com/prolfqua/prolfquapp
+    version: ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6
+    licence: MIT
+    language: R
+papers:
+  - doi: 10.1021/acs.jproteome.2c00441
+  - doi: 10.1021/acs.jproteome.4c00911
+parts:
+  io:
+    claimed: true
+    components: [prolfqua, prolfquapp]
+    documentation:
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/README.md#L20-L131
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/CreatingConfigurations.Rmd
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/man/preprocess_software.Rd
+    features:
+      - label: "reads DIA-NN output"
+        implementation: 'prolfquapp preprocess_DIANN() (software key DIANN; report.parquet or report.tsv)'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/preprocess_DIANN.R#L225-L286
+      - label: "reads MaxQuant output"
+        implementation: 'prolfquapp preprocess_MQ_peptide() (software key MAXQUANT; peptides.txt)'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/preprocess_MaxQuant.R#L213-L267
+      - label: "reads FragPipe output"
+        implementation: 'prolfquapp preprocess_FP_PSM() (software key FP_TMT; psm.tsv); FragPipe DIA through its MSstats export, preprocess_MSstats_FPDIA() (software key MSSTATS_FP_DIA)'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/preprocess_FP_PSM.R#L250-L311
+      - label: "reads Spectronaut output"
+        implementation: 'prolfquapp preprocess_BGS() and read_BGS() (software key BGS; Spectronaut BGS Factory Report)'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/preprocess_BGS_default.R#L97-L150
+      - label: "reads a generic long or wide table"
+        implementation: 'prolfqua build_lfqdata(data, config): any long table whose columns are named in an AnalysisConfiguration'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_data_setup.R#L310-L314
+      - label: "reads an analysis-ready container (e.g. SummarizedExperiment, AnnData)"
+        implementation: 'prolfquapp preprocess_APB() (software key APB): AnnData .h5ad written by apb-export, with q-value layers and protein annotation'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/preprocess_APB.R#L53-L142
+      - label: "writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)"
+        implementation: 'prolfquapp DEAReportGenerator$make_SummarizedExperiment(), written as SummarizedExperiment.rds and AnnData.h5ad by render_dea_reports(); prolfqua lfqdata_to_summarized_experiment()'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/R6_DEAReportGenerator.R#L309-L397
+  filtering:
+    claimed: true
+    components: [prolfqua, prolfquapp]
+    documentation:
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/man/LFQData.Rd
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/man/filter_by_peptide_count.Rd
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/man/preprocess_DIANN.Rd
+    features:
+      - label: "filter by q-value or score"
+        implementation: 'prolfquapp diann_read_output(), called by preprocess_DIANN(q_value): keeps rows with Lib.PG.Q.Value and PG.Q.Value below the threshold (default 0.01); preprocess_APB() filters its q-value layers the same way'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/preprocess_DIANN.R#L123-L137
+      - label: "filter by number of peptides per protein"
+        implementation: 'prolfqua LFQData$filter_proteins_by_peptide_count(); prolfquapp nr_peptides (YAML or --nr_peptides), applied by filter_by_peptide_count() in the DIA-NN, Spectronaut, FragPipe, MaxQuant, MSstats and APB readers'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/LFQData.R#L287-L316
+      - label: "remove decoy or contaminant entries"
+        implementation: 'prolfqua LFQData$remove_decoys() and LFQData$remove_contaminants() (pattern_decoys, pattern_contaminants); prolfquapp drops decoys before the model fit in DEAnalyse$build_facade() and keeps contaminants labelled'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/LFQData.R#L324-L342
+  normalisation:
+    claimed: true
+    components: [prolfqua, prolfquapp]
+    documentation:
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/man/transform_lfqdata.Rd
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/TransformingLFQData.Rmd
+    features:
+      - label: "choice among several normalisation methods"
+        implementation: 'prolfqua transform_lfqdata(method = "robscale" | "vsn" | "log2" | "none" | "center_to_reference" | "subtract_offsets"); prolfquapp YAML processing_options$transform'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/transform_lfqdata.R#L54-L97
+      - label: "median or mean centring"
+        implementation: 'prolfqua transform_lfqdata(method = "center_to_reference", reference = ...): subtracts from each sample the median of the reference features in that sample; with all features as reference this is median centring'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/LFQDataTransformer.R#L522-L552
+      - label: "variance-stabilising normalisation"
+        implementation: 'prolfqua transform_lfqdata(method = "vsn"): vsn::justvsn() on the intensity matrix'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/transform_lfqdata.R#L103-L111
+      - label: "robust scaling (e.g. z-score with robust estimators)"
+        implementation: 'prolfqua transform_lfqdata(method = "robscale") (default), LFQDataTransformer$robscale(): each sample centred at its median and scaled by its MAD, overall mean added back'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/LFQDataTransformer.R#L131-L156
+      - label: "normalisation to reference features (e.g. internal standards)"
+        implementation: 'prolfquapp ProteinDataPrep$transform_data(): proteins listed in processing_options$internal become the reference of transform_lfqdata(method = "center_to_reference")'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/R6_ProteinDataPrep.R#L126-L149
+  missing_values:
+    claimed: true
+    components: [prolfqua, prolfquapp]
+    documentation:
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/ModelBasedImputation.Rmd
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/LMImputeModels.Rmd
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/man/impute_from_model.Rd
+    features:
+      - label: "matrix imputation"
+        implementation: 'prolfqua impute_from_model(): completes every feature x sample and fills each missing cell with predict() of the feature fit; prolfquapp exports the result as assay imputedData (default model lm_impute)'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_build_model.R#L658-L741
+      - label: "left-censored imputation (e.g. down-shifted normal, minimum)"
+        implementation: 'prolfqua build_contrast_analysis(method = "lm_impute" | "limma_impute" | "limma_voom_impute" | "rfit_impute"): proteins whose observed-data fit fails get their missing values entered at the limit of detection (MissingHelpers$get_lod()) and are refitted'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_build_model.R#L1086-L1090
+      - label: "missingness-mechanism-specific imputation, chosen per value or per protein"
+        implementation: 'prolfqua impute_from_model(): one route per protein, "fitted" (groups partly observed, prediction of the observed-data fit) or "lod_refit" (a group without observations, prediction of the LOD refit), returned in column imputation_route and listed by provenance()'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_build_model.R#L750-L760
+      - label: "model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)"
+        implementation: 'prolfqua build_contrast_analysis(method = "hurdle_nested"), combining lm_impute intensity and binomial_firth_nested detection; detection-only methods "binomial_nested", "binomial_firth_nested", "firth"; "limpa" with limpa''s detection probability curve'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/ContrastsHurdle.R#L188-L210
+  technical_effects:
+    claimed: true
+    components: [prolfqua, prolfquapp]
+    documentation:
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/vignettes/Auxiliary_ExDesignSurvey.Rmd#L332-L338
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/TwoFactorDesigns.Rmd
+    features:
+      - label: "technical effects handled as a model term"
+        implementation: 'prolfquapp DEAnalyse create_modelstr(): every annotation factor except CONTROL, including the subject/BioReplicate blocking column, enters the model formula additively (e.g. ~ G_ + Subject_); prolfqua build_contrast_analysis(modelstr) takes any annotated factor, e.g. a batch column'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/R6_DEAnalyse.R#L199-L210
+  summarisation:
+    claimed: true
+    components: [prolfqua, prolfquapp]
+    documentation:
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/man/AggregateMedpolish.Rd
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/man/AggregateTopN.Rd
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/man/AggregateLimpa.Rd
+    features:
+      - label: "sum or top-N"
+        implementation: 'prolfqua LFQData$get_aggregator("topN", N = 3, func = "sum" | "mean") (AggregateTopN); prolfquapp processing_options$aggregate = "topN"'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/LFQDataAggregator.R#L280-L326
+      - label: "median polish or Tukey's median polish"
+        implementation: 'prolfqua LFQData$get_aggregator("medpolish") (AggregateMedpolish, stats::medpolish); prolfquapp processing_options$aggregate = "medpolish"'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/LFQDataAggregator.R#L140-L180
+      - label: "robust linear model per protein"
+        implementation: 'prolfqua LFQData$get_aggregator("rlm") (AggregateLinearModel, MASS::rlm of sample and peptide effects per protein); prolfquapp processing_options$aggregate = "rlm"'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/LFQDataAggregator.R#L209-L252
+      - label: "peptide-level model without summarisation"
+        implementation: 'prolfqua build_contrast_analysis(method = "lmer_nested"): mixed model on peptide-level input with peptide and sample random effects, protein-level contrasts; other _nested methods likewise take peptide input'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/ContrastsChildToParentFacades.R#L59-L84
+      - label: "detection-probability-model summarisation (e.g. limpa DPC-Quant)"
+        implementation: 'prolfqua LFQData$get_aggregator("limpa") (AggregateLimpa, limpa::dpcQuant, complete protein matrix with per-value standard errors); prolfquapp processing_options$aggregate = "limpa"'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/LFQDataAggregator.R#L403-L501
+  differential_expression:
+    claimed: true
+    components: [prolfqua, prolfquapp]
+    documentation:
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/man/build_contrast_analysis.Rd
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/ModellingMethods.Rmd
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/Comparing2Groups.Rmd
+    features:
+      - label: "differential-expression testing"
+        implementation: 'prolfqua build_contrast_analysis(lfqdata, modelstr, contrasts, method): every registered method returns contrasts through one interface; prolfquapp YAML processing_options$model or --model'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/build_contrast_analysis.R#L242-L286
+      - label: "moderated t-test (limma or equivalent)"
+        implementation: 'prolfqua build_contrast_analysis(method = "limma" | "limma_voom" | "deqms" | "deqms_voom"): empirical Bayes variance moderation, limma::eBayes (ContrastsLimmaFacade) or DEqMS for the deqms methods'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/ContrastsFacades.R#L162-L189
+      - label: "linear or mixed-effects models"
+        implementation: 'prolfqua build_contrast_analysis(method = "lm" | "rlm" | "rfit" | "lmer_nested"): one model per protein from the formula (ContrastsLMFacade for lm)'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/ContrastsFacades.R#L436-L455
+      - label: "peptide-level models"
+        implementation: 'prolfqua build_contrast_analysis(method = "ropeca_nested" | "ropecaV2_nested" | "lmer_nested"): peptide-level fits, protein-level contrasts (ContrastsROPECANestedFacade)'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/ContrastsChildToParentFacades.R#L107-L177
+  transparency:
+    claimed: true
+    components: [prolfqua, prolfquapp]
+    documentation:
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/ModellingMethods.Rmd#L171-L180
+      - https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/man/settings.Rd
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/README.md#L120-L131
+    features:
+      - label: "per-value filtering and imputation provenance"
+        implementation: 'prolfquapp DEAReportGenerator$make_SummarizedExperiment(): assays rawData, transformedData and (lm_impute) imputedData side by side, rowData imputation with n_observed, n_imputed and route per feature; prolfqua impute_from_model() flags each filled cell in column imputed, and provenance() lists values set to NA and features removed per step'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/R6_DEAReportGenerator.R#L320-L334
+      - label: "automated per-step visual QC"
+        implementation: 'prolfquapp render_dea_reports(): Quality Control section of Grp2Analysis_V2_SE_tabset.html (missing values of the raw data, raw and transformed abundance distributions, CV and SD before and after normalisation); QC reports from prolfqua_qc.sh'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/vignettes/Grp2Analysis_V2_SE_tabset.qmd#L349-L468
+      - label: "analysis report (HTML or PDF)"
+        implementation: 'prolfquapp render_dea_reports(): Quarto HTML reports Grp2Analysis_V2_R6.html, Grp2Analysis_V2_SE_tabset.html and DiffExpQC_R6_tabset.html'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/quarto_report_helpers.R#L172-L248
+      - label: "machine-readable record of processing steps and parameters"
+        implementation: 'prolfqua settings(), provenance() and write_record() (JSON with a schema: steps, arguments, package versions, events); prolfquapp writes <name>_analysis_record.json with every DEA'
+        evidence: https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/record_accessors.R#L259-L290
+  workflow:
+    claimed: true
+    components: [prolfquapp]
+    documentation:
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/README.md#L20-L131
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/README.md#L148-L150
+      - https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/man/ProlfquAppConfig.Rd
+    features:
+      - label: "full run without interaction, from a configuration file"
+        implementation: 'prolfquapp prolfqua_dea.sh / CMD_DEA_V2.R -y config.yaml -d annotation -s software: reads the YAML with get_config(), then run_dea() and write_dea_run_outputs()'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/inst/application/CMD_DEA_V2.R#L121-L185
+      - label: "container image (Docker, Apptainer)"
+        implementation: 'prolfquapp prolfquapp_docker.sh: runs any prolfquapp command in the prolfquapp container image with Docker or Podman; Dockerfile in the repository root'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/inst/application/bin/prolfquapp_docker.sh#L58-L94
+      - label: "pre-execution parameter validation"
+        implementation: 'prolfquapp get_config() and list_to_R6_app_config() stop on missing required YAML fields; AnnotationProcessor$read_annotation() on missing file, group or CONTROL columns and duplicate file names; run_dea() on unknown model or software keys before preprocessing'
+        evidence: https://github.com/prolfqua/prolfquapp/blob/ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6/R/R6_AppConfiguration.R#L368-L380
+  ui:
+    claimed: false
+    components: []
+    documentation: []
+    features: []

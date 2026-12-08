@@ -1,0 +1,43 @@
+# Synthetic part list for the qpda_partlist_review tests.
+schema: 1
+standards_source:
+  repository: https://example.org/standards-book
+  commit: abcdef0123456789abcdef0123456789abcdef01
+  licence: CC0-1.0
+  files: [standards/general.Rmd]
+
+parts:
+  - id: normalisation
+    title: Normalisation
+    covers: Making intensities comparable across samples.
+    prepaired_rows: [Normalisation method choice]
+    criteria:
+      - id: NRM-STD-DOC
+        family: STD
+        status: agreed
+        statement: Each method is documented with a primary reference.
+        standards: [G1.0, G1.3]
+      - id: NRM-PRV-RAW
+        family: PRV
+        status: agreed
+        statement: Unnormalised values are kept alongside normalised ones.
+        standards: []
+      - id: NRM-UNC-REPORT
+        family: UNC
+        status: candidate
+        statement: Reported uncertainty is calibrated and documented.
+        standards: []
+    features:
+      - label: choice among several normalisation methods
+        prepaired_row: Normalisation method choice
+      - label: median centring
+
+  - id: ui
+    title: UI
+    covers: Interactive use, graphical or web.
+    criteria:
+      - id: UI-REP-EXPORT
+        family: REP
+        status: candidate
+        statement: Settings chosen in the interface can be rerun without the interface.
+        standards: []
