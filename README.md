@@ -18,12 +18,14 @@ This repository replaces the tick with a review: one part, one tool, a pinned ve
 ## How it works
 
 - **Partlist:** ten parts (IO, Filtering, Normalisation, Missing values, Technical-effect correction, Summarisation, Differential expression, Transparency, Workflow, UI); see [docs/partlist.md](docs/partlist.md)
-- **Features are declared, not judged:** each tool entry lists its methods per part ([docs/tool-entry.md](docs/tool-entry.md), [docs/features.md](docs/features.md)). Rows follow the [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) vocabulary once released. Adversary reviewers check them for false claims
+- **The part list is the form, the review fills it:** the input per tool is only its repositories, pinned versions and paper DOIs ([docs/tool-entry.md](docs/tool-entry.md)). Each review returns its part filled in: every feature row found or not found, linked to the code at the pinned commit, and every criterion judged
+- **Features are found, not judged:** tool-agnostic rows per part ([docs/features.md](docs/features.md)), following the [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) vocabulary once released. Adversary reviewers check found features for false claims. A feature without a row is proposed as a new row in the pull request; once merged it joins the form for every tool
 - **Criteria are judged:** ✓, ✗ or "not claimed" per criterion, never "partial"; see [docs/criteria.md](docs/criteria.md)
   - Standards: [rOpenSci statistical standards](https://stats-devguide.ropensci.org/standards.html)
   - Unbiasedness: group labels used before testing
   - Provenance: per-value and per-step records
   - Reproducibility and uncertainty reporting: candidate families
+- **Reviews read, they never run:** the tool's code is cloned and read; nothing is installed or executed
 - **One review = one part of one tool**, written by the [qpda-review](skills/qpda-review/SKILL.md) skill from a fixed [prompt](prompts/review.md)
 - **Adversary review** by the [qpda-adversary-review](skills/qpda-adversary-review/SKILL.md) skill, from a fixed [prompt](prompts/adversary_review.md)
 - **Tool profile** measured by the script, never reported by the submitter: citations (OpenAlex), age and commit history (git)
@@ -39,8 +41,8 @@ This repository replaces the tick with a review: one part, one tool, a pinned ve
 
 ## Contribute a review
 
-1. Add or update `tools/<tool>.yaml` ([schema](docs/tool-entry.md))
-2. Run the review for each claimed part; `qpda run` uses a fresh empty directory with the reviewer's user context switched off ([docs/running.md](docs/running.md)):
+1. Add or update `tools/<tool>.yaml`: repositories, pinned versions, DOIs ([schema](docs/tool-entry.md))
+2. Run the review for every part; `qpda run` uses a fresh empty directory with the reviewer's user context switched off ([docs/running.md](docs/running.md)):
 
    ```bash
    uv sync --group dev --group workflow
@@ -49,7 +51,7 @@ This repository replaces the tick with a review: one part, one tool, a pinned ve
    .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1   # all tools, parts and models in config.yaml
    ```
 
-3. Commit the report and its session file (native format), then open a pull request; the [template](.github/pull_request_template.md) carries the submission checklist
+3. Commit the reports and their session files (native format), add proposed new feature rows to `partlist.yaml`, then open a pull request; the [template](.github/pull_request_template.md) carries the submission checklist
 4. Two adversary reviews by people outside the tool's team, each with its own report and session file, are required before merging
 
 ## Licences

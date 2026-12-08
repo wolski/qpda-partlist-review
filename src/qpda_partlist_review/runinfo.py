@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.fields import field, mapping, one_of, optional_text, text
+from qpda_partlist_review.fields import field, flag, mapping, one_of, optional_text, text
 from qpda_partlist_review.reports import PROMPT_CHECKS
 
 RUN_INFO_FILE = "run.json"
@@ -32,6 +32,9 @@ class RunInfo:
         tokens: Token usage reported by the harness (Claude Code: the result's ``usage``;
             Codex: the last turn's ``usage``); None for pi or when not reported.
         prompt_check: "passed" or "failed": the prompt check of the copied run.
+        skill_commit: Commit of this repository (skills, prompts, part list) the run used;
+            None if unknown.
+        skill_dirty: Whether the repository had uncommitted changes then; None if unknown.
     """
 
     harness: str
@@ -42,6 +45,8 @@ class RunInfo:
     cost_usd: float | None
     tokens: dict[str, object] | None
     prompt_check: str
+    skill_commit: str | None = None
+    skill_dirty: bool | None = None
 
     def harness_label(self) -> str:
         """Return the harness with its version, e.g. ``codex 0.174.0``, or the bare name."""
@@ -88,6 +93,8 @@ def load_run_info(run_dir: Path) -> RunInfo | None:
         prompt_check=one_of(
             text(data, "prompt_check", where), PROMPT_CHECKS, f"{where}.prompt_check"
         ),
+        skill_commit=optional_text(data, "skill_commit", where),
+        skill_dirty=None if data.get("skill_dirty") is None else flag(data, "skill_dirty", where),
     )
 
 

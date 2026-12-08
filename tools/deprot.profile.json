@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "tool": "deprot",
+  "measured_on": "2026-12-08",
+  "components": [
+    {
+      "name": "DEprot",
+      "repository": "https://github.com/sebastian-gregoricchio/DEprot",
+      "version": "aadef39325590ac0bb627adf658de331054ec857",
+      "first_commit": "2024-05-19",
+      "last_commit": "2026-12-05",
+      "commits": 457,
+      "contributors": 4,
+      "tags": 13,
+      "source": "git clone --filter=blob:none https://github.com/sebastian-gregoricchio/DEprot; git log aadef39325590ac0bb627adf658de331054ec857; git tag --merged aadef39325590ac0bb627adf658de331054ec857"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1093/nargab/lqag015",
+      "cited_by_count": 1,
+      "source": "https://api.openalex.org/works/doi:10.1093/nargab/lqag015"
+    }
+  ]
+}

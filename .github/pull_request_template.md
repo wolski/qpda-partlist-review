@@ -21,9 +21,11 @@ Per report (one tool × one part):
 Per pull request:
 
 - [ ] One tool per pull request
-- [ ] Tool entry: components, the parts each claims, declared features, links to where the tool's documentation claims them
+- [ ] Tool entry: repositories, pinned versions, licences, languages, paper DOIs; nothing else
+- [ ] Every part reviewed; parts the tool does not offer are reported "not claimed"
+- [ ] New feature rows proposed by the reports added to `partlist.yaml`, then `qpda sync`
 
 Merge gate (for maintainers):
 
 - [ ] Two adversary reviews from outside the tool's team, each with report and session file
-- [ ] Every disputed verdict and false feature claim resolved
+- [ ] Every disputed verdict, false feature claim and duplicate new row resolved

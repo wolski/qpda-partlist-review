@@ -1,4 +1,4 @@
-# Review grid: every claimed part of every tool, by every model in config.yaml, then an
+# Review grid: every part of every tool, by every model in config.yaml, then an
 # adversary review of each report by the next model, then the comparison.
 #   .venv/bin/snakemake -s workflow.smk -n                              # what would run
 #   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1    # run
@@ -31,11 +31,12 @@ rule all:
         comparison="comparison.qmd",
 
 
-# Reviews are expensive: inputs are ancient(), so editing a tool entry or a prompt does not
-# rerun finished reviews. Rerun deliberately with -R review or -f <report.qmd>.
+# Reviews are expensive: inputs are ancient(), so editing a tool entry, the part list or a
+# prompt does not rerun finished reviews. Rerun deliberately with -R review or -f <report.qmd>.
 rule review:
     input:
         tool=ancient("tools/{tool}.yaml"),
+        partlist=ancient("partlist.yaml"),
         prompt=ancient("prompts/review.md"),
     output:
         report="reviews/{tool}/{part}/{label}/report.qmd",

@@ -32,8 +32,8 @@ qpda:
       outcome: "confirmed" | "disputed"
       reason: "<one line>. See <N>."
   feature_checks:
-    - label: <declared feature label from tool.yaml for this part>
-      outcome: "confirmed" | "false claim" | "not checked"
+    - label: <label of a found feature or a new feature in the report>
+      outcome: "confirmed" | "false claim" | "duplicate" | "not checked"
       reason: "<one line>. See <N>."
   not_run:
     - "<what could not be checked, and why>"
@@ -43,7 +43,7 @@ qpda:
 Outcome values:
 
 - verdict checks: `"confirmed"` when the evidence at the pinned commit supports the report's verdict; `"disputed"` when it does not, or when the session shows the reviewer never looked at the cited evidence
-- feature checks: `"confirmed"` when the method exists at the pinned commit; `"false claim"` when it does not; `"not checked"` only with a reason in Not run
+- feature checks: `"confirmed"` when the method exists at the pinned commit and does what the label says; `"false claim"` when it does not; `"duplicate"` when a proposed new feature is covered by an existing row; `"not checked"` only with a reason in Not run
 
 ## Body sections
 
@@ -69,7 +69,7 @@ Outcome values:
 
 # Feature checks
 
-| Declared feature | Outcome | Reason |
+| Feature | Outcome | Reason |
 | --- | --- | --- |
 
 # Details

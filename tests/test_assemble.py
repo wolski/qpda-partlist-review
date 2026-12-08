@@ -18,8 +18,10 @@ def _profile_alpha(repo: Path) -> None:
     profile_tool(repo, "alpha", fetch=lambda url: {"cited_by_count": 42}, git=lambda r, v: history)
 
 
-ALPHA_EVIDENCE = "https://example.org/alpha/alphalib/blob/v1.2.0/R/normalise.R"
-BETA_EVIDENCE = "https://example.org/beta/betapy/blob/2.0/betapy/normalize.py"
+ALPHA_EVIDENCE = (
+    "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/R/normalise.R"
+)
+BETA_EVIDENCE = "https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e8f901234567890/betapy/normalize.py"
 
 
 def test_comparison_has_profiles_features_verdicts_and_details(repo: Path) -> None:
@@ -44,13 +46,18 @@ def test_comparison_has_profiles_features_verdicts_and_details(repo: Path) -> No
     assert "codex 0.174.0 / gpt-6.2-sol. Adversary reviews: none." in text
 
 
-def test_feature_cells_link_the_first_name_to_the_evidence(repo: Path) -> None:
+def test_feature_cells_list_each_run_with_a_link_to_the_code(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
+    assert "| Feature | alpha | beta |" in text
+    assert "| choice among several normalisation methods | [normalise](" in text
+    assert "#L1-L50); ?; — |" in text
     assert (
-        f"| median centring | [normalise]({ALPHA_EVIDENCE}#L10-L20) "
-        f"| [normalize]({BETA_EVIDENCE}#L12-L18) |"
+        f"| median centring | [normalise]({ALPHA_EVIDENCE}#L10-L20); no; — "
+        f"| —; —; [normalize]({BETA_EVIDENCE}#L12-L18) |"
     ) in text
-    assert f"| robust z-score (new label) | [normalise]({ALPHA_EVIDENCE}#L30-L40)† |  |" in text
+    assert (
+        f"| robust z-score (new) | [normalise]({ALPHA_EVIDENCE}#L30-L40)†; —; — | —; —; — |" in text
+    )
 
 
 def test_verdicts_have_one_column_per_tool_and_runs_in_a_fixed_order(repo: Path) -> None:
@@ -114,8 +121,8 @@ def test_defects_are_listed_in_a_final_section(repo: Path) -> None:
 
 
 def test_pipes_in_cells_are_escaped(repo: Path) -> None:
-    replace_in(repo / "tools" / "beta.yaml", 'normalize(method="median")', "median | mean")
-    assert rf"| [median \| mean]({BETA_EVIDENCE}#L12-L18) |" in assemble(repo).read_text(
+    replace_in(repo / BETA_RUN / "report.qmd", 'normalize(method="median")', '"median | mean"')
+    assert rf"; [median \| mean]({BETA_EVIDENCE}#L12-L18) |" in assemble(repo).read_text(
         encoding="utf-8"
     )
 
@@ -153,9 +160,9 @@ def test_short_name(implementation: str, name: str) -> None:
 
 
 def test_link_text_is_escaped(repo: Path) -> None:
-    replace_in(repo / "tools" / "beta.yaml", 'normalize(method="median")', "'[a] $1 or $2 x'")
+    replace_in(repo / BETA_RUN / "report.qmd", 'normalize(method="median")', "'[a] $1 or $2 x'")
     text = assemble(repo).read_text(encoding="utf-8")
-    assert rf"| [\[a\] \$1 or \$2 x]({BETA_EVIDENCE}#L12-L18) |" in text
+    assert rf"; [\[a\] \$1 or \$2 x]({BETA_EVIDENCE}#L12-L18) |" in text
 
 
 def test_misfiled_report_is_rejected(repo: Path) -> None:

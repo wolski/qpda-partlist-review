@@ -31,6 +31,13 @@ qpda:
     - criterion: NRM-UNC-REPORT
       verdict: "not claimed"
       reason: "No uncertainty is reported for normalisation. See 3."
+  features:
+    - label: choice among several normalisation methods
+      status: "unclear"
+      implementation: normalise(method = ...)
+      note: "The method argument exists but no documentation lists its values."
+    - label: median centring
+      status: "not found"
   defects:
     - summary: "normalise(method = \"median\") drops samples that are all NA without a warning"
       evidence: "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/R/normalise.R#L12-L14"
@@ -48,6 +55,7 @@ qpda:
 > Part: normalisation
 > Components, each to be cloned at the given version:
 > - alphalib: https://example.org/alpha/alphalib at v1.2.0
+> - alphaapp: https://example.org/alpha/alphaapp at 0123456789abcdef0123456789abcdef01234567
 >
 > Write the report to ./report.qmd in the current directory.
 

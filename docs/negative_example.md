@@ -22,8 +22,8 @@ Supplementary Table 1 of the PrePAIReD preprint ([Lemke et al., bioRxiv 2026, do
 | Problem | Here |
 | --- | --- |
 | No versions or date | Every report pins a commit and carries a date |
-| Unstated selection and assessor | Tool entries are declared in the open; the author line names person, harness and model |
-| Rows from one tool's feature list | Features are declared per tool, not scored; rows follow a community vocabulary (PSI-Quant-CV) |
+| Unstated selection and assessor | Tool entries are in the open; the author line names person, harness and model |
+| Rows from one tool's feature list | One tool-agnostic feature table for all tools, filled by the reviews with links to the code, not scored; rows follow a community vocabulary (PSI-Quant-CV) |
 | Criteria defined by one architecture | Criteria come from external standards (rOpenSci) and generic properties (unbiasedness, provenance) |
 | Libraries penalised for workflow features | Each part is judged only where the tool claims it; otherwise "not claimed", never ✗ |
 | Tick instead of evidence | Each verdict has a reason, pinned evidence links, the session file, and an adversary review |

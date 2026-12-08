@@ -1,8 +1,6 @@
 schema: 1
 tool: alpha
 title: Alpha suite
-declared_by: A. Author (author)
-date: 2026-12-01
 components:
   - name: alphalib
     repository: https://example.org/alpha/alphalib
@@ -16,18 +14,3 @@ components:
     language: R
 papers:
   - doi: 10.1234/alpha.2024.1
-parts:
-  normalisation:
-    claimed: true
-    components: [alphalib]
-    documentation:
-      - https://example.org/alpha/alphalib/blob/v1.2.0/vignettes/normalise.Rmd
-    features:
-      - label: median centring
-        implementation: normalise(method = "median")
-        evidence: https://example.org/alpha/alphalib/blob/v1.2.0/R/normalise.R#L10-L20
-      - label: robust z-score
-        implementation: normalise(method = "robscale")
-        evidence: https://example.org/alpha/alphalib/blob/v1.2.0/R/normalise.R#L30-L40
-  ui:
-    claimed: false
