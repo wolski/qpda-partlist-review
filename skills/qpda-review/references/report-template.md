@@ -32,15 +32,20 @@ qpda:
     - criterion: <criterion id, e.g. MIS-PRV-MARK>
       verdict: "✓" | "✗" | "not claimed"
       reason: "<one line>. See <N>."
+  defects:
+    - summary: "<one line: what contradicts the documented design>"
+      evidence: "<pinned URL with #L anchors, or the test command and its output>"
   not_run:
     - "<what could not be checked, and why>"
 ---
 ```
 
+`defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict and are not part of the comparison table; they are reported to the tool's authors.
+
 Verdict values, exactly one of:
 
 - `"✓"`: the criterion is met; the details give the evidence
-- `"✗"`: the tool claims this part but does not meet the criterion; the details give the evidence of absence or of the defect
+- `"✗"`: the tool claims this part but its documented design does not meet the criterion; the details give the evidence of what the design lacks
 - `"not claimed"`: the tool does not claim the part, or the criterion concerns a capability the tool does not offer within the part
 
 There is no "partial". If a criterion is half met, give ✗ and say in the reason what is met and what is not.
@@ -83,6 +88,10 @@ qpda-review, from <repository URL of the skill if known, else "local plugin"> at
 - [<label>](<URL>)
 
 ## 2. ...
+
+# Defects noticed
+
+- <code or test output that contradicts the documented design, with a pinned link; "none" if none were noticed>
 
 # Not run
 

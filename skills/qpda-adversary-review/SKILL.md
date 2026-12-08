@@ -15,6 +15,7 @@ Adapted from verify-review-findings: confirm or refute each verdict against the 
 - For a **✗**, look for what the reviewer missed. Search the repository for the capability under other names, in other components, in vignettes and tests.
 - For **"not claimed"**, check that the tool really does not offer it in this part.
 - A cited evidence link the session shows was **never opened** by the reviewer makes the verdict `"disputed"`, even if the verdict happens to be right. Say so in the reason.
+- **Scope.** Verdicts judge the documented design: documentation, tests, and the code of the documented entry points. A verdict that rests on the reviewer's own probes or on a defect, rather than on the design, is `"disputed"` as out of scope; the defect belongs in the report's Defects noticed list. Do not hunt for new defects yourself.
 
 ## Ground rules
 
