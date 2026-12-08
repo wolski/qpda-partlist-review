@@ -36,7 +36,7 @@ from qpda_partlist_review.reports import (
     load_review,
 )
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, RunInfo, write_run_info
-from qpda_partlist_review.sessions import claude_project_name
+from qpda_partlist_review.sessions import claude_project_name, codex_session_cwd
 from qpda_partlist_review.tools import load_tool
 
 type Harness = Literal["claude-code", "pi", "codex"]
@@ -442,26 +442,32 @@ def find_pi_session(run_dir: Path) -> Path:
     return max(candidates, key=lambda path: path.stat().st_mtime)
 
 
-def find_codex_session(codex_home: Path, since: float) -> Path:
-    """Return the newest Codex session file written since a run started.
+def find_codex_session(codex_home: Path, since: float, run_dir: Path) -> Path:
+    """Return the newest Codex session file a run wrote.
 
-    Codex stores sessions as ``<codex_home>/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl``.
+    Codex stores sessions as ``<codex_home>/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl``, all
+    runs together. A run's session is the one that records the run directory as its working
+    directory, which keeps runs in parallel apart.
 
     Args:
         codex_home: The Codex home the run used.
         since: Start of the run, in seconds since the epoch; compared with the modification
             time to the whole second.
+        run_dir: The run directory, matched as given and resolved.
 
     Raises:
-        QpdaError: If no session file was written since then.
+        QpdaError: If no session file of this run directory was written since then.
     """
     sessions = codex_home / CODEX_SESSIONS_DIR
     start = math.floor(since)
+    directories = {str(run_dir), str(run_dir.resolve())}
     candidates = [
-        path for path in sessions.rglob("rollout-*.jsonl") if path.stat().st_mtime >= start
+        path
+        for path in sessions.rglob("rollout-*.jsonl")
+        if path.stat().st_mtime >= start and codex_session_cwd(path) in directories
     ]
     if not candidates:
-        raise QpdaError(f"no Codex session in {sessions} since the run started")
+        raise QpdaError(f"no Codex session for {run_dir} in {sessions} since the run started")
     return max(candidates, key=lambda path: path.stat().st_mtime)
 
 
@@ -685,7 +691,7 @@ def _collect(
     elif harness == "pi":
         session = find_pi_session(run_dir)
     else:
-        session = find_codex_session(codex_home, started)
+        session = find_codex_session(codex_home, started, run_dir)
         replacements |= codex_replacements(session, codex_home)
     destination.mkdir(parents=True, exist_ok=True)
     for source, target in ((produced, destination / name), (session, destination / SESSION_FILE)):

@@ -83,6 +83,18 @@ def codex_session_meta(path: Path) -> dict[str, object]:
     return mapping(records[0].get("payload"), f"{path}:1: payload")
 
 
+def codex_session_cwd(path: Path) -> str | None:
+    """Return the working directory a Codex session file records, or None.
+
+    None when the file is not a Codex session, is unreadable, or records no directory.
+    """
+    try:
+        cwd = codex_session_meta(path).get("cwd")
+    except (QpdaError, UnicodeDecodeError):
+        return None
+    return cwd if isinstance(cwd, str) else None
+
+
 def _records(path: Path) -> list[dict[str, object]]:
     if not path.is_file():
         raise QpdaError(f"{path}: file not found")

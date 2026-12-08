@@ -31,6 +31,7 @@ uv sync --group dev --group workflow --group docs
 
 - **Models:** listed in `config.yaml`, in rotation order. Each report is checked by the next model in the list
 - **Local GPU:** `local: true` marks models served from one shared GPU. `--resources local_gpu=1` runs them one at a time, while hosted models run in parallel
+- **Codex:** `--resources codex=2` limits how many Codex runs are active at once
 - **Finished reviews are kept:** inputs are marked `ancient()`, so editing a tool entry, the part list or a prompt does not rerun them. Rerun on purpose with `-f <report>` or `-R review`
 - **Logs:** `logs/<rule>/...`; failed runs keep their run directory, named in the log
 - **Time limit:** `timeout_min` in `config.yaml` stops a hung run and counts it as failed

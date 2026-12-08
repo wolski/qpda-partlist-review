@@ -92,6 +92,11 @@ def run_args(config: dict[str, Any], label: str) -> str:
     return args
 
 
+def codex_slots(config: dict[str, Any], label: str) -> int:
+    """Return 1 for Codex runs, else 0; limits how many run at once (--resources codex=N)."""
+    return 1 if reviewer(config, label).harness == "codex" else 0
+
+
 def gpu_slots(config: dict[str, Any], label: str) -> int:
     """Return 1 for models on the shared local GPU, else 0."""
     return 1 if reviewer(config, label).local else 0

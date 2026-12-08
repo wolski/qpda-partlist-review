@@ -435,7 +435,7 @@ def test_codex_run_without_a_session_fails(
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     script = 'test "$1" = --version || cp "$FAKE_REPORT" report.md'
     make_executable(tmp_path / "bin", "codex", script)
-    with pytest.raises(QpdaError, match=r"no Codex session in .* since the run started"):
+    with pytest.raises(QpdaError, match=r"no Codex session for .* since the run started"):
         run(repo, "alpha", "normalisation", "codex", "m", workdir_base=tmp_path)
 
 
@@ -532,19 +532,25 @@ def test_newest_claude_session_is_chosen(tmp_path: Path) -> None:
     assert find_claude_session(run_dir, tmp_path / ".claude") == new
 
 
-def test_newest_codex_session_since_the_start_is_chosen(tmp_path: Path) -> None:
+def test_newest_codex_session_of_the_run_directory_is_chosen(tmp_path: Path) -> None:
     folder = tmp_path / ".codex" / "sessions" / "2026" / "12" / "08"
     folder.mkdir(parents=True)
-    old, new, other = (folder / name for name in ("rollout-1.jsonl", "rollout-2.jsonl", "x.jsonl"))
-    for path in (old, new, other):
-        path.write_text("{}", encoding="utf-8")
+    run_dir, other_dir = tmp_path / "run", tmp_path / "other-run"
+    names = ("rollout-1.jsonl", "rollout-2.jsonl", "rollout-3.jsonl", "rollout-4.jsonl", "x.jsonl")
+    old, new, parallel, broken, other = (folder / name for name in names)
+    for path, cwd in ((old, run_dir), (new, run_dir), (parallel, other_dir), (other, run_dir)):
+        meta = {"type": "session_meta", "payload": {"cwd": str(cwd)}}
+        path.write_text(json.dumps(meta), encoding="utf-8")
+    broken.write_text("{}", encoding="utf-8")
     start = time.time() - 10
     os.utime(old, (start - 100, start - 100))
     os.utime(new, (start + 5, start + 5))
-    assert find_codex_session(tmp_path, start) == new
+    os.utime(parallel, (start + 8, start + 8))
+    assert find_codex_session(tmp_path, start, run_dir) == new
+    assert find_codex_session(tmp_path, start, other_dir) == parallel
     os.utime(new, (start - 100, start - 100))
-    with pytest.raises(QpdaError, match="no Codex session"):
-        find_codex_session(tmp_path, start)
+    with pytest.raises(QpdaError, match="no Codex session for"):
+        find_codex_session(tmp_path, start, run_dir)
 
 
 def test_run_stops_a_harness_that_exceeds_the_time_limit(
