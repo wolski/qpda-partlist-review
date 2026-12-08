@@ -22,6 +22,7 @@ nav:
   - How it is done:
       - Running reviews: docs/running.md
       - Tool entry: docs/tool-entry.md
+      - Decisions and their reasons: docs/decisions.md
       - Why not a ticked table: docs/negative_example.md
       - Term requests: docs/term_requests.md
 

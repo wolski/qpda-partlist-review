@@ -30,6 +30,8 @@ Adversary reviews are written by the [qpda-adversary-review](skills/qpda-adversa
 
 Citations, age and commit history of each tool are measured by a script (OpenAlex and git), so no submitter reports them.
 
+The reasons behind these choices are collected in [docs/decisions.md](docs/decisions.md).
+
 ## Tools in scope
 
 - Open source under an OSI licence, with source and tests public

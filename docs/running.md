@@ -130,6 +130,8 @@ QPDA_DEPLOY_TARGET=user@web-host.example.org:/srv/www/site/ .venv/bin/qpda deplo
 
 `qpda site` collects the comparison, the pages of `docs/` and every report with its session file and `run.json` in `build/site-src/`. [Zensical](https://zensical.org) builds `public/` from there, configured by `mkdocs.yml`.
 
+The build is not strict: report text is written by models, and the builder reads some of it, such as `[3-6]` in a search pattern, as a broken link. The links of the hand-written pages are checked by a test instead.
+
 On the site a report page shows its results first and the prompt and command log last. The files under `reviews/` stay exactly as the agents wrote them. Text in a report that a browser would read as an HTML tag is escaped, so placeholders such as `<run-dir>` stay visible and a report cannot inject markup.
 
 `qpda deploy` copies `public/` to a web folder with rsync over SSH and then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository. The grid builds the site as its last step but does not deploy it.
