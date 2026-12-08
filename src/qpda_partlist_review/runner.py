@@ -149,7 +149,13 @@ def run_label(harness: Harness, model: str) -> str:
     return f"{harness}-{model_slug(model)}"
 
 
-def claude_command(plugin_dir: Path, model: str, prompt: str) -> list[str]:
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+"""Effort levels Claude Code accepts."""
+
+
+def claude_command(
+    plugin_dir: Path, model: str, prompt: str, effort: str | None = None
+) -> list[str]:
     """Return the Claude Code command for one run.
 
     Args:
@@ -157,6 +163,7 @@ def claude_command(plugin_dir: Path, model: str, prompt: str) -> list[str]:
             are available.
         model: Claude model id or alias.
         prompt: The rendered prompt.
+        effort: Effort level, one of ``EFFORTS``; None for the harness's default.
 
     ``--setting-sources project,local`` leaves out the user's settings, CLAUDE.md, skills,
     hooks and plugins while keeping the subscription login; the run directory is fresh, so
@@ -181,6 +188,7 @@ def claude_command(plugin_dir: Path, model: str, prompt: str) -> list[str]:
         "on",
         "--model",
         model,
+        *(["--effort", effort] if effort else []),
         "--output-format",
         "stream-json",
         "--verbose",
@@ -521,6 +529,7 @@ def run(
     harness_version: ProgramVersion = program_version,
     execute: bool = True,
     timeout_s: float | None = None,
+    effort: str | None = None,
 ) -> RunResult:
     """Run one review or adversary review in a fresh, empty directory.
 
@@ -552,6 +561,7 @@ def run(
         execute: Whether to execute the harness; if false, only prepare the run directory.
         timeout_s: Seconds after which a running harness is stopped and the run fails; None
             for no limit.
+        effort: Claude Code only: effort level, one of ``EFFORTS``; None for the default.
 
     Returns:
         The run directory, the command, and the destination folder if executed.
@@ -560,6 +570,11 @@ def run(
         QpdaError: If inputs are missing or invalid, the harness fails or exceeds the time
             limit, or it writes no valid and complete report.
     """
+    if effort is not None and (harness != "claude-code" or effort not in EFFORTS):
+        raise QpdaError(
+            f"effort {effort!r} with {harness}: effort is one of {', '.join(EFFORTS)}, "
+            "for claude-code only"
+        )
     prompt = render_prompt(root, kind, tool, part)
     label = run_label(harness, model)
     part_dir = root / REVIEWS_DIR / tool / part
@@ -579,7 +594,7 @@ def run(
         _prepare_adversary_input(root, tool, part, report, run_dir)
     agent_dir = pi_agent_dir_default() if pi_agent_dir is None else pi_agent_dir
     home = codex_home_default() if codex_home is None else codex_home
-    command = _command(root, harness, kind, model, prompt, run_dir, agent_dir)
+    command = _command(root, harness, kind, model, prompt, run_dir, agent_dir, effort)
     if not execute:
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
     environment = codex_environment(home, r_libs_user()) if harness == "codex" else None
@@ -601,6 +616,7 @@ def run(
         prompt_check="passed" if check_prompt(root, destination).passed else "failed",
         skill_commit=skill_commit,
         skill_dirty=skill_dirty,
+        effort=effort,
     )
     write_run_info(destination / RUN_INFO_FILE, info)
     return RunResult(run_dir=run_dir, command=tuple(command), destination=destination)
@@ -614,9 +630,10 @@ def _command(
     prompt: str,
     run_dir: Path,
     agent_dir: Path,
+    effort: str | None,
 ) -> list[str]:
     if harness == "claude-code":
-        return claude_command(copy_plugin(root, run_dir), model, prompt)
+        return claude_command(copy_plugin(root, run_dir), model, prompt, effort)
     if harness == "pi":
         return pi_command(root, SKILL_NAMES[kind], agent_dir, run_dir, model, prompt)
     copy_skill(root, SKILL_NAMES[kind], run_dir)

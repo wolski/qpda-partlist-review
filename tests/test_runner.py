@@ -19,6 +19,7 @@ from qpda_partlist_review.runinfo import load_run_info
 from qpda_partlist_review.runner import (
     CLAUDE_ALLOWED_TOOLS,
     PLUGIN_COPY_DIR,
+    Harness,
     claude_command,
     claude_config_dir,
     codex_command,
@@ -582,3 +583,38 @@ def test_repository_state(tmp_path: Path) -> None:
     assert dirty is False
     (tmp_path / "a.txt").write_text("b", encoding="utf-8")
     assert repository_state(tmp_path) == (commit, True)
+
+
+def test_claude_command_with_effort() -> None:
+    command = claude_command(Path("/repo"), "claude-opus-4-1", "do it", effort="medium")
+    assert command[command.index("--effort") + 1] == "medium"
+    assert command[-1] == "do it"
+    assert "--effort" not in claude_command(Path("/repo"), "claude-opus-4-1", "do it")
+
+
+@pytest.mark.parametrize(("harness", "effort"), [("pi", "medium"), ("claude-code", "extreme")])
+def test_effort_is_for_claude_code_and_from_a_fixed_list(
+    repo: Path, tmp_path: Path, harness: Harness, effort: str
+) -> None:
+    with pytest.raises(QpdaError, match="effort is one of low, medium, high, xhigh, max"):
+        run(repo, "alpha", "normalisation", harness, "a/m", workdir_base=tmp_path, effort=effort)
+
+
+def test_effort_is_recorded_in_run_json(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
+    result = run(
+        repo,
+        "alpha",
+        "normalisation",
+        "claude-code",
+        "claude-opus-4-1",
+        workdir_base=_linked_base(tmp_path),
+        effort="medium",
+    )
+    assert result.destination is not None
+    info = load_run_info(result.destination)
+    assert info is not None
+    assert info.effort == "medium"
+    assert info.model_label() == "claude-opus-4-1, effort medium"

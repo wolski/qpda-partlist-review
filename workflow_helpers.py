@@ -17,6 +17,7 @@ class Reviewer:
     harness: str
     model: str
     local: bool
+    effort: str | None = None
 
     @property
     def label(self) -> str:
@@ -27,7 +28,12 @@ class Reviewer:
 def reviewers(config: dict[str, Any]) -> list[Reviewer]:
     """Return the reviewers in rotation order."""
     return [
-        Reviewer(harness=m["harness"], model=m["model"], local=bool(m.get("local", False)))
+        Reviewer(
+            harness=m["harness"],
+            model=m["model"],
+            local=bool(m.get("local", False)),
+            effort=m.get("effort"),
+        )
         for m in config["models"]
     ]
 
@@ -87,6 +93,8 @@ def run_args(config: dict[str, Any], label: str) -> str:
     args = f"--harness {r.harness} --model {r.model}"
     if config.get("timeout_min"):
         args += f" --timeout-min {config['timeout_min']}"
+    if r.effort:
+        args += f" --effort {r.effort}"
     if r.harness == "pi":
         args += f" --pi-agent-dir {Path(config['pi_agent_dir']).expanduser()}"
     return args

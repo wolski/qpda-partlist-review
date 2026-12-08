@@ -35,6 +35,7 @@ class RunInfo:
         skill_commit: Commit of this repository (skills, prompts, part list) the run used;
             None if unknown.
         skill_dirty: Whether the repository had uncommitted changes then; None if unknown.
+        effort: Effort level the harness was given; None for its default.
     """
 
     harness: str
@@ -47,6 +48,11 @@ class RunInfo:
     prompt_check: str
     skill_commit: str | None = None
     skill_dirty: bool | None = None
+    effort: str | None = None
+
+    def model_label(self) -> str:
+        """Return the model with its effort level, e.g. ``claude-opus-5-5, effort medium``."""
+        return f"{self.model}, effort {self.effort}" if self.effort else self.model
 
     def harness_label(self) -> str:
         """Return the harness with its version, e.g. ``codex 0.174.0``, or the bare name."""
@@ -95,6 +101,7 @@ def load_run_info(run_dir: Path) -> RunInfo | None:
         ),
         skill_commit=optional_text(data, "skill_commit", where),
         skill_dirty=None if data.get("skill_dirty") is None else flag(data, "skill_dirty", where),
+        effort=optional_text(data, "effort", where),
     )
 
 
