@@ -136,7 +136,10 @@ def _features_doc(partlist: Partlist) -> str:
         "",
         NOTE,
         "",
-        "- declared per tool in `tools/<tool>.yaml`; features carry no verdict",
+        "- the form each review fills for its part: found, with the implementation and a pinned "
+        'link, or "not found"; features carry no verdict',
+        "- a feature found without a row is proposed as a new row; once merged, it joins the form "
+        "for every tool",
         "- PrePAIReD row: the matching row of the PrePAIReD comparison table",
         "",
     ]

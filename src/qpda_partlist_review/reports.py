@@ -6,6 +6,7 @@ The formats are fixed by ``skills/qpda-review/references/report-template.md`` an
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from qpda_partlist_review.fields import (
     mapping,
     mappings,
     one_of,
+    optional_text,
     parse_yaml,
     text,
     texts,
@@ -35,8 +37,14 @@ VERDICTS = ("✓", "✗", "not claimed")
 VERDICT_OUTCOMES = ("confirmed", "disputed")
 """Allowed outcomes of an adversary verdict check."""
 
-FEATURE_OUTCOMES = ("confirmed", "false claim", "not checked")
-"""Allowed outcomes of an adversary feature check."""
+SHA = re.compile(r"[0-9a-f]{40}")
+"""A full git commit SHA."""
+
+FEATURE_STATUSES = ("found", "not found", "unclear")
+"""Allowed statuses of a feature row in a review."""
+
+FEATURE_OUTCOMES = ("confirmed", "false claim", "duplicate", "not checked")
+"""Allowed outcomes of an adversary feature check; "duplicate" only for a proposed new row."""
 
 PROMPT_CHECKS = ("passed", "failed")
 """Allowed values of an adversary review's prompt check."""
@@ -73,6 +81,49 @@ class Defect:
 
 
 @dataclass(frozen=True)
+class FeatureFinding:
+    """What the reviewer found for one feature row of the part.
+
+    ``implementation``, ``evidence`` (the implementing code) and ``documentation`` (where the
+    tool documents it) are required when found, empty when not found, and optional when
+    unclear, where ``note`` says why the reviewer could not decide.
+    """
+
+    label: str
+    status: str
+    implementation: str = ""
+    evidence: str = ""
+    documentation: str = ""
+    note: str = ""
+
+    def found(self) -> bool:
+        """Return whether the reviewer found the feature."""
+        return self.status == "found"
+
+    def unclear(self) -> bool:
+        """Return whether the reviewer could not decide."""
+        return self.status == "unclear"
+
+
+@dataclass(frozen=True)
+class NewFeature:
+    """A feature the reviewer found that no row of the part covers, with a proposed label."""
+
+    label: str
+    implementation: str
+    evidence: str
+    documentation: str
+
+    def found(self) -> bool:
+        """Return True: a new feature is listed only when found."""
+        return True
+
+    def unclear(self) -> bool:
+        """Return False: a new feature is listed only when found."""
+        return False
+
+
+@dataclass(frozen=True)
 class Review:
     """The machine-read part of a review report."""
 
@@ -84,12 +135,21 @@ class Review:
     verdicts: tuple[Verdict, ...]
     not_run: tuple[str, ...]
     defects: tuple[Defect, ...] = ()
+    features: tuple[FeatureFinding, ...] = ()
+    new_features: tuple[NewFeature, ...] = ()
 
     def verdict(self, criterion_id: str) -> Verdict | None:
         """Return the verdict on ``criterion_id``, or None if the report has none."""
         for verdict in self.verdicts:
             if verdict.criterion == criterion_id:
                 return verdict
+        return None
+
+    def feature(self, label: str) -> FeatureFinding | NewFeature | None:
+        """Return the finding for a feature row, or the new feature, with label ``label``."""
+        for feature in (*self.features, *self.new_features):
+            if feature.label == label:
+                return feature
         return None
 
 
@@ -112,7 +172,7 @@ class VerdictCheck:
 
 @dataclass(frozen=True)
 class FeatureCheck:
-    """An adversary's outcome for one declared feature."""
+    """An adversary's outcome for one feature the checked report found, or proposed as new."""
 
     label: str
     outcome: str
@@ -140,7 +200,7 @@ class AdversaryReview:
         )
 
     def false_claims(self) -> frozenset[str]:
-        """Return the labels of the declared features this review found to be false claims."""
+        """Return the labels of the found features this review found to be false claims."""
         return frozenset(
             check.label for check in self.feature_checks if check.outcome == "false claim"
         )
@@ -194,11 +254,12 @@ def load_review(path: Path, partlist: Partlist) -> Review:
     Returns:
         The review.
 
-    The optional ``defects`` list is empty when absent.
+    The optional ``defects``, ``features`` and ``new_features`` lists are empty when absent.
 
     Raises:
-        QpdaError: If a key is missing, a verdict value is not allowed, or a criterion does not
-            belong to the part.
+        QpdaError: If a key is missing, a verdict or feature status is not allowed, a criterion
+            or feature label does not belong to the part, a found feature has no implementation
+            or evidence, or a new feature repeats a row label of the part.
     """
     where = f"{path}: qpda"
     header = qpda_header(path, "review")
@@ -212,6 +273,16 @@ def load_review(path: Path, partlist: Partlist) -> Review:
         for item, label in mappings(header, "verdicts", where)
     )
     unique([verdict.criterion for verdict in verdicts], "verdict for criterion", where)
+    features = tuple(
+        _finding(item, label, part)
+        for item, label in mappings(header, "features", where, optional=True)
+    )
+    unique([feature.label for feature in features], "finding for feature", where)
+    new_features = tuple(
+        _new_feature(item, label, part)
+        for item, label in mappings(header, "new_features", where, optional=True)
+    )
+    unique([feature.label for feature in new_features], "new feature", where)
     return Review(
         tool=text(header, "tool", where),
         part=part.id,
@@ -232,6 +303,8 @@ def load_review(path: Path, partlist: Partlist) -> Review:
             Defect(summary=text(item, "summary", label), evidence=text(item, "evidence", label))
             for item, label in mappings(header, "defects", where, optional=True)
         ),
+        features=features,
+        new_features=new_features,
     )
 
 
@@ -295,3 +368,91 @@ def _criterion(data: dict[str, object], where: str, part: Part) -> str:
             f"{where}.criterion: {criterion!r} is not a criterion of part {part.id!r} ({known})"
         )
     return criterion
+
+
+def _finding(data: dict[str, object], where: str, part: Part) -> FeatureFinding:
+    label = text(data, "label", where)
+    if label not in part.feature_labels():
+        raise QpdaError(
+            f"{where}.label: {label!r} is not a feature row of part {part.id!r}; "
+            "list a feature without a row under new_features"
+        )
+    status = one_of(text(data, "status", where), FEATURE_STATUSES, f"{where}.status")
+    if status == "not found":
+        return FeatureFinding(label, status)
+    if status == "unclear":
+        return FeatureFinding(
+            label,
+            status,
+            optional_text(data, "implementation", where) or "",
+            optional_text(data, "evidence", where) or "",
+            optional_text(data, "documentation", where) or "",
+            text(data, "note", where),
+        )
+    return FeatureFinding(
+        label,
+        status,
+        text(data, "implementation", where),
+        text(data, "evidence", where),
+        text(data, "documentation", where),
+    )
+
+
+def _new_feature(data: dict[str, object], where: str, part: Part) -> NewFeature:
+    label = text(data, "label", where)
+    if label in part.feature_labels():
+        raise QpdaError(
+            f"{where}.label: {label!r} is already a feature row of part {part.id!r}; "
+            "list it under features"
+        )
+    return NewFeature(
+        label,
+        text(data, "implementation", where),
+        text(data, "evidence", where),
+        text(data, "documentation", where),
+    )
+
+
+def check_complete(review: Review, part: Part, pinned: dict[str, str], where: str) -> None:
+    """Check what a fresh review must fulfil beyond being well formed.
+
+    Every criterion and every feature row of the part has an entry; each component named in
+    ``pinned`` with a full commit SHA was checked out at that commit; and every evidence and
+    documentation link of a feature starts with ``<repository>/blob/<commit>/`` of a reviewed
+    component. Applied when a run is collected, not when an older report is read, because the
+    part list may have gained rows since.
+
+    Args:
+        review: The review.
+        part: Its part.
+        pinned: Version per component name, from the tool entry.
+        where: Label used in error messages.
+
+    Raises:
+        QpdaError: Naming the first thing that is missing or not pinned.
+    """
+    missing = [c for c in part.criterion_ids() if review.verdict(c) is None]
+    if missing:
+        raise QpdaError(f"{where}: no verdict for {', '.join(missing)}")
+    rows = [label for label in part.feature_labels() if review.feature(label) is None]
+    if rows:
+        raise QpdaError(f"{where}: no entry for the feature rows {'; '.join(rows)}")
+    for component in review.components:
+        version = pinned.get(component.name)
+        if version is None:
+            raise QpdaError(f"{where}: component {component.name!r} is not in the tool entry")
+        if SHA.fullmatch(version) and component.commit != version:
+            raise QpdaError(
+                f"{where}: {component.name} was checked out at {component.commit}, "
+                f"but the tool entry pins {version}"
+            )
+    prefixes = tuple(
+        f"{c.repository.removesuffix('.git')}/blob/{c.commit}/" for c in review.components
+    )
+    for feature in (*review.features, *review.new_features):
+        for link in (feature.evidence, feature.documentation):
+            if link and not link.startswith(prefixes):
+                raise QpdaError(
+                    f"{where}: feature {feature.label!r}: {link} does not start with "
+                    "<repository>/blob/<checked-out commit>/ of a reviewed component"
+                )

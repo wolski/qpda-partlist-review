@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -33,6 +34,7 @@ from qpda_partlist_review.runner import (
     pi_command,
     program_version,
     real_r_libs_user,
+    repository_state,
     run,
     version_token,
 )
@@ -269,7 +271,6 @@ def test_adversary_dry_run_copies_the_inputs(repo: Path, tmp_path: Path) -> None
         "prompt_check.txt",
         "report.qmd",
         "session.jsonl",
-        "tool.yaml",
     ]
     assert (inputs / "report.qmd").read_bytes() == report.read_bytes()
     assert (inputs / "prompt_check.txt").read_text(encoding="utf-8").startswith("passed")
@@ -544,3 +545,34 @@ def test_newest_codex_session_since_the_start_is_chosen(tmp_path: Path) -> None:
     os.utime(new, (start - 100, start - 100))
     with pytest.raises(QpdaError, match="no Codex session"):
         find_codex_session(tmp_path, start)
+
+
+def test_run_stops_a_harness_that_exceeds_the_time_limit(
+    repo: Path, tmp_path: Path, fake_bin: Path
+) -> None:
+    make_executable(tmp_path / "bin", "pi", 'test "$1" = --version || sleep 30')
+    with pytest.raises(QpdaError, match=r"pi stopped after 0\.2 s"):
+        run(
+            repo,
+            "alpha",
+            "normalisation",
+            "pi",
+            "anthropic/m",
+            workdir_base=tmp_path,
+            timeout_s=0.2,
+        )
+
+
+def test_repository_state(tmp_path: Path) -> None:
+    assert repository_state(tmp_path) == (None, None)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "a.txt").write_text("a", encoding="utf-8")
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.org"]
+    subprocess.run([*git, "add", "a.txt"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "a"], check=True)
+    commit, dirty = repository_state(tmp_path)
+    assert commit is not None
+    assert len(commit) == 40
+    assert dirty is False
+    (tmp_path / "a.txt").write_text("b", encoding="utf-8")
+    assert repository_state(tmp_path) == (commit, True)

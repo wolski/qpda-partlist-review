@@ -21,7 +21,7 @@ from qpda_partlist_review.reports import (
     load_review,
 )
 from qpda_partlist_review.runinfo import RunInfo, load_run_info
-from qpda_partlist_review.tools import Component, DeclaredFeature, ToolEntry, load_tool, tool_ids
+from qpda_partlist_review.tools import Component, ToolEntry, load_tool, tool_ids
 
 COMPARISON_FILE = "comparison.qmd"
 """Assembled comparison, at the repository root."""
@@ -31,6 +31,12 @@ MARK = "†"
 
 MISSING = "—"
 """Cell content for a value that does not exist."""
+
+NOT_FOUND = "no"
+"""Feature cell entry of a run that looked for the feature and did not find it."""
+
+UNCLEAR = "?"
+"""Feature cell entry of a run that could not decide whether the tool offers the feature."""
 
 VERDICT_SYMBOLS = {"✓": "✓", "✗": "✗", "not claimed": "n/c"}
 """Verdicts as listed in a verdict cell, where runs are separated by spaces."""
@@ -136,10 +142,10 @@ def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
 def assemble(root: Path) -> Path:
     """Write ``comparison.qmd`` from the part list, tool entries, profiles and reviews.
 
-    The document has a tool profile table; per part a feature matrix, and a verdict table
-    with one column per tool whose cells list the verdicts of all runs in one fixed order,
-    followed by each verdict's reason; a numbered list of the reports with their adversary
-    reviews; and the defects the reviews noticed.
+    The document has a tool profile table; per part a feature table and a verdict table, each
+    with one column per tool whose cells list what every run found, in one fixed order; each
+    verdict's reason; a numbered list of the reports with their adversary reviews; and the
+    defects the reviews noticed.
 
     Args:
         root: Repository root.
@@ -165,7 +171,7 @@ def assemble(root: Path) -> Path:
         "do not edit by hand.",
         "",
         *_profile_section(entries, profiles),
-        *_feature_section(partlist, entries, runs),
+        *_feature_section(partlist, ordered, order),
         *_verdict_section(partlist, ordered, order),
         *_details_section(partlist, ordered),
         *_defects_section(partlist, ordered),
@@ -279,40 +285,55 @@ def _component_row(tool: str, component: Component, history: GitHistory | None) 
     return [*row, history.first_commit, history.last_commit, *[str(count) for count in counts]]
 
 
-def _feature_section(
-    partlist: Partlist, entries: list[ToolEntry], runs: list[ReviewRun]
-) -> list[str]:
-    false_claims = {
-        (run.review.tool, run.review.part, label) for run in runs for label in run.false_claims()
-    }
+def _feature_section(partlist: Partlist, ordered: list[ReviewRun], order: list[str]) -> list[str]:
     lines = [
         "# Features",
         "",
-        "Methods declared in each tool entry, not judged; each cell names the method and links "
-        f"to its evidence. {MARK} an adversary review found the declared method absent at the "
-        "pinned version.",
+        "What the reviews found, not judged. One column per tool. A cell lists one entry per run, "
+        "in the order given below the table: the implementation, linked to its code, when the run "
+        f"found the feature; {NOT_FOUND} when it looked and did not find it; {UNCLEAR} when it "
+        f"could not decide; {MISSING} no such "
+        f"run, or no entry for the row. {MARK} an adversary review found the claim false. Rows "
+        "marked (new) were proposed by a review and are not yet in partlist.yaml.",
         "",
     ]
     for part in partlist.parts:
-        labels = [feature.label for feature in part.features]
-        extra = sorted({f.label for e in entries for f in e.claim(part.id).features} - set(labels))
-        rows: list[list[str]] = []
-        for label in labels + extra:
-            row = [label if label in labels else f"{label} (new label)"]
-            for entry in entries:
-                features = [f for f in entry.claim(part.id).features if f.label == label]
-                mark = MARK if (entry.tool, part.id, label) in false_claims else ""
-                row.append(_feature_cell(features) + mark)
-            rows.append(row)
-        table = _table(["Feature", *[e.tool for e in entries]], rows) if rows else []
-        lines += [f"## {part.title}", "", *(table or ["No feature rows.", ""])]
+        runs = [run for run in ordered if run.review.part == part.id]
+        lines += [f"## {part.title}", "", *_part_features(part, runs, order)]
     return lines
 
 
-def _feature_cell(features: list[DeclaredFeature]) -> str:
-    return ", ".join(
-        f"[{_link_text(short_name(f.implementation))}]({f.evidence})" for f in features
-    )
+def _part_features(part: Part, runs: list[ReviewRun], order: list[str]) -> list[str]:
+    labels = list(part.feature_labels())
+    new = sorted({feature.label for run in runs for feature in run.review.new_features})
+    if not labels and not new:
+        return ["No feature rows.", ""]
+    if not runs:
+        return ["No reviews yet.", ""]
+    tools = sorted({run.review.tool for run in runs})
+    by_tool = {tool: [_run_of(runs, tool, label) for label in order] for tool in tools}
+    rows = [
+        [
+            label if label in labels else f"{label} (new)",
+            *(_feature_cell(by_tool[tool], label) for tool in tools),
+        ]
+        for label in labels + new
+    ]
+    return [*_table(["Feature", *tools], rows), f"Order: {', '.join(order)}.", ""]
+
+
+def _feature_cell(runs: list[ReviewRun | None], label: str) -> str:
+    return "; ".join(_feature(run, label) if run else MISSING for run in runs)
+
+
+def _feature(run: ReviewRun, label: str) -> str:
+    feature = run.review.feature(label)
+    if feature is None:
+        return MISSING
+    if not feature.found():
+        return UNCLEAR if feature.unclear() else NOT_FOUND
+    mark = MARK if label in run.false_claims() else ""
+    return f"[{_link_text(short_name(feature.implementation))}]({feature.evidence}){mark}"
 
 
 def _link_text(value: str) -> str:

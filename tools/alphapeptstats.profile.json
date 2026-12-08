@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "tool": "alphapeptstats",
+  "measured_on": "2026-12-08",
+  "components": [
+    {
+      "name": "alphapeptstats",
+      "repository": "https://github.com/MannLabs/alphapeptstats",
+      "version": "cfcaf9092a3b45b701d24519ac5be031032f5b06",
+      "first_commit": "2022-04-07",
+      "last_commit": "2025-11-06",
+      "commits": 2180,
+      "contributors": 13,
+      "tags": 37,
+      "source": "git clone --filter=blob:none https://github.com/MannLabs/alphapeptstats; git log cfcaf9092a3b45b701d24519ac5be031032f5b06; git tag --merged cfcaf9092a3b45b701d24519ac5be031032f5b06"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1093/bioinformatics/btad461",
+      "cited_by_count": 25,
+      "source": "https://api.openalex.org/works/doi:10.1093/bioinformatics/btad461"
+    }
+  ]
+}

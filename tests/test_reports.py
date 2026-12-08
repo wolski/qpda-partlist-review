@@ -8,8 +8,19 @@ import pytest
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import load_partlist
-from qpda_partlist_review.reports import Defect, front_matter, load_adversary, load_review
+from qpda_partlist_review.reports import (
+    Defect,
+    FeatureFinding,
+    NewFeature,
+    check_complete,
+    front_matter,
+    load_adversary,
+    load_review,
+)
 from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
+
+ALPHA_BLOB = "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+ALPHA_PINS = {"alphalib": "v1.2.0"}
 
 
 def test_load_review(repo: Path) -> None:
@@ -22,6 +33,41 @@ def test_load_review(repo: Path) -> None:
     assert review.verdict("NRM-PRV-RAW") is not None
     assert review.not_run == ("Tests: R dependencies not installable offline",)
     assert review.defects == ()
+
+
+def test_review_with_features_found_and_new(repo: Path) -> None:
+    review = load_review(repo / ALPHA_RUN / "report.qmd", load_partlist(repo))
+    assert [f.label for f in review.features] == [
+        "choice among several normalisation methods",
+        "median centring",
+    ]
+    assert review.feature("median centring") == FeatureFinding(
+        label="median centring",
+        status="found",
+        implementation='normalise(method = "median")',
+        evidence=f"{ALPHA_BLOB}/R/normalise.R#L10-L20",
+        documentation=f"{ALPHA_BLOB}/vignettes/normalise.Rmd#L5-L9",
+    )
+    new = review.feature("robust z-score")
+    assert isinstance(new, NewFeature)
+    assert new.found()
+    assert review.feature("quantile normalisation") is None
+
+
+def test_feature_not_found_has_no_implementation(repo: Path) -> None:
+    review = load_review(repo / CODEX_RUN / "report.qmd", load_partlist(repo))
+    finding = review.feature("median centring")
+    assert isinstance(finding, FeatureFinding)
+    assert finding == FeatureFinding("median centring", "not found")
+    assert not finding.found()
+    assert not finding.unclear()
+    unclear = review.feature("choice among several normalisation methods")
+    assert isinstance(unclear, FeatureFinding)
+    assert unclear.unclear()
+    assert unclear.implementation == "normalise(method = ...)"
+    assert unclear.evidence == ""
+    assert unclear.note.startswith("The method argument exists")
+    assert review.new_features == ()
 
 
 def test_review_without_a_verdict_for_a_criterion(repo: Path) -> None:
@@ -65,6 +111,27 @@ def test_load_adversary(repo: Path) -> None:
             "'IO-STD-INPUT' is not a criterion of part",
         ),
         ("criterion: NRM-PRV-RAW", "criterion: NRM-STD-DOC", "duplicate verdict for criterion"),
+        (
+            "    - label: median centring\n",
+            "    - label: quantile normalisation\n",
+            "'quantile normalisation' is not a feature row of part 'normalisation'",
+        ),
+        (
+            "    - label: median centring\n",
+            "    - label: choice among several normalisation methods\n",
+            "duplicate finding for feature",
+        ),
+        ('status: "found"', 'status: "partly"', r'status: "partly" is not one of "found"'),
+        (
+            '      implementation: normalise(method = "median")\n',
+            "",
+            r"features\[1\]: missing key 'implementation'",
+        ),
+        (
+            "    - label: robust z-score",
+            "    - label: median centring",
+            "'median centring' is already a feature row of part 'normalisation'",
+        ),
         (
             "  not_run:",
             "  defects:\n    - summary: x\n  not_run:",
@@ -133,3 +200,61 @@ def test_empty_and_missing_reports(tmp_path: Path) -> None:
     path.write_text("", encoding="utf-8")
     with pytest.raises(QpdaError, match="no front matter"):
         front_matter(path)
+
+
+def _check(repo: Path, run: Path, pins: dict[str, str]) -> None:
+    partlist = load_partlist(repo)
+    report = repo / run / "report.qmd"
+    check_complete(load_review(report, partlist), partlist.part("normalisation"), pins, "report")
+
+
+def test_complete_review_passes(repo: Path) -> None:
+    _check(repo, ALPHA_RUN, ALPHA_PINS)
+    _check(repo, ALPHA_RUN, {"alphalib": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"})
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "pins", "message"),
+    [
+        (
+            '    - criterion: NRM-UNC-REPORT\n      verdict: "not claimed"\n'
+            '      reason: "Normalisation reports no uncertainty. See 3."\n',
+            "",
+            ALPHA_PINS,
+            "no verdict for NRM-UNC-REPORT",
+        ),
+        ("#L10-L20", "#L10-L20", {"other": "v1"}, "component 'alphalib' is not in the tool entry"),
+        (
+            "#L10-L20",
+            "#L10-L20",
+            {"alphalib": "ffffffffffffffffffffffffffffffffffffffff"},
+            "but the tool entry pins ffffffffffffffffffffffffffffffffffffffff",
+        ),
+        (
+            "alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/R/normalise.R#L10-L20",
+            "alphalib/blob/main/R/normalise.R#L10-L20",
+            ALPHA_PINS,
+            "feature 'median centring': .* does not start with",
+        ),
+    ],
+)
+def test_incomplete_or_unpinned_review_is_rejected(
+    repo: Path, old: str, new: str, pins: dict[str, str], message: str
+) -> None:
+    replace_in(repo / ALPHA_RUN / "report.qmd", old, new)
+    with pytest.raises(QpdaError, match=message):
+        _check(repo, ALPHA_RUN, pins)
+
+
+def test_review_without_a_feature_row_is_rejected(repo: Path) -> None:
+    report = repo / CODEX_RUN / "report.qmd"
+    replace_in(report, '    - label: median centring\n      status: "not found"\n', "")
+    with pytest.raises(QpdaError, match="no entry for the feature rows median centring"):
+        _check(repo, CODEX_RUN, ALPHA_PINS)
+
+
+def test_unclear_feature_needs_a_note(repo: Path) -> None:
+    report = repo / CODEX_RUN / "report.qmd"
+    replace_in(report, '      note: "The method argument', '      other: "The method argument')
+    with pytest.raises(QpdaError, match=r"features\[0\]: missing key 'note'"):
+        load_review(report, load_partlist(repo))

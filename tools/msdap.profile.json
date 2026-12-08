@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "tool": "msdap",
+  "measured_on": "2026-12-08",
+  "components": [
+    {
+      "name": "msdap",
+      "repository": "https://github.com/ftwkoopmans/msdap",
+      "version": "8af39053b3b0df82601ee63d75eda275b7cedf6a",
+      "first_commit": "2020-05-14",
+      "last_commit": "2026-05-09",
+      "commits": 60,
+      "contributors": 3,
+      "tags": 31,
+      "source": "git clone --filter=blob:none https://github.com/ftwkoopmans/msdap; git log 8af39053b3b0df82601ee63d75eda275b7cedf6a; git tag --merged 8af39053b3b0df82601ee63d75eda275b7cedf6a"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1021/acs.jproteome.2c00513",
+      "cited_by_count": 109,
+      "source": "https://api.openalex.org/works/doi:10.1021/acs.jproteome.2c00513"
+    }
+  ]
+}

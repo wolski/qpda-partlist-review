@@ -28,10 +28,16 @@ from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.prompts import PromptKind, render_prompt
 from qpda_partlist_review.redact import codex_replacements, default_replacements, redact_file
-from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, load_adversary, load_review
+from qpda_partlist_review.reports import (
+    ADVERSARY_FILE,
+    REPORT_FILE,
+    check_complete,
+    load_adversary,
+    load_review,
+)
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, RunInfo, write_run_info
 from qpda_partlist_review.sessions import claude_project_name
-from qpda_partlist_review.tools import tool_path
+from qpda_partlist_review.tools import load_tool
 
 type Harness = Literal["claude-code", "pi", "codex"]
 """Supported harnesses."""
@@ -58,7 +64,8 @@ HARNESS_LOG = "harness.log"
 PLUGIN_COPY_DIR = ".qpda-plugin"
 
 #: Tools a Claude Code run may use without asking: reading, writing inside the run directory,
-#: cloning, inspecting and testing the tool, and fetching from GitHub. Everything else is denied.
+#: cloning and inspecting the tool, and fetching from GitHub. Everything else is denied, so the
+#: reviewed tool's code is never installed or run.
 CLAUDE_ALLOWED_TOOLS = (
     "Read",
     "Glob",
@@ -69,6 +76,7 @@ CLAUDE_ALLOWED_TOOLS = (
     "Bash(mkdir *)",
     "Bash(ls *)",
     "Bash(cat *)",
+    "Bash(nl *)",
     "Bash(head *)",
     "Bash(tail *)",
     "Bash(sed *)",
@@ -76,11 +84,6 @@ CLAUDE_ALLOWED_TOOLS = (
     "Bash(rg *)",
     "Bash(find *)",
     "Bash(wc *)",
-    "Bash(Rscript *)",
-    "Bash(R *)",
-    "Bash(python3 *)",
-    "Bash(pytest *)",
-    "Bash(uv *)",
     "WebFetch(domain:github.com)",
     "WebFetch(domain:raw.githubusercontent.com)",
 )
@@ -160,7 +163,7 @@ def claude_command(plugin_dir: Path, model: str, prompt: str) -> list[str]:
     there are no project files either. ``--strict-mcp-config`` without a config loads no MCP
     server, and the system-prompt snapshot records the full context in the session.
     ``--permission-mode acceptEdits`` with ``CLAUDE_ALLOWED_TOOLS`` lets the unattended run
-    clone, read, test and write its report; any other tool call is denied.
+    clone, read and write its report; any other tool call is denied.
     """
     return [
         "claude",
@@ -319,6 +322,34 @@ def program_version(program: str) -> str | None:
     except FileNotFoundError:
         return None
     return version_token(completed.stdout) or version_token(completed.stderr)
+
+
+def repository_state(root: Path) -> tuple[str | None, bool | None]:
+    """Return the commit of the repository at ``root`` and whether it has uncommitted changes.
+
+    Returns:
+        ``(None, None)`` if ``root`` is not a git repository or git is not on PATH.
+    """
+    try:
+        head = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        status = subprocess.run(
+            ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return None, None
+    if head.returncode != 0 or status.returncode != 0:
+        return None, None
+    return head.stdout.strip(), bool(status.stdout.strip())
 
 
 def harness_usage(harness: Harness, log: Path) -> tuple[float | None, dict[str, object] | None]:
@@ -483,10 +514,11 @@ def run(
     r_libs_user: RLibsUser = real_r_libs_user,
     harness_version: ProgramVersion = program_version,
     execute: bool = True,
+    timeout_s: float | None = None,
 ) -> RunResult:
     """Run one review or adversary review in a fresh, empty directory.
 
-    An adversary run gets the checked report, its session, the tool entry and the prompt check
+    An adversary run gets the checked report, its session and the prompt check
     result in ``<run>/input/``. After the harness finishes, the report and the harness's
     session file are validated, redacted and copied to
     ``reviews/<tool>/<part>/<harness>-<model slug>/`` (adversary runs: below the checked run's
@@ -512,13 +544,15 @@ def run(
         harness_version: Function returning the version of the harness program, recorded in
             ``run.json``.
         execute: Whether to execute the harness; if false, only prepare the run directory.
+        timeout_s: Seconds after which a running harness is stopped and the run fails; None
+            for no limit.
 
     Returns:
         The run directory, the command, and the destination folder if executed.
 
     Raises:
-        QpdaError: If inputs are missing or invalid, the harness fails, or it writes no valid
-            report.
+        QpdaError: If inputs are missing or invalid, the harness fails or exceeds the time
+            limit, or it writes no valid and complete report.
     """
     prompt = render_prompt(root, kind, tool, part)
     label = run_label(harness, model)
@@ -544,8 +578,9 @@ def run(
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
     environment = codex_environment(home, r_libs_user()) if harness == "codex" else None
     version = harness_version(command[0])
+    skill_commit, skill_dirty = repository_state(root)
     started = time.time()
-    _execute(command, run_dir, environment)
+    _execute(command, run_dir, environment, timeout_s)
     duration = time.time() - started
     _collect(root, tool, part, harness, kind, run_dir, destination, home, started)
     cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
@@ -558,6 +593,8 @@ def run(
         cost_usd=cost,
         tokens=tokens,
         prompt_check="passed" if check_prompt(root, destination).passed else "failed",
+        skill_commit=skill_commit,
+        skill_dirty=skill_dirty,
     )
     write_run_info(destination / RUN_INFO_FILE, info)
     return RunResult(run_dir=run_dir, command=tuple(command), destination=destination)
@@ -591,12 +628,13 @@ def _prepare_adversary_input(root: Path, tool: str, part: str, report: Path, run
     input_dir.mkdir()
     shutil.copyfile(report, input_dir / REPORT_FILE)
     shutil.copyfile(session, input_dir / SESSION_FILE)
-    shutil.copyfile(tool_path(root, tool), input_dir / "tool.yaml")
     summary = check_prompt(root, report.parent).summary()
     (input_dir / "prompt_check.txt").write_text(summary, encoding="utf-8")
 
 
-def _execute(command: list[str], run_dir: Path, environment: dict[str, str] | None) -> None:
+def _execute(
+    command: list[str], run_dir: Path, environment: dict[str, str] | None, timeout_s: float | None
+) -> None:
     log = run_dir / HARNESS_LOG
     try:
         with log.open("wb") as stdout:
@@ -606,10 +644,13 @@ def _execute(command: list[str], run_dir: Path, environment: dict[str, str] | No
                 stdin=subprocess.DEVNULL,
                 stdout=stdout,
                 env=environment,
+                timeout=timeout_s,
                 check=False,
             )
     except FileNotFoundError as error:
         raise QpdaError(f"{command[0]}: not found on PATH") from error
+    except subprocess.TimeoutExpired as error:
+        raise QpdaError(f"{command[0]} stopped after {timeout_s:g} s; see {log}") from error
     if completed.returncode != 0:
         raise QpdaError(f"{command[0]} exited with status {completed.returncode}; see {log}")
 
@@ -635,6 +676,9 @@ def _collect(
     )
     if (written.tool, written.part) != (tool, part):
         raise QpdaError(f"{produced}: reports on {written.tool}/{written.part}, not {tool}/{part}")
+    if kind == "review":
+        pinned = {c.name: c.version for c in load_tool(root, tool).components}
+        check_complete(load_review(produced, partlist), partlist.part(part), pinned, str(produced))
     replacements = default_replacements(run_dir)
     if harness == "claude-code":
         session = find_claude_session(run_dir, claude_config_dir())

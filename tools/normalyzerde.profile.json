@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "tool": "normalyzerde",
+  "measured_on": "2026-12-08",
+  "components": [
+    {
+      "name": "NormalyzerDE",
+      "repository": "https://github.com/ComputationalProteomics/NormalyzerDE",
+      "version": "172959e0bd190b656dd78f94e7cf3799df61f06d",
+      "first_commit": "2016-10-31",
+      "last_commit": "2026-04-22",
+      "commits": 548,
+      "contributors": 12,
+      "tags": 13,
+      "source": "git clone --filter=blob:none https://github.com/ComputationalProteomics/NormalyzerDE; git log 172959e0bd190b656dd78f94e7cf3799df61f06d; git tag --merged 172959e0bd190b656dd78f94e7cf3799df61f06d"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1021/acs.jproteome.8b00523",
+      "cited_by_count": 244,
+      "source": "https://api.openalex.org/works/doi:10.1021/acs.jproteome.8b00523"
+    }
+  ]
+}

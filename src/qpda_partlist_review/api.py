@@ -29,13 +29,7 @@ from qpda_partlist_review.runner import (
 )
 from qpda_partlist_review.sessions import SessionFormat, first_user_message, session_format
 from qpda_partlist_review.sync import sync
-from qpda_partlist_review.tools import (
-    Component,
-    DeclaredFeature,
-    PartClaim,
-    ToolEntry,
-    load_tool,
-)
+from qpda_partlist_review.tools import Component, ToolEntry, load_tool
 
 __all__ = [
     "HARNESSES",
@@ -43,12 +37,10 @@ __all__ = [
     "CheckResult",
     "Component",
     "Criterion",
-    "DeclaredFeature",
     "Feature",
     "GitHistory",
     "Harness",
     "Part",
-    "PartClaim",
     "Partlist",
     "PromptKind",
     "QpdaError",

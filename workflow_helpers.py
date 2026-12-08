@@ -1,4 +1,5 @@
-"""Targets and run arguments for workflow.smk, derived from tools/*.yaml and config.yaml."""
+"""Targets and run arguments for workflow.smk, derived from partlist.yaml, tools/*.yaml and
+config.yaml."""
 
 from __future__ import annotations
 
@@ -6,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from qpda_partlist_review.api import load_tool, model_slug
+from qpda_partlist_review.api import load_partlist, model_slug
 
 
 @dataclass(frozen=True)
@@ -53,17 +54,16 @@ def tool_ids(root: Path, config: dict[str, Any]) -> list[str]:
     return list(config["tools"])
 
 
-def claimed_parts(root: Path, tool: str) -> list[str]:
-    """Return the parts the tool entry claims."""
-    return [claim.part for claim in load_tool(root, tool).parts if claim.claimed]
-
-
 def review_targets(root: Path, config: dict[str, Any]) -> list[str]:
-    """Return every review report the grid should produce."""
+    """Return every review report the grid should produce: every part of every tool.
+
+    The review of a part the tool does not offer finds that, and says "not claimed".
+    """
+    parts = load_partlist(root).part_ids()
     return [
         f"reviews/{tool}/{part}/{r.label}/report.qmd"
         for tool in tool_ids(root, config)
-        for part in claimed_parts(root, tool)
+        for part in parts
         for r in reviewers(config)
     ]
 
@@ -72,10 +72,11 @@ def adversary_targets(root: Path, config: dict[str, Any]) -> list[str]:
     """Return every adversary report: each review checked by the next reviewer."""
     if not config.get("adversary") or len(reviewers(config)) < 2:
         return []
+    parts = load_partlist(root).part_ids()
     return [
         f"reviews/{tool}/{part}/{r.label}/adversary/{adversary_of(config, r.label).label}/adversary.qmd"
         for tool in tool_ids(root, config)
-        for part in claimed_parts(root, tool)
+        for part in parts
         for r in reviewers(config)
     ]
 
@@ -84,6 +85,8 @@ def run_args(config: dict[str, Any], label: str) -> str:
     """Return the `qpda run` options selecting the harness and model of ``label``."""
     r = reviewer(config, label)
     args = f"--harness {r.harness} --model {r.model}"
+    if config.get("timeout_min"):
+        args += f" --timeout-min {config['timeout_min']}"
     if r.harness == "pi":
         args += f" --pi-agent-dir {Path(config['pi_agent_dir']).expanduser()}"
     return args

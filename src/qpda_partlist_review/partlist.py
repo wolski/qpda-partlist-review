@@ -59,6 +59,10 @@ class Part:
         """Return the criterion ids in part-list order."""
         return tuple(criterion.id for criterion in self.criteria)
 
+    def feature_labels(self) -> tuple[str, ...]:
+        """Return the feature row labels in part-list order."""
+        return tuple(feature.label for feature in self.features)
+
 
 @dataclass(frozen=True)
 class StandardsSource:

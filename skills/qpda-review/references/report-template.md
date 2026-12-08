@@ -32,15 +32,27 @@ qpda:
     - criterion: <criterion id, e.g. MIS-PRV-MARK>
       verdict: "✓" | "✗" | "not claimed"
       reason: "<one line>. See <N>."
+  features:
+    - label: <feature row label of the part, copied exactly from references/partlist.yaml>
+      status: "found" | "not found" | "unclear"
+      implementation: "<function, option or GUI action that offers it; leave out when not found>"
+      evidence: "<pinned URL of the implementing code, with #L anchors; leave out when not found>"
+      documentation: "<pinned URL of the tool's documentation of it, with #L anchors; leave out when not found>"
+      note: "<only for unclear: why you could not decide>"
+  new_features:
+    - label: "<proposed neutral label for a feature no row covers>"
+      implementation: "<function, option or GUI action>"
+      evidence: "<pinned URL of the implementing code, with #L anchors>"
+      documentation: "<pinned URL of the tool's documentation of it, with #L anchors>"
   defects:
     - summary: "<one line: what contradicts the documented design>"
-      evidence: "<pinned URL with #L anchors, or the test command and its output>"
+      evidence: "<pinned URL with #L anchors>"
   not_run:
     - "<what could not be checked, and why>"
 ---
 ```
 
-`defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict and are not part of the comparison table; they are reported to the tool's authors.
+`features` has one entry per feature row of the part, in part-list order. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict and are not part of the comparison table; they are reported to the tool's authors.
 
 Verdict values, exactly one of:
 
@@ -65,7 +77,7 @@ qpda-review, from <repository URL of the skill if known, else "local plugin"> at
 
 - Components cloned: <name> at <commit>, ...
 - Commands run, verbatim, with their exit status
-- Tests run: <command> → <result>, or "not run: <reason>"
+- Nothing of the tool was installed or executed; tests were read, not run. All evidence is source-traced.
 - No files in the cloned repositories were modified.
 
 # Headline
@@ -77,6 +89,20 @@ qpda-review, from <repository URL of the skill if known, else "local plugin"> at
 | Criterion | Verdict | Reason |
 | --- | --- | --- |
 | <id> | ✓ | <one line>. See 1. |
+
+# Features
+
+| Feature | Status | Implementation |
+| --- | --- | --- |
+| <row label> | found | [<function or option>](<pinned code URL>), [documentation](<pinned URL>) |
+| <row label> | not found | |
+| <row label> | unclear | <what exists, and why undecided> |
+
+New features (no row yet):
+
+| Proposed label | Implementation |
+| --- | --- |
+| <label> | [<function or option>](<pinned URL>) |
 
 # Details
 
@@ -91,7 +117,7 @@ qpda-review, from <repository URL of the skill if known, else "local plugin"> at
 
 # Defects noticed
 
-- <code or test output that contradicts the documented design, with a pinned link; "none" if none were noticed>
+- <code or a test that contradicts the documented design, with a pinned link; "none" if none were noticed>
 
 # Not run
 
@@ -100,6 +126,7 @@ qpda-review, from <repository URL of the skill if known, else "local plugin"> at
 
 Rules for evidence links:
 
-- Link to `https://github.com/<owner>/<repo>/blob/<commit SHA>/<path>#L<start>-L<end>`, using the full SHA you checked out, never a branch name
+- Link to `https://github.com/<owner>/<repo>/blob/<commit SHA>/<path>#L<start>-L<end>`, using the full SHA you checked out, never a branch or tag name
+- Take every line range from a line-numbered read of the file (`nl -ba`), never from memory
 - Documentation pages count as evidence only if they are in the repository at that commit (vignettes, README, man pages, docs/)
-- A test counts as evidence for "tested" only if you ran it or the session shows it ran in CI at that commit; otherwise say so in Not run
+- A test file counts as evidence that a behaviour is tested when its assertions cover that behaviour; tests are read, never run

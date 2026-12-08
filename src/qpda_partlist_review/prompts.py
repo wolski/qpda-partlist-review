@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.tools import Component, load_tool
 
 type PromptKind = Literal["review", "adversary"]
@@ -51,6 +52,7 @@ def render_prompt(root: Path, kind: PromptKind, tool: str, part: str) -> str:
 
     The text is compared byte for byte (up to leading and trailing whitespace) with the first
     user message of the run's session, so it depends only on the template and the tool entry.
+    Every part gets all components of the tool: the review itself finds which implement it.
 
     Args:
         root: Repository root.
@@ -67,8 +69,8 @@ def render_prompt(root: Path, kind: PromptKind, tool: str, part: str) -> str:
     template_path = root / PROMPTS_DIR / PROMPT_FILES[kind]
     if not template_path.is_file():
         raise QpdaError(f"{template_path}: file not found")
-    entry = load_tool(root, tool)
-    components = entry.part_components(part)
+    load_partlist(root).part(part)
+    components = load_tool(root, tool).components
     template = template_path.read_text(encoding="utf-8")
     return (
         template.replace("{tool}", tool)

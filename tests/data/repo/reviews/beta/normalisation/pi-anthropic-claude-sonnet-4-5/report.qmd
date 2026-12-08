@@ -22,6 +22,17 @@ qpda:
     - criterion: NRM-PRV-RAW
       verdict: "✓"
       reason: "Raw values are kept in a separate layer. See 2."
+  features:
+    - label: choice among several normalisation methods
+      status: "found"
+      implementation: normalize(method=...)
+      evidence: https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e8f901234567890/betapy/normalize.py#L1-L50
+      documentation: https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e8f901234567890/README.md#L3-L8
+    - label: median centring
+      status: "found"
+      implementation: normalize(method="median")
+      evidence: https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e8f901234567890/betapy/normalize.py#L12-L18
+      documentation: https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e8f901234567890/README.md#L3-L8
   not_run: []
 ---
 

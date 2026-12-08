@@ -46,6 +46,7 @@ def _run(args: argparse.Namespace, root: Path) -> int:
         pi_agent_dir=args.pi_agent_dir,
         codex_home=args.codex_home,
         execute=not args.dry_run,
+        timeout_s=None if args.timeout_min is None else args.timeout_min * 60,
     )
     print(f"run directory: {result.run_dir}")
     print(f"command: {shlex.join(result.command)}")
@@ -117,6 +118,9 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         metavar="DIR",
         help="home folder for codex runs (default $QPDA_CODEX_HOME or ~/.config/qpda/codex-home)",
+    )
+    command.add_argument(
+        "--timeout-min", type=float, metavar="MIN", help="stop the harness after MIN minutes"
     )
     command.add_argument(
         "--dry-run", action="store_true", help="prepare the run directory, do not execute"

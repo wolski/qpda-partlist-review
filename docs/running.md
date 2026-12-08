@@ -9,7 +9,7 @@ uv sync --group dev --group workflow
 ```
 
 - `qpda` (this package) renders prompts, runs one review, checks prompts, redacts sessions, measures tool profiles and assembles the comparison
-- `workflow.smk` runs the whole grid with Snakemake: every claimed part of every tool, by every model in [config.yaml](../config.yaml), then the adversary reviews, the tool profiles and the comparison
+- `workflow.smk` runs the whole grid with Snakemake: every part of every tool, by every model in [config.yaml](../config.yaml), then the adversary reviews, the tool profiles and the comparison
 
 ## One review
 
@@ -31,8 +31,11 @@ uv sync --group dev --group workflow
 
 - **Models:** listed in `config.yaml`, in rotation order. Each report is checked by the next model in the list
 - **Local GPU:** `local: true` marks models served from one shared GPU. `--resources local_gpu=1` runs them one at a time, while hosted models run in parallel
-- **Finished reviews are kept:** inputs are marked `ancient()`, so editing a tool entry or prompt does not rerun them. Rerun on purpose with `-f <report>` or `-R review`
+- **Finished reviews are kept:** inputs are marked `ancient()`, so editing a tool entry, the part list or a prompt does not rerun them. Rerun on purpose with `-f <report>` or `-R review`
 - **Logs:** `logs/<rule>/...`; failed runs keep their run directory, named in the log
+- **Time limit:** `timeout_min` in `config.yaml` stops a hung run and counts it as failed
+- **Checks on a fresh report:** every criterion and feature row answered; components checked out at the pinned commit; feature links start with `<repository>/blob/<commit>/`. A report that fails is not copied to `reviews/`
+- **`run.json`:** harness and version, model, duration, prompt check, and the commit of this repository the run used (`skill_commit`, `skill_dirty`). Commit before a grid run, so reports can be tied to a skill version
 
 ## Isolation per harness
 
@@ -48,7 +51,7 @@ claude -p --setting-sources project,local --permission-mode acceptEdits \
 - **No user settings:** leaving out the `user` setting source drops the user's CLAUDE.md, skills, hooks and plugins while keeping the subscription login. `--bare` would also work, but accepts only `ANTHROPIC_API_KEY`
 - **No MCP:** `--strict-mcp-config` with no config file loads no MCP server
 - **Plugin copy:** the plugin (`.claude-plugin/` and `skills/`) is copied into the run directory, because Claude Code reads files only inside its working directories
-- **Narrow permissions:** `acceptEdits` and an explicit tool allowlist let the unattended run clone, read, test and write its report; everything else is refused
+- **Narrow permissions:** `acceptEdits` and an explicit tool allowlist let the unattended run clone, read and write its report; everything else is refused, so the reviewed tool's code is never installed or run
 - **Visible context:** the system-prompt snapshot puts the full context into the session file
 
 ### pi (local models)

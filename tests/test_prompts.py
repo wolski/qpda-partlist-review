@@ -17,6 +17,7 @@ Tool: alpha
 Part: normalisation
 Components, each to be cloned at the given version:
 - alphalib: https://example.org/alpha/alphalib at v1.2.0
+- alphaapp: https://example.org/alpha/alphaapp at 0123456789abcdef0123456789abcdef01234567
 
 Write the report to ./report.qmd in the current directory.
 """
@@ -26,7 +27,7 @@ def test_review_prompt_is_rendered_exactly(repo: Path) -> None:
     assert render_prompt(repo, "review", "alpha", "normalisation") == ALPHA_REVIEW_PROMPT
 
 
-def test_adversary_prompt_lists_every_component_of_a_part_without_components(repo: Path) -> None:
+def test_adversary_prompt_lists_every_component_of_the_tool(repo: Path) -> None:
     prompt = render_prompt(repo, "adversary", "alpha", "ui")
     assert prompt.startswith("Use the qpda-adversary-review skill")
     assert (
@@ -38,7 +39,7 @@ def test_adversary_prompt_lists_every_component_of_a_part_without_components(rep
 
 
 def test_unknown_part_is_rejected(repo: Path) -> None:
-    with pytest.raises(QpdaError, match="no part 'io'"):
+    with pytest.raises(QpdaError, match="unknown part 'io'"):
         render_prompt(repo, "review", "alpha", "io")
 
 
