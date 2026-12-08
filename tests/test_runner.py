@@ -11,6 +11,8 @@ from qpda_partlist_review.check import check_prompt
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.prompts import render_prompt
 from qpda_partlist_review.runner import (
+    CLAUDE_ALLOWED_TOOLS,
+    PLUGIN_COPY_DIR,
     claude_command,
     claude_config_dir,
     find_claude_session,
@@ -46,6 +48,10 @@ def test_claude_command() -> None:
         "-p",
         "--setting-sources",
         "project,local",
+        "--permission-mode",
+        "acceptEdits",
+        "--allowedTools",
+        ",".join(CLAUDE_ALLOWED_TOOLS),
         "--strict-mcp-config",
         "--plugin-dir",
         "/repo",
@@ -109,14 +115,18 @@ def test_config_folders_follow_environment(monkeypatch: pytest.MonkeyPatch, tmp_
     assert pi_agent_dir_default() == Path.home() / ".pi" / "agent"
 
 
-def test_dry_run_prepares_an_empty_run_dir(repo: Path, tmp_path: Path) -> None:
+def test_dry_run_prepares_a_run_dir_with_only_the_plugin_copy(repo: Path, tmp_path: Path) -> None:
     result = run(
         repo, "alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path, execute=False
     )
+    plugin_dir = result.run_dir / PLUGIN_COPY_DIR
     assert result.destination is None
     assert result.run_dir.parent == tmp_path
     assert result.run_dir.name.startswith("qpda-run-")
-    assert list(result.run_dir.iterdir()) == []
+    assert list(result.run_dir.iterdir()) == [plugin_dir]
+    assert (plugin_dir / ".claude-plugin" / "plugin.json").is_file()
+    assert (plugin_dir / "skills" / "qpda-review" / "SKILL.md").is_file()
+    assert str(plugin_dir) in result.command
     assert result.command[-1] == render_prompt(repo, "review", "alpha", "normalisation")
 
 

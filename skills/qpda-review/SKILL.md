@@ -16,6 +16,7 @@ Adapted from the rOpenSci review skills (run-package-review, package-review, run
 - **Run things where cheap.** Run the tests that exercise the part if the tool's own test runner works within about 15 minutes; otherwise record the reason under Not run.
 - **Network only for the tool.** Clone the given repositories and install their declared dependencies if needed to run tests. No other downloads, no paid services.
 - **Unattended.** Ask no questions. Decide, and record what you could not check.
+- **Plain commands.** Run one command per call, with literal paths and values: no shell variables, loops or command substitution. Unattended harnesses check each command before it runs and refuse what they cannot check.
 - **Criteria, not features.** Do not count or reward methods. A tool is never penalised for lacking a method; criteria judge whether what it offers in this part is sound and transparent.
 - **Neutral.** Apply the same reading to every tool. Do not compare with other tools in the report.
 

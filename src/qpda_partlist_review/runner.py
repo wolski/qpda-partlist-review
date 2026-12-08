@@ -43,6 +43,38 @@ INPUT_DIR = "input"
 """Folder of an adversary run's inputs, relative to the run directory."""
 
 HARNESS_LOG = "harness.log"
+
+#: Folder in a Claude Code run directory holding a copy of the plugin (``.claude-plugin`` and
+#: ``skills``), so the skill's references lie inside the working directory and are readable.
+PLUGIN_COPY_DIR = ".qpda-plugin"
+
+#: Tools a Claude Code run may use without asking: reading, writing inside the run directory,
+#: cloning, inspecting and testing the tool, and fetching from GitHub. Everything else is denied.
+CLAUDE_ALLOWED_TOOLS = (
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit",
+    "Bash(git *)",
+    "Bash(mkdir *)",
+    "Bash(ls *)",
+    "Bash(cat *)",
+    "Bash(head *)",
+    "Bash(tail *)",
+    "Bash(sed *)",
+    "Bash(grep *)",
+    "Bash(rg *)",
+    "Bash(find *)",
+    "Bash(wc *)",
+    "Bash(Rscript *)",
+    "Bash(R *)",
+    "Bash(python3 *)",
+    "Bash(pytest *)",
+    "Bash(uv *)",
+    "WebFetch(domain:github.com)",
+    "WebFetch(domain:raw.githubusercontent.com)",
+)
 """File receiving the harness's standard output, in the run directory."""
 
 PI_SESSION_DIR = "session"
@@ -87,11 +119,12 @@ def run_label(harness: Harness, model: str) -> str:
     return f"{harness}-{model_slug(model)}"
 
 
-def claude_command(root: Path, model: str, prompt: str) -> list[str]:
+def claude_command(plugin_dir: Path, model: str, prompt: str) -> list[str]:
     """Return the Claude Code command for one run.
 
     Args:
-        root: Repository root, loaded as plugin so that only its skills are available.
+        plugin_dir: The run directory's copy of the plugin, loaded so that only its skills
+            are available.
         model: Claude model id or alias.
         prompt: The rendered prompt.
 
@@ -99,15 +132,21 @@ def claude_command(root: Path, model: str, prompt: str) -> list[str]:
     hooks and plugins while keeping the subscription login; the run directory is fresh, so
     there are no project files either. ``--strict-mcp-config`` without a config loads no MCP
     server, and the system-prompt snapshot records the full context in the session.
+    ``--permission-mode acceptEdits`` with ``CLAUDE_ALLOWED_TOOLS`` lets the unattended run
+    clone, read, test and write its report; any other tool call is denied.
     """
     return [
         "claude",
         "-p",
         "--setting-sources",
         "project,local",
+        "--permission-mode",
+        "acceptEdits",
+        "--allowedTools",
+        ",".join(CLAUDE_ALLOWED_TOOLS),
         "--strict-mcp-config",
         "--plugin-dir",
-        str(root),
+        str(plugin_dir),
         "--system-prompt-snapshot",
         "on",
         "--model",
@@ -202,6 +241,25 @@ def find_pi_session(run_dir: Path) -> Path:
     return max(candidates, key=lambda path: path.stat().st_mtime)
 
 
+def copy_plugin(root: Path, run_dir: Path) -> Path:
+    """Copy the plugin manifest and the skills into the run directory.
+
+    Claude Code reads files only inside its working directories, so the skills' references
+    must lie inside the run directory.
+
+    Args:
+        root: Repository root.
+        run_dir: The fresh run directory.
+
+    Returns:
+        The plugin copy, to pass as ``--plugin-dir``.
+    """
+    plugin_dir = run_dir / PLUGIN_COPY_DIR
+    shutil.copytree(root / ".claude-plugin", plugin_dir / ".claude-plugin")
+    shutil.copytree(root / "skills", plugin_dir / "skills")
+    return plugin_dir
+
+
 def run(
     root: Path,
     tool: str,
@@ -262,7 +320,7 @@ def run(
         _prepare_adversary_input(root, tool, part, report, run_dir)
     agent_dir = pi_agent_dir_default() if pi_agent_dir is None else pi_agent_dir
     if harness == "claude-code":
-        command = claude_command(root, model, prompt)
+        command = claude_command(copy_plugin(root, run_dir), model, prompt)
     else:
         command = pi_command(root, SKILL_NAMES[kind], agent_dir, run_dir, model, prompt)
     if not execute:

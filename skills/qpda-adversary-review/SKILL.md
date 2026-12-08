@@ -20,6 +20,7 @@ Adapted from verify-review-findings: confirm or refute each verdict against the 
 
 - Read-only on the inputs and the cloned repositories.
 - Unattended: ask no questions; record what you could not check under Not run.
+- **Plain commands.** Run one command per call, with literal paths and values: no shell variables, loops or command substitution. Unattended harnesses check each command before it runs and refuse what they cannot check.
 - Neutral: the same scrutiny for every tool and every reviewer model.
 
 ## Inputs
