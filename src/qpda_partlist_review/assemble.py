@@ -133,10 +133,11 @@ def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
 def assemble(root: Path) -> Path:
     """Write ``comparison.md`` from the part list, tool entries, profiles and reviews.
 
-    The document has a tool profile table; per part a feature table and a verdict table, each
-    with one column per tool whose cells list what every run found, in one fixed order; each
-    verdict's reason; a numbered list of the reports with their adversary reviews; and the
-    defects the reviews noticed.
+    The document starts with the tables: per part a criteria table and a feature table, each
+    with one column per tool entry (also for tools not reviewed yet) whose cells list what
+    every run found, in one fixed order. Then follow each verdict's reason, a numbered list of
+    the reports with their adversary reviews, the defects the reviews noticed, and the tool
+    profiles.
 
     Args:
         root: Repository root.
@@ -156,16 +157,17 @@ def assemble(root: Path) -> Path:
         raise QpdaError(f"reviews of {', '.join(unknown)} have no tool entry in tools/")
     ordered = [run for part in partlist.parts for run in runs if run.review.part == part.id]
     order = sorted({run.label for run in runs})
+    tools = [entry.tool for entry in entries]
     lines = [
         FRONT_MATTER,
+        *_tables_section(partlist, tools, ordered, order),
+        *_reasons_section(partlist, tools, ordered, order),
+        *_details_section(partlist, ordered),
+        *_defects_section(partlist, ordered),
+        *_profile_section(entries, profiles),
         "Assembled by `qpda assemble` from `partlist.yaml`, `tools/` and `reviews/`; "
         "do not edit by hand.",
         "",
-        *_profile_section(entries, profiles),
-        *_feature_section(partlist, ordered, order),
-        *_verdict_section(partlist, ordered, order),
-        *_details_section(partlist, ordered),
-        *_defects_section(partlist, ordered),
     ]
     path = root / COMPARISON_FILE
     path.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
@@ -236,7 +238,7 @@ def _profile_section(
     header = ["Tool", "Component", "Version", "Licence", "Language", "First commit"]
     header += ["Last commit", "Commits", "Contributors", "Tags"]
     return [
-        "# Tool profiles",
+        "## Tool profiles",
         "",
         "Repository history up to the pinned version; citations from OpenAlex. "
         f"Measured on: {'; '.join(measured) or 'no tools'}.",
@@ -254,33 +256,51 @@ def _component_row(tool: str, component: Component, history: GitHistory | None) 
     return [*row, history.first_commit, history.last_commit, *[str(count) for count in counts]]
 
 
-def _feature_section(partlist: Partlist, ordered: list[ReviewRun], order: list[str]) -> list[str]:
+def _tables_section(
+    partlist: Partlist, tools: list[str], ordered: list[ReviewRun], order: list[str]
+) -> list[str]:
+    runs_line = (
+        f"Each cell lists one entry per run, in this order: {', '.join(order)}."
+        if order
+        else "No reviews yet."
+    )
     lines = [
-        "# Features",
-        "",
-        "What the reviews found, not judged. One column per tool. A cell lists one entry per run, "
-        "in the order given below the table: the implementation, linked to its code, when the run "
-        f"found the feature; {NOT_FOUND} when it looked and did not find it; {UNCLEAR} when it "
-        f"could not decide; {MISSING} no such "
-        f"run, or no entry for the row. {MARK} an adversary review found the claim false. Rows "
-        "marked (new) were proposed by a review and are not yet in partlist.yaml.",
+        f"Criteria: ✓ met, ✗ not met, {VERDICT_SYMBOLS['not claimed']} not claimed. Features: "
+        f"a link to the code when found, {NOT_FOUND} when not found, {UNCLEAR} when unclear. "
+        f"{MARK} disputed by an adversary review. {MISSING} no review yet. {runs_line}",
         "",
     ]
     for part in partlist.parts:
         runs = [run for run in ordered if run.review.part == part.id]
-        lines += [f"## {part.title}", "", *_part_features(part, runs, order)]
+        by_tool = {tool: [_run_of(runs, tool, label) for label in order] for tool in tools}
+        lines += [f"## {part.title}", "", *_part_criteria(part, tools, by_tool)]
+        lines += _part_features(part, tools, by_tool, runs)
     return lines
 
 
-def _part_features(part: Part, runs: list[ReviewRun], order: list[str]) -> list[str]:
+def _part_criteria(
+    part: Part, tools: list[str], by_tool: dict[str, list[ReviewRun | None]]
+) -> list[str]:
+    rows = [
+        [
+            criterion.id + (" (candidate)" if criterion.status == "candidate" else ""),
+            *(_verdict_cell(by_tool[tool], criterion.id) for tool in tools),
+        ]
+        for criterion in part.criteria
+    ]
+    return _table(["Criterion", *tools], rows)
+
+
+def _part_features(
+    part: Part,
+    tools: list[str],
+    by_tool: dict[str, list[ReviewRun | None]],
+    runs: list[ReviewRun],
+) -> list[str]:
     labels = list(part.feature_labels())
     new = sorted({feature.label for run in runs for feature in run.review.new_features})
     if not labels and not new:
         return ["No feature rows.", ""]
-    if not runs:
-        return ["No reviews yet.", ""]
-    tools = sorted({run.review.tool for run in runs})
-    by_tool = {tool: [_run_of(runs, tool, label) for label in order] for tool in tools}
     rows = [
         [
             label if label in labels else f"{label} (new)",
@@ -288,11 +308,11 @@ def _part_features(part: Part, runs: list[ReviewRun], order: list[str]) -> list[
         ]
         for label in labels + new
     ]
-    return [*_table(["Feature", *tools], rows), f"Order: {', '.join(order)}.", ""]
+    return _table(["Feature", *tools], rows)
 
 
 def _feature_cell(runs: list[ReviewRun | None], label: str) -> str:
-    return "; ".join(_feature(run, label) if run else MISSING for run in runs)
+    return "; ".join(_feature(run, label) if run else MISSING for run in runs) or MISSING
 
 
 def _feature(run: ReviewRun, label: str) -> str:
@@ -310,44 +330,30 @@ def _link_text(value: str) -> str:
     return re.sub(r"([\[\]$])", r"\\\1", value)
 
 
-def _verdict_section(partlist: Partlist, ordered: list[ReviewRun], order: list[str]) -> list[str]:
+def _reasons_section(
+    partlist: Partlist, tools: list[str], ordered: list[ReviewRun], order: list[str]
+) -> list[str]:
     lines = [
-        "# Verdicts",
+        "## Reasons",
         "",
-        "One column per tool. A cell lists one verdict per run, in the order given below the "
-        f"table: ✓ met; ✗ not met; {VERDICT_SYMBOLS['not claimed']} not claimed, not offered in "
-        f"this part; {MARK} disputed by an adversary review; {MISSING} no such run, or no "
-        "verdict. Criteria marked (candidate) belong to a family not yet agreed. The reasons "
-        "below each table link to the reports.",
+        "The one-line reason of every verdict, with a link to its report. Criteria marked "
+        "(candidate) in the tables belong to a family not yet agreed. Rows marked (new) were "
+        "proposed by a review and are not yet in partlist.yaml.",
         "",
     ]
     for part in partlist.parts:
         runs = [run for run in ordered if run.review.part == part.id]
-        lines += [f"## {part.title}", "", *_part_verdicts(part, runs, order)]
-    return lines
-
-
-def _part_verdicts(part: Part, runs: list[ReviewRun], order: list[str]) -> list[str]:
-    if not runs:
-        return ["No reviews yet.", ""]
-    tools = sorted({run.review.tool for run in runs})
-    by_tool = {tool: [_run_of(runs, tool, label) for label in order] for tool in tools}
-    rows = [
-        [
-            criterion.id + (" (candidate)" if criterion.status == "candidate" else ""),
-            *(_verdict_cell(by_tool[tool], criterion.id) for tool in tools),
+        reasons = [
+            _reason_line(criterion.id, tool, run, verdict)
+            for criterion in part.criteria
+            for tool in tools
+            for label in order
+            if (run := _run_of(runs, tool, label)) is not None
+            and (verdict := run.review.verdict(criterion.id)) is not None
         ]
-        for criterion in part.criteria
-    ]
-    reasons = [
-        _reason_line(criterion.id, tool, run, verdict)
-        for criterion in part.criteria
-        for tool in tools
-        for run in by_tool[tool]
-        if run is not None and (verdict := run.review.verdict(criterion.id)) is not None
-    ]
-    lines = [*_table(["Criterion", *tools], rows), f"Order: {', '.join(order)}.", ""]
-    return [*lines, "Reasons:", "", *reasons, ""] if reasons else lines
+        if reasons:
+            lines += [f"### {part.title}", "", *reasons, ""]
+    return lines
 
 
 def _run_of(runs: list[ReviewRun], tool: str, label: str) -> ReviewRun | None:
@@ -358,7 +364,7 @@ def _run_of(runs: list[ReviewRun], tool: str, label: str) -> ReviewRun | None:
 
 
 def _verdict_cell(runs: list[ReviewRun | None], criterion: str) -> str:
-    return " ".join(_verdict(run, criterion) if run else MISSING for run in runs)
+    return " ".join(_verdict(run, criterion) if run else MISSING for run in runs) or MISSING
 
 
 def _verdict(run: ReviewRun, criterion: str) -> str:
@@ -376,7 +382,7 @@ def _reason_line(criterion: str, tool: str, run: ReviewRun, verdict: Verdict) ->
 
 
 def _details_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
-    lines = ["# Details", ""]
+    lines = ["## Reports", ""]
     if not ordered:
         lines += ["No reviews yet.", ""]
     for number, run in enumerate(ordered, start=1):
@@ -401,7 +407,7 @@ def _adversary_summary(run: AdversaryRun) -> str:
 
 def _defects_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
     lines = [
-        "# Defects noticed",
+        "## Defects noticed",
         "",
         "Code or output that contradicts a tool's documented design, noticed by the reviews and "
         "reported to the tool's authors; a defect never changes a verdict.",
@@ -412,7 +418,7 @@ def _defects_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
         return [*lines, "None noticed.", ""]
     for tool in tools:
         runs = [run for run in ordered if run.review.tool == tool]
-        lines += [f"## {tool}", ""]
+        lines += [f"### {tool}", ""]
         lines += [_defect_item(partlist, run, d) for run in runs for d in run.review.defects]
         lines.append("")
     return lines
