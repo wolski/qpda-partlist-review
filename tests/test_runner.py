@@ -44,7 +44,8 @@ def test_claude_command() -> None:
     assert claude_command(Path("/repo"), "claude-opus-4-1", "do it") == [
         "claude",
         "-p",
-        "--bare",
+        "--setting-sources",
+        "project,local",
         "--strict-mcp-config",
         "--plugin-dir",
         "/repo",

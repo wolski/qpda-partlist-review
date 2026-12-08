@@ -94,11 +94,17 @@ def claude_command(root: Path, model: str, prompt: str) -> list[str]:
         root: Repository root, loaded as plugin so that only its skills are available.
         model: Claude model id or alias.
         prompt: The rendered prompt.
+
+    ``--setting-sources project,local`` leaves out the user's settings, CLAUDE.md, skills,
+    hooks and plugins while keeping the subscription login; the run directory is fresh, so
+    there are no project files either. ``--strict-mcp-config`` without a config loads no MCP
+    server, and the system-prompt snapshot records the full context in the session.
     """
     return [
         "claude",
         "-p",
-        "--bare",
+        "--setting-sources",
+        "project,local",
         "--strict-mcp-config",
         "--plugin-dir",
         str(root),
@@ -286,7 +292,9 @@ def _execute(command: list[str], run_dir: Path) -> None:
     log = run_dir / HARNESS_LOG
     try:
         with log.open("wb") as stdout:
-            completed = subprocess.run(command, cwd=run_dir, stdout=stdout, check=False)
+            completed = subprocess.run(
+                command, cwd=run_dir, stdin=subprocess.DEVNULL, stdout=stdout, check=False
+            )
     except FileNotFoundError as error:
         raise QpdaError(f"{command[0]}: not found on PATH") from error
     if completed.returncode != 0:
