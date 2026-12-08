@@ -83,6 +83,10 @@ class ReviewRun:
         """Return the model id: from ``run.json``, else from the report."""
         return self.info.model if self.info else self.review.model
 
+    def model_label(self) -> str:
+        """Return the model id, with the effort level when ``run.json`` records one."""
+        return self.info.model_label() if self.info else self.review.model
+
     def name(self) -> str:
         """Return ``<harness>/<model>`` without the harness version, e.g. ``codex/gpt-6.2-sol``."""
         harness = self.info.harness if self.info else self.review.harness.split(" ", 1)[0]
@@ -391,7 +395,7 @@ def _details_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
         adversaries = "; ".join(_adversary_summary(adversary) for adversary in run.adversaries)
         lines.append(
             f"{number}. {review.tool}, {title}: [{run.label}]({run.path.as_posix()}), "
-            f"{run.harness()} / {run.model()}. Adversary reviews: {adversaries or 'none'}."
+            f"{run.harness()} / {run.model_label()}. Adversary reviews: {adversaries or 'none'}."
         )
     return [*lines, ""]
 
