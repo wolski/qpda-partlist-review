@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,12 +14,14 @@ from qpda_partlist_review.reports import (
     ADVERSARY_FILE,
     REPORT_FILE,
     AdversaryReview,
+    Defect,
     Review,
+    Verdict,
     load_adversary,
     load_review,
 )
 from qpda_partlist_review.runinfo import RunInfo, load_run_info
-from qpda_partlist_review.tools import Component, ToolEntry, load_tool, tool_ids
+from qpda_partlist_review.tools import Component, DeclaredFeature, ToolEntry, load_tool, tool_ids
 
 COMPARISON_FILE = "comparison.qmd"
 """Assembled comparison, at the repository root."""
@@ -28,6 +31,17 @@ MARK = "†"
 
 MISSING = "—"
 """Cell content for a value that does not exist."""
+
+VERDICT_SYMBOLS = {"✓": "✓", "✗": "✗", "not claimed": "n/c"}
+"""Verdicts as listed in a verdict cell, where runs are separated by spaces."""
+
+IDENTIFIER = re.compile(
+    r"(?<![\w.$:/\"'])[A-Za-z][A-Za-z0-9_]*(?:(?:\.|::|\$)[A-Za-z_][A-Za-z0-9_]*)*"
+)
+"""A name in a feature's implementation, such as ``impute.counts`` or ``DataSet.preprocess``."""
+
+SHORT_LENGTH = 30
+"""Length of a feature cell's text when the implementation names no identifier."""
 
 FRONT_MATTER = """\
 ---
@@ -72,6 +86,15 @@ class ReviewRun:
         """Return the model id: from ``run.json``, else from the report."""
         return self.info.model if self.info else self.review.model
 
+    def name(self) -> str:
+        """Return ``<harness>/<model>`` without the harness version, e.g. ``codex/gpt-6.2-sol``."""
+        harness = self.info.harness if self.info else self.review.harness.split(" ", 1)[0]
+        return f"{harness}/{self.model()}"
+
+    def link(self) -> str:
+        """Return a Markdown link from :meth:`name` to the report."""
+        return f"[{self.name()}]({self.path.as_posix()})"
+
     def disputed(self) -> frozenset[str]:
         """Return the criteria whose verdicts any adversary review disputed."""
         return frozenset(c for run in self.adversaries for c in run.review.disputed())
@@ -113,8 +136,10 @@ def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
 def assemble(root: Path) -> Path:
     """Write ``comparison.qmd`` from the part list, tool entries, profiles and reviews.
 
-    The document has a tool profile table, a feature matrix and a verdict table per part,
-    and a numbered list of the reports with their adversary reviews.
+    The document has a tool profile table; per part a feature matrix, and a verdict table
+    with one column per tool whose cells list the verdicts of all runs in one fixed order,
+    followed by each verdict's reason; a numbered list of the reports with their adversary
+    reviews; and the defects the reviews noticed.
 
     Args:
         root: Repository root.
@@ -133,7 +158,7 @@ def assemble(root: Path) -> Path:
     if unknown:
         raise QpdaError(f"reviews of {', '.join(unknown)} have no tool entry in tools/")
     ordered = [run for part in partlist.parts for run in runs if run.review.part == part.id]
-    numbers = {run.path: number for number, run in enumerate(ordered, start=1)}
+    order = sorted({run.label for run in runs})
     lines = [
         FRONT_MATTER,
         "Assembled by `qpda assemble` from `partlist.yaml`, `tools/` and `reviews/`; "
@@ -141,8 +166,9 @@ def assemble(root: Path) -> Path:
         "",
         *_profile_section(entries, profiles),
         *_feature_section(partlist, entries, runs),
-        *_verdict_section(partlist, ordered, numbers),
+        *_verdict_section(partlist, ordered, order),
         *_details_section(partlist, ordered),
+        *_defects_section(partlist, ordered),
     ]
     path = root / COMPARISON_FILE
     path.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
@@ -171,6 +197,29 @@ def render(root: Path, formats: tuple[str, ...] = ("html", "docx")) -> None:
         raise QpdaError(f"{' '.join(command)} exited with status {completed.returncode}")
 
 
+def short_name(implementation: str) -> str:
+    """Return the first function- or option-like name in a feature's implementation.
+
+    A name is function-like when a parenthesis follows (``impute_from_model()`` when the
+    parentheses are empty, else ``impute.counts``), and option-like when it contains ".",
+    "_", "::" or "$" (``DataSet.preprocess``) or an argument "=" follows. Names inside a
+    version or file name such as ``pkg_1.2.3.tar.gz`` are skipped.
+
+    Returns:
+        The name, or the first 30 characters of the implementation, with "…" when cut.
+    """
+    for match in IDENTIFIER.finditer(implementation):
+        name, rest = match.group(0), implementation[match.end() :]
+        if rest.startswith("()"):
+            return f"{name}()"
+        if re.match(r"\.\d|\w", rest):
+            continue
+        if rest.startswith("(") or re.search(r"[._$]|::", name) or re.match(r"\s*=(?!=)", rest):
+            return name
+    flat = " ".join(implementation.split())
+    return flat if len(flat) <= SHORT_LENGTH else flat[:SHORT_LENGTH].rstrip() + "…"
+
+
 def _check_place(path: Path, root: Path, tool: str, part: str) -> None:
     folder_tool, folder_part = path.relative_to(root).parts[1:3]
     if (tool, part) != (folder_tool, folder_part):
@@ -181,6 +230,10 @@ def _check_place(path: Path, root: Path, tool: str, part: str) -> None:
 
 def _cell(value: str) -> str:
     return value.replace("|", "\\|").replace("\n", " ")
+
+
+def _inline(value: str) -> str:
+    return " ".join(value.split())
 
 
 def _table(header: list[str], rows: list[list[str]]) -> list[str]:
@@ -235,8 +288,9 @@ def _feature_section(
     lines = [
         "# Features",
         "",
-        "Methods declared in each tool entry, not judged; "
-        f"{MARK} an adversary review found the declared method absent at the pinned version.",
+        "Methods declared in each tool entry, not judged; each cell names the method and links "
+        f"to its evidence. {MARK} an adversary review found the declared method absent at the "
+        "pinned version.",
         "",
     ]
     for part in partlist.parts:
@@ -246,51 +300,89 @@ def _feature_section(
         for label in labels + extra:
             row = [label if label in labels else f"{label} (new label)"]
             for entry in entries:
-                names = [
-                    f.implementation for f in entry.claim(part.id).features if f.label == label
-                ]
+                features = [f for f in entry.claim(part.id).features if f.label == label]
                 mark = MARK if (entry.tool, part.id, label) in false_claims else ""
-                row.append(", ".join(names) + mark)
+                row.append(_feature_cell(features) + mark)
             rows.append(row)
         table = _table(["Feature", *[e.tool for e in entries]], rows) if rows else []
         lines += [f"## {part.title}", "", *(table or ["No feature rows.", ""])]
     return lines
 
 
-def _verdict_section(
-    partlist: Partlist, ordered: list[ReviewRun], numbers: dict[Path, int]
-) -> list[str]:
+def _feature_cell(features: list[DeclaredFeature]) -> str:
+    return ", ".join(
+        f"[{_link_text(short_name(f.implementation))}]({f.evidence})" for f in features
+    )
+
+
+def _link_text(value: str) -> str:
+    """Escape what would end a link text or start TeX math: "[", "]" and "$"."""
+    return re.sub(r"([\[\]$])", r"\\\1", value)
+
+
+def _verdict_section(partlist: Partlist, ordered: list[ReviewRun], order: list[str]) -> list[str]:
     lines = [
         "# Verdicts",
         "",
-        '✓ met; ✗ not met; "not claimed": not offered in this part; '
-        f"{MARK} disputed by an adversary review; {MISSING} no verdict. "
-        "Criteria marked (candidate) belong to a family not yet agreed. "
-        "Column numbers refer to the Details.",
+        "One column per tool. A cell lists one verdict per run, in the order given below the "
+        f"table: ✓ met; ✗ not met; {VERDICT_SYMBOLS['not claimed']} not claimed, not offered in "
+        f"this part; {MARK} disputed by an adversary review; {MISSING} no such run, or no "
+        "verdict. Criteria marked (candidate) belong to a family not yet agreed. The reasons "
+        "below each table link to the reports.",
         "",
     ]
     for part in partlist.parts:
         runs = [run for run in ordered if run.review.part == part.id]
-        lines += [f"## {part.title}", ""]
-        if not runs:
-            lines += ["No reviews yet.", ""]
-            continue
-        header = ["Criterion"]
-        header += [f"{run.review.tool}, {run.label} ({numbers[run.path]})" for run in runs]
-        lines += _table(
-            header, [_verdict_row(part, index, runs) for index in range(len(part.criteria))]
-        )
+        lines += [f"## {part.title}", "", *_part_verdicts(part, runs, order)]
     return lines
 
 
-def _verdict_row(part: Part, index: int, runs: list[ReviewRun]) -> list[str]:
-    criterion = part.criteria[index]
-    row = [criterion.id + (" (candidate)" if criterion.status == "candidate" else "")]
+def _part_verdicts(part: Part, runs: list[ReviewRun], order: list[str]) -> list[str]:
+    if not runs:
+        return ["No reviews yet.", ""]
+    tools = sorted({run.review.tool for run in runs})
+    by_tool = {tool: [_run_of(runs, tool, label) for label in order] for tool in tools}
+    rows = [
+        [
+            criterion.id + (" (candidate)" if criterion.status == "candidate" else ""),
+            *(_verdict_cell(by_tool[tool], criterion.id) for tool in tools),
+        ]
+        for criterion in part.criteria
+    ]
+    reasons = [
+        _reason_line(criterion.id, tool, run, verdict)
+        for criterion in part.criteria
+        for tool in tools
+        for run in by_tool[tool]
+        if run is not None and (verdict := run.review.verdict(criterion.id)) is not None
+    ]
+    lines = [*_table(["Criterion", *tools], rows), f"Order: {', '.join(order)}.", ""]
+    return [*lines, "Reasons:", "", *reasons, ""] if reasons else lines
+
+
+def _run_of(runs: list[ReviewRun], tool: str, label: str) -> ReviewRun | None:
     for run in runs:
-        verdict = run.review.verdict(criterion.id)
-        mark = MARK if criterion.id in run.disputed() else ""
-        row.append(verdict.verdict + mark if verdict else MISSING)
-    return row
+        if (run.review.tool, run.label) == (tool, label):
+            return run
+    return None
+
+
+def _verdict_cell(runs: list[ReviewRun | None], criterion: str) -> str:
+    return " ".join(_verdict(run, criterion) if run else MISSING for run in runs)
+
+
+def _verdict(run: ReviewRun, criterion: str) -> str:
+    verdict = run.review.verdict(criterion)
+    if verdict is None:
+        return MISSING
+    return VERDICT_SYMBOLS[verdict.verdict] + (MARK if criterion in run.disputed() else "")
+
+
+def _reason_line(criterion: str, tool: str, run: ReviewRun, verdict: Verdict) -> str:
+    mark = MARK if criterion in run.disputed() else ""
+    return (
+        f"- {criterion}, {tool}: {verdict.verdict}{mark} {run.link()} — {_inline(verdict.reason)}"
+    )
 
 
 def _details_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
@@ -315,3 +407,32 @@ def _adversary_summary(run: AdversaryRun) -> str:
         f"verdicts disputed {len(review.disputed())} of {len(review.verdict_checks)}, "
         f"false feature claims {len(review.false_claims())}"
     )
+
+
+def _defects_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
+    lines = [
+        "# Defects noticed",
+        "",
+        "Code or output that contradicts a tool's documented design, noticed by the reviews and "
+        "reported to the tool's authors; a defect never changes a verdict.",
+        "",
+    ]
+    tools = sorted({run.review.tool for run in ordered if run.review.defects})
+    if not tools:
+        return [*lines, "None noticed.", ""]
+    for tool in tools:
+        runs = [run for run in ordered if run.review.tool == tool]
+        lines += [f"## {tool}", ""]
+        lines += [_defect_item(partlist, run, d) for run in runs for d in run.review.defects]
+        lines.append("")
+    return lines
+
+
+def _defect_item(partlist: Partlist, run: ReviewRun, defect: Defect) -> str:
+    title = partlist.part(run.review.part).title
+    evidence = defect.evidence.strip()
+    if re.fullmatch(r"https?://\S+", evidence):
+        evidence = f"[evidence]({evidence})"
+    else:
+        evidence = f"evidence: {_inline(evidence)}"
+    return f"- {title}, {run.link()}: {_inline(defect.summary)} ({evidence})"
