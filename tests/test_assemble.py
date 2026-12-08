@@ -34,8 +34,9 @@ def test_comparison_has_profiles_features_verdicts_and_details(repo: Path) -> No
     assert "| beta | betapy | 2.0 | BSD-3-Clause | Python | — | — | — | — | — |" in text
     assert "| alpha | 10.1234/alpha.2024.1 | 42 |" in text
     assert "beta not profiled" in text
-    assert "## UI\n\nNo feature rows." in text
-    assert "## UI\n\nNo reviews yet." in text
+    assert text.index("## Normalisation") < text.index("## Reasons") < text.index("## Reports")
+    assert text.index("## Reports") < text.index("## Tool profiles")
+    assert "| UI-REP-EXPORT (candidate) | — — — | — — — |\n\nNo feature rows." in text
     assert (
         f"1. alpha, Normalisation: [claude-code-claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md)"
         in text
@@ -68,15 +69,17 @@ def test_verdicts_have_one_column_per_tool_and_runs_in_a_fixed_order(repo: Path)
         "| NRM-STD-DOC | ✓ ✓ — | — — ✗ |\n"
         "| NRM-PRV-RAW | ✗† ✓ — | — — ✓ |\n"
         "| NRM-UNC-REPORT (candidate) | n/c n/c — | — — — |\n"
-        "\n"
-        "Order: claude-code-claude-opus-4-1, codex-gpt-6-2-sol, pi-anthropic-claude-sonnet-4-5.\n"
     )
     assert table in text
+    assert (
+        "Each cell lists one entry per run, in this order: claude-code-claude-opus-4-1, "
+        "codex-gpt-6-2-sol, pi-anthropic-claude-sonnet-4-5."
+    ) in text
 
 
-def test_reasons_follow_each_part_table(repo: Path) -> None:
+def test_reasons_are_listed_per_part(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
-    reasons = text.split("Reasons:\n\n", 1)[1].split("\n\n", 1)[0].splitlines()
+    reasons = text.split("### Normalisation\n\n", 1)[1].split("\n\n", 1)[0].splitlines()
     claude = f"[claude-code/claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md)"
     codex = f"[codex/gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md)"
     beta = f"[pi/anthropic/claude-sonnet-4-5]({BETA_RUN.as_posix()}/report.md)"
@@ -101,14 +104,14 @@ def test_runs_without_verdicts_have_no_reasons(repo: Path) -> None:
         report.write_text(head + "  verdicts: []\n  dropped:\n" + tail, encoding="utf-8")
     text = assemble(repo).read_text(encoding="utf-8")
     assert "| NRM-STD-DOC | — — — | — — — |" in text
-    assert "Reasons:" not in text
+    assert "### Normalisation" not in text
 
 
 def test_defects_are_listed_in_a_final_section(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
-    section = text.split("# Defects noticed\n", 1)[1]
+    section = text.split("## Defects noticed\n", 1)[1].split("## Tool profiles", 1)[0]
     codex = f"[codex/gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md)"
-    assert section.split("## ", 1)[1].splitlines() == [
+    assert section.split("### ", 1)[1].strip().splitlines() == [
         "alpha",
         "",
         f'- Normalisation, {codex}: normalise(method = "median") drops samples that are all NA '
@@ -117,7 +120,7 @@ def test_defects_are_listed_in_a_final_section(repo: Path) -> None:
         f"- Normalisation, {codex}: The documented default method differs from the one in the "
         "code (evidence: Rscript -e 'formals(alphalib::normalise)$method' prints \"mean\")",
     ]
-    assert "defect" not in text.split("# Defects noticed", 1)[0].lower()
+    assert "defect" not in text.split("## Defects noticed", 1)[0].lower()
 
 
 def test_pipes_in_cells_are_escaped(repo: Path) -> None:
@@ -130,9 +133,11 @@ def test_pipes_in_cells_are_escaped(repo: Path) -> None:
 def test_repository_without_reviews(repo: Path) -> None:
     shutil.rmtree(repo / "reviews")
     text = assemble(repo).read_text(encoding="utf-8")
-    assert "# Details\n\nNo reviews yet." in text
-    assert "# Defects noticed\n\nCode or output" in text
-    assert text.endswith("verdict.\n\nNone noticed.\n")
+    assert "— no review yet. No reviews yet.\n" in text
+    assert "| Criterion | alpha | beta |\n| --- | --- | --- |\n| NRM-STD-DOC | — | — |" in text
+    assert "| median centring | — | — |" in text
+    assert "## Reports\n\nNo reviews yet." in text
+    assert "verdict.\n\nNone noticed.\n\n## Tool profiles" in text
 
 
 @pytest.mark.parametrize(

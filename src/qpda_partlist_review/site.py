@@ -23,7 +23,7 @@ SITE_SOURCE = Path("build") / "site-src"
 ROOT_FILES = (PARTLIST_FILE, "config.yaml")
 """Files at the repository root that docs pages link to; staged as downloads."""
 
-INDEX_NOTE = "Every cell links to the report or the code it comes from."
+INDEX_NOTE = "One criteria table and one feature table per part; reasons, reports, defects and tool profiles follow."
 """Paragraph below the title of the front page."""
 
 TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)")
