@@ -9,6 +9,9 @@ from qpda_partlist_review.sessions import claude_project_name, codex_session_met
 RUN_DIR_MARK = "<run-dir>"
 """Replacement for the run directory."""
 
+REPOSITORY_MARK = "<repository>"
+"""Replacement for the local folder of this repository."""
+
 HOME_MARK = "<home>"
 """Replacement for the user's home directory."""
 
@@ -22,7 +25,9 @@ CODEX_ID_MARKS = {
 """Replacement per identifier in a Codex ``session_meta`` record."""
 
 
-def default_replacements(run_dir: Path, home: Path | None = None) -> dict[str, str]:
+def default_replacements(
+    run_dir: Path, home: Path | None = None, repository: Path | None = None
+) -> dict[str, str]:
     """Return the default replacements for files produced in ``run_dir``.
 
     The run directory becomes ``<run-dir>`` and the home directory ``<home>``. Each path is
@@ -32,6 +37,8 @@ def default_replacements(run_dir: Path, home: Path | None = None) -> dict[str, s
     Args:
         run_dir: The run directory.
         home: Home directory; defaults to the current user's.
+        repository: Local folder of this repository, which becomes ``<repository>``; left
+            alone when None.
 
     Returns:
         Mapping from text to replace to its replacement.
@@ -43,6 +50,9 @@ def default_replacements(run_dir: Path, home: Path | None = None) -> dict[str, s
         replacements[claude_project_name(path)] = RUN_DIR_MARK
     for path in (home, home.resolve()):
         replacements[str(path)] = HOME_MARK
+    if repository is not None:
+        for path in (repository, repository.resolve()):
+            replacements[str(path)] = REPOSITORY_MARK
     return replacements
 
 

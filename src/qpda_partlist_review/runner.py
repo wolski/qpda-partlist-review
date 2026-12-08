@@ -679,7 +679,7 @@ def _collect(
     if kind == "review":
         pinned = {c.name: c.version for c in load_tool(root, tool).components}
         check_complete(load_review(produced, partlist), partlist.part(part), pinned, str(produced))
-    replacements = default_replacements(run_dir)
+    replacements = default_replacements(run_dir, repository=root)
     if harness == "claude-code":
         session = find_claude_session(run_dir, claude_config_dir())
     elif harness == "pi":

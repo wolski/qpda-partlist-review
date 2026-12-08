@@ -23,6 +23,9 @@ SITE_SOURCE = Path("build") / "site-src"
 ROOT_FILES = (PARTLIST_FILE, "config.yaml")
 """Files at the repository root that docs pages link to; staged as downloads."""
 
+INDEX_NOTE = "Every cell links to the report or the code it comes from."
+"""Paragraph below the title of the front page."""
+
 TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)")
 """A "<" that would open an HTML tag; reports use such text for placeholders like <run-dir>."""
 
@@ -51,7 +54,7 @@ def stage_site(root: Path) -> Path:
     if target.exists():
         shutil.rmtree(target)
     (target / "docs").mkdir(parents=True)
-    _write(target / "index.md", escape_tags(comparison.read_text(encoding="utf-8")))
+    _write(target / "index.md", with_note(comparison.read_text(encoding="utf-8"), INDEX_NOTE))
     for page in sorted((root / "docs").glob("*.md")):
         shutil.copyfile(page, target / "docs" / page.name)
     for name in ROOT_FILES:
@@ -94,8 +97,16 @@ def escape_tags(text: str) -> str:
     return "\n".join(lines)
 
 
+TITLE = re.compile(r"""title:\s*["']?(.*?)["']?\s*""")
+"""The ``title:`` line of a front matter."""
+
+
 def with_note(text: str, note: str) -> str:
-    """Insert ``note`` as its own paragraph below the front matter of a report."""
+    """Insert the title as a heading, and ``note`` as a paragraph, below the front matter.
+
+    The body below the front matter is escaped with :func:`escape_tags`. A page without
+    front matter gets the note only.
+    """
     lines = text.split("\n")
     end = next(
         (i for i in range(1, len(lines)) if lines[i].rstrip() in ("---", "...")),
@@ -104,7 +115,9 @@ def with_note(text: str, note: str) -> str:
     if not lines or lines[0].rstrip() != "---" or end is None:
         return f"{note}\n\n{text}"
     head, body = lines[: end + 1], escape_tags("\n".join(lines[end + 1 :]))
-    return "\n".join(head) + f"\n\n{note}\n{body}"
+    titles = [match.group(1) for line in head if (match := TITLE.fullmatch(line))]
+    heading = f"# {escape_tags(titles[0])}\n\n" if titles else ""
+    return "\n".join(head) + f"\n\n{heading}{note}\n{body}"
 
 
 def _stage_run(run_dir: Path, staged: Path, report_name: str, note: str) -> None:

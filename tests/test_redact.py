@@ -90,3 +90,11 @@ def test_codex_session_without_ids(tmp_path: Path) -> None:
 def test_codex_replacements_need_a_codex_session() -> None:
     with pytest.raises(QpdaError, match="not a Codex session file"):
         codex_replacements(DATA / "repo" / BETA_RUN / "session.jsonl", Path("/codex-home"))
+
+
+def test_repository_folder_is_replaced(tmp_path: Path) -> None:
+    home, run_dir = tmp_path / "home", tmp_path / "run"
+    repository = home / "projects" / "qpda"
+    replacements = default_replacements(run_dir, home=home, repository=repository)
+    text, _ = redact_text(f"skill at {repository}/skills/x and {home}/.cache", replacements)
+    assert text == "skill at <repository>/skills/x and <home>/.cache"
