@@ -44,6 +44,7 @@ def _run(args: argparse.Namespace, root: Path) -> int:
         report=args.report,
         workdir_base=args.workdir_base,
         pi_agent_dir=args.pi_agent_dir,
+        codex_home=args.codex_home,
         execute=not args.dry_run,
     )
     print(f"run directory: {result.run_dir}")
@@ -111,6 +112,12 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--report", type=Path, help="adversary runs: the checked report.qmd")
     command.add_argument("--workdir-base", type=Path, help="folder for the run directory")
     command.add_argument("--pi-agent-dir", type=Path, help="pi agent folder (default ~/.pi/agent)")
+    command.add_argument(
+        "--codex-home",
+        type=Path,
+        metavar="DIR",
+        help="home folder for codex runs (default $QPDA_CODEX_HOME or ~/.config/qpda/codex-home)",
+    )
     command.add_argument(
         "--dry-run", action="store_true", help="prepare the run directory, do not execute"
     )

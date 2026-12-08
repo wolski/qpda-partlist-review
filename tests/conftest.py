@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from support import DATA, FAKE_HARNESS, make_executable
+from support import DATA, FAKE_HARNESS, FAKE_R_LIBS_USER, make_executable
 
 
 @pytest.fixture
@@ -22,18 +22,21 @@ def repo(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def fake_bin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Put fake ``claude`` and ``pi`` first on PATH and point HOME at an empty folder.
+    """Put fake ``claude``, ``pi``, ``codex`` and ``Rscript`` first on PATH; HOME is empty.
+
+    The fake ``Rscript`` prints ``FAKE_R_LIBS_USER`` whatever it is asked.
 
     Returns:
         The fake home directory.
     """
     bin_dir = tmp_path / "bin"
-    for name in ("claude", "pi"):
+    for name in ("claude", "pi", "codex"):
         make_executable(bin_dir, name, f'exec "{sys.executable}" "{FAKE_HARNESS}" {name} "$@"')
+    make_executable(bin_dir, "Rscript", f"printf '%s' '{FAKE_R_LIBS_USER}'")
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
-    monkeypatch.delenv("PI_CODING_AGENT_DIR", raising=False)
+    for name in ("CLAUDE_CONFIG_DIR", "PI_CODING_AGENT_DIR", "QPDA_CODEX_HOME", "CODEX_HOME"):
+        monkeypatch.delenv(name, raising=False)
     return home

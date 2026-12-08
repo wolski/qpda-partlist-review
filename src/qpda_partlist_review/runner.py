@@ -6,11 +6,15 @@ executes the harness there, and copies the redacted report and session into ``re
 
 from __future__ import annotations
 
+import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -19,15 +23,15 @@ from qpda_partlist_review.check import SESSION_FILE, check_prompt
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.prompts import PromptKind, render_prompt
-from qpda_partlist_review.redact import default_replacements, redact_file
+from qpda_partlist_review.redact import codex_replacements, default_replacements, redact_file
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, load_adversary, load_review
 from qpda_partlist_review.sessions import claude_project_name
 from qpda_partlist_review.tools import tool_path
 
-type Harness = Literal["claude-code", "pi"]
+type Harness = Literal["claude-code", "pi", "codex"]
 """Supported harnesses."""
 
-HARNESSES: tuple[Harness, ...] = ("claude-code", "pi")
+HARNESSES: tuple[Harness, ...] = ("claude-code", "pi", "codex")
 """Supported harnesses, for command-line choices."""
 
 SKILL_NAMES: dict[PromptKind, str] = {"review": "qpda-review", "adversary": "qpda-adversary-review"}
@@ -80,6 +84,15 @@ CLAUDE_ALLOWED_TOOLS = (
 PI_SESSION_DIR = "session"
 """Folder of pi's session file, relative to the run directory."""
 
+CODEX_SKILLS_DIR = Path(".agents") / "skills"
+"""Folder of the project-level skills Codex discovers, relative to the run directory."""
+
+CODEX_SESSIONS_DIR = Path(".codex") / "sessions"
+"""Folder of Codex's session files, relative to the Codex home."""
+
+type RLibsUser = Callable[[], str | None]
+"""Function returning the user's R library folder, or None if it is unknown."""
+
 
 @dataclass(frozen=True)
 class RunResult:
@@ -110,8 +123,11 @@ def parse_harness(value: str) -> Harness:
 
 
 def model_slug(model: str) -> str:
-    """Return the model id as used in folder names: lowercase, "/" and ":" replaced by "-"."""
-    return model.lower().replace("/", "-").replace(":", "-")
+    """Return the model id as used in folder names: lowercase, "/", ":" and "." replaced by "-".
+
+    For example ``gpt-6.2-sol`` becomes ``gpt-6-2-sol``.
+    """
+    return re.sub(r"[/:.]", "-", model.lower())
 
 
 def run_label(harness: Harness, model: str) -> str:
@@ -196,6 +212,37 @@ def pi_command(
     ]
 
 
+def codex_command(model: str, prompt: str) -> list[str]:
+    """Return the Codex command for one run.
+
+    Args:
+        model: OpenAI model id.
+        prompt: The rendered prompt.
+
+    ``--ignore-user-config`` leaves out the user's ``config.toml``; the user's ``AGENTS.md``
+    and skills are kept out by running Codex with a separate home directory (see
+    :func:`codex_environment`). The sandbox lets the run write inside the run directory and
+    reach the network to clone; ``approval_policy="never"`` keeps the unattended run from
+    stopping for approvals.
+    """
+    return [
+        "codex",
+        "exec",
+        "--ignore-user-config",
+        "--skip-git-repo-check",
+        "-s",
+        "workspace-write",
+        "-c",
+        "sandbox_workspace_write.network_access=true",
+        "-c",
+        'approval_policy="never"',
+        "-m",
+        model,
+        "--json",
+        prompt,
+    ]
+
+
 def claude_config_dir() -> Path:
     """Return Claude Code's configuration folder: ``$CLAUDE_CONFIG_DIR`` or ``~/.claude``."""
     configured = os.environ.get("CLAUDE_CONFIG_DIR")
@@ -206,6 +253,56 @@ def pi_agent_dir_default() -> Path:
     """Return pi's agent folder: ``$PI_CODING_AGENT_DIR`` or ``~/.pi/agent``."""
     configured = os.environ.get("PI_CODING_AGENT_DIR")
     return Path(configured) if configured else Path.home() / ".pi" / "agent"
+
+
+def codex_home_default() -> Path:
+    """Return the Codex home: ``$QPDA_CODEX_HOME`` or ``~/.config/qpda/codex-home``.
+
+    The folder holds only ``.codex/auth.json``, a link to the user's Codex login, so that a
+    run sees none of the user's instructions, skills or configuration.
+    """
+    configured = os.environ.get("QPDA_CODEX_HOME")
+    return Path(configured) if configured else Path.home() / ".config" / "qpda" / "codex-home"
+
+
+def real_r_libs_user() -> str | None:
+    """Return the user's R library folder, expanded with the real home directory.
+
+    Asks ``Rscript --vanilla`` in the current environment.
+
+    Returns:
+        The folder, or None if Rscript is not on PATH, fails, or prints nothing.
+    """
+    command = ["Rscript", "--vanilla", "-e", 'cat(path.expand(Sys.getenv("R_LIBS_USER")))']
+    try:
+        completed = subprocess.run(
+            command, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False
+        )
+    except FileNotFoundError:
+        return None
+    value = completed.stdout.strip()
+    return value if completed.returncode == 0 and value else None
+
+
+def codex_environment(codex_home: Path, r_libs_user: str | None) -> dict[str, str]:
+    """Return the environment of a Codex run: the current one, with Codex's home replaced.
+
+    ``HOME`` becomes ``codex_home`` and ``CODEX_HOME`` is removed, so Codex reads only
+    ``<codex_home>/.codex``. So that the reviewed tool's tests still find the user's R
+    packages and uv cache, ``R_LIBS_USER`` is set to ``r_libs_user`` (unless None) and
+    ``UV_CACHE_DIR`` to ``~/.cache/uv`` of the real home unless already set. ``PATH`` is kept.
+
+    Args:
+        codex_home: The Codex home.
+        r_libs_user: The user's R library folder, from :func:`real_r_libs_user`.
+    """
+    environment = dict(os.environ)
+    environment.pop("CODEX_HOME", None)
+    environment.setdefault("UV_CACHE_DIR", str(Path.home() / ".cache" / "uv"))
+    environment["HOME"] = str(codex_home)
+    if r_libs_user is not None:
+        environment["R_LIBS_USER"] = r_libs_user
+    return environment
 
 
 def find_claude_session(run_dir: Path, claude_dir: Path) -> Path:
@@ -241,6 +338,45 @@ def find_pi_session(run_dir: Path) -> Path:
     return max(candidates, key=lambda path: path.stat().st_mtime)
 
 
+def find_codex_session(codex_home: Path, since: float) -> Path:
+    """Return the newest Codex session file written since a run started.
+
+    Codex stores sessions as ``<codex_home>/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl``.
+
+    Args:
+        codex_home: The Codex home the run used.
+        since: Start of the run, in seconds since the epoch; compared with the modification
+            time to the whole second.
+
+    Raises:
+        QpdaError: If no session file was written since then.
+    """
+    sessions = codex_home / CODEX_SESSIONS_DIR
+    start = math.floor(since)
+    candidates = [
+        path for path in sessions.rglob("rollout-*.jsonl") if path.stat().st_mtime >= start
+    ]
+    if not candidates:
+        raise QpdaError(f"no Codex session in {sessions} since the run started")
+    return max(candidates, key=lambda path: path.stat().st_mtime)
+
+
+def copy_skill(root: Path, skill: str, run_dir: Path) -> Path:
+    """Copy one skill into the run directory's ``.agents/skills``, where Codex finds it.
+
+    Args:
+        root: Repository root.
+        skill: Skill folder name under ``skills/``.
+        run_dir: The fresh run directory.
+
+    Returns:
+        The skill copy.
+    """
+    target = run_dir / CODEX_SKILLS_DIR / skill
+    shutil.copytree(root / "skills" / skill, target)
+    return target
+
+
 def copy_plugin(root: Path, run_dir: Path) -> Path:
     """Copy the plugin manifest and the skills into the run directory.
 
@@ -270,6 +406,8 @@ def run(
     report: Path | None = None,
     workdir_base: Path | None = None,
     pi_agent_dir: Path | None = None,
+    codex_home: Path | None = None,
+    r_libs_user: RLibsUser = real_r_libs_user,
     execute: bool = True,
 ) -> RunResult:
     """Run one review or adversary review in a fresh, empty directory.
@@ -284,7 +422,7 @@ def run(
         root: Repository root.
         tool: Tool id.
         part: Part id.
-        harness: "claude-code" or "pi".
+        harness: "claude-code", "pi" or "codex".
         model: Model id; for pi ``<provider>/<model id>``.
         kind: "review" or "adversary".
         report: For adversary runs, the checked ``report.qmd``, with its ``session.jsonl``
@@ -292,6 +430,10 @@ def run(
         workdir_base: Folder for the run directory; defaults to the system temporary folder.
         pi_agent_dir: pi's agent folder; defaults to ``$PI_CODING_AGENT_DIR`` or
             ``~/.pi/agent``.
+        codex_home: Folder Codex runs with as its home directory; defaults to
+            ``$QPDA_CODEX_HOME`` or ``~/.config/qpda/codex-home``.
+        r_libs_user: Codex runs: function returning the user's R library folder, passed on
+            as ``R_LIBS_USER``.
         execute: Whether to execute the harness; if false, only prepare the run directory.
 
     Returns:
@@ -319,15 +461,32 @@ def run(
     if report is not None:
         _prepare_adversary_input(root, tool, part, report, run_dir)
     agent_dir = pi_agent_dir_default() if pi_agent_dir is None else pi_agent_dir
-    if harness == "claude-code":
-        command = claude_command(copy_plugin(root, run_dir), model, prompt)
-    else:
-        command = pi_command(root, SKILL_NAMES[kind], agent_dir, run_dir, model, prompt)
+    home = codex_home_default() if codex_home is None else codex_home
+    command = _command(root, harness, kind, model, prompt, run_dir, agent_dir)
     if not execute:
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
-    _execute(command, run_dir)
-    _collect(root, tool, part, harness, kind, run_dir, destination)
+    environment = codex_environment(home, r_libs_user()) if harness == "codex" else None
+    started = time.time()
+    _execute(command, run_dir, environment)
+    _collect(root, tool, part, harness, kind, run_dir, destination, home, started)
     return RunResult(run_dir=run_dir, command=tuple(command), destination=destination)
+
+
+def _command(
+    root: Path,
+    harness: Harness,
+    kind: PromptKind,
+    model: str,
+    prompt: str,
+    run_dir: Path,
+    agent_dir: Path,
+) -> list[str]:
+    if harness == "claude-code":
+        return claude_command(copy_plugin(root, run_dir), model, prompt)
+    if harness == "pi":
+        return pi_command(root, SKILL_NAMES[kind], agent_dir, run_dir, model, prompt)
+    copy_skill(root, SKILL_NAMES[kind], run_dir)
+    return codex_command(model, prompt)
 
 
 def _prepare_adversary_input(root: Path, tool: str, part: str, report: Path, run_dir: Path) -> None:
@@ -346,12 +505,17 @@ def _prepare_adversary_input(root: Path, tool: str, part: str, report: Path, run
     (input_dir / "prompt_check.txt").write_text(summary, encoding="utf-8")
 
 
-def _execute(command: list[str], run_dir: Path) -> None:
+def _execute(command: list[str], run_dir: Path, environment: dict[str, str] | None) -> None:
     log = run_dir / HARNESS_LOG
     try:
         with log.open("wb") as stdout:
             completed = subprocess.run(
-                command, cwd=run_dir, stdin=subprocess.DEVNULL, stdout=stdout, check=False
+                command,
+                cwd=run_dir,
+                stdin=subprocess.DEVNULL,
+                stdout=stdout,
+                env=environment,
+                check=False,
             )
     except FileNotFoundError as error:
         raise QpdaError(f"{command[0]}: not found on PATH") from error
@@ -367,6 +531,8 @@ def _collect(
     kind: PromptKind,
     run_dir: Path,
     destination: Path,
+    codex_home: Path,
+    started: float,
 ) -> None:
     name = REPORT_NAMES[kind]
     produced = run_dir / name
@@ -378,12 +544,15 @@ def _collect(
     )
     if (written.tool, written.part) != (tool, part):
         raise QpdaError(f"{produced}: reports on {written.tool}/{written.part}, not {tool}/{part}")
+    replacements = default_replacements(run_dir)
     if harness == "claude-code":
         session = find_claude_session(run_dir, claude_config_dir())
-    else:
+    elif harness == "pi":
         session = find_pi_session(run_dir)
+    else:
+        session = find_codex_session(codex_home, started)
+        replacements |= codex_replacements(session, codex_home)
     destination.mkdir(parents=True, exist_ok=True)
-    replacements = default_replacements(run_dir)
     for source, target in ((produced, destination / name), (session, destination / SESSION_FILE)):
         shutil.copyfile(source, target)
         redact_file(target, replacements)

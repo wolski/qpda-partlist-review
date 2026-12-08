@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import os
+import time
 from pathlib import Path
 
 import pytest
 
+from fake_harness import CODEX_ACCOUNT_ID, CODEX_USER_ID
 from qpda_partlist_review.check import check_prompt
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.prompts import render_prompt
@@ -15,15 +18,28 @@ from qpda_partlist_review.runner import (
     PLUGIN_COPY_DIR,
     claude_command,
     claude_config_dir,
+    codex_command,
+    codex_environment,
+    codex_home_default,
     find_claude_session,
+    find_codex_session,
     find_pi_session,
     model_slug,
     parse_harness,
     pi_agent_dir_default,
     pi_command,
+    real_r_libs_user,
     run,
 )
-from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, DATA
+from support import (
+    ALPHA_ADVERSARY_RUN,
+    ALPHA_RUN,
+    BETA_RUN,
+    CODEX_RUN,
+    DATA,
+    FAKE_R_LIBS_USER,
+    make_executable,
+)
 
 
 def _linked_base(tmp_path: Path) -> Path:
@@ -90,6 +106,25 @@ def test_pi_command() -> None:
     ]
 
 
+def test_codex_command() -> None:
+    assert codex_command("gpt-6.2-sol", "do it") == [
+        "codex",
+        "exec",
+        "--ignore-user-config",
+        "--skip-git-repo-check",
+        "-s",
+        "workspace-write",
+        "-c",
+        "sandbox_workspace_write.network_access=true",
+        "-c",
+        'approval_policy="never"',
+        "-m",
+        "gpt-6.2-sol",
+        "--json",
+        "do it",
+    ]
+
+
 def test_pi_model_needs_a_provider() -> None:
     with pytest.raises(QpdaError, match="<provider>/<model id>"):
         pi_command(Path("/r"), "qpda-review", Path("/a"), Path("/w"), "claude", "p")
@@ -99,20 +134,58 @@ def test_model_slug_and_harness_names() -> None:
     assert (
         model_slug("Anthropic/Claude-Sonnet-4-5:thinking") == "anthropic-claude-sonnet-4-5-thinking"
     )
+    assert model_slug("gpt-6.2-sol") == "gpt-6-2-sol"
     assert parse_harness("pi") == "pi"
-    with pytest.raises(QpdaError, match="unknown harness 'codex'"):
-        parse_harness("codex")
+    assert parse_harness("codex") == "codex"
+    with pytest.raises(QpdaError, match="unknown harness 'opencode'"):
+        parse_harness("opencode")
 
 
 def test_config_folders_follow_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "pi"))
+    monkeypatch.setenv("QPDA_CODEX_HOME", str(tmp_path / "codex"))
     assert claude_config_dir() == tmp_path / "claude"
     assert pi_agent_dir_default() == tmp_path / "pi"
+    assert codex_home_default() == tmp_path / "codex"
     monkeypatch.delenv("CLAUDE_CONFIG_DIR")
     monkeypatch.delenv("PI_CODING_AGENT_DIR")
+    monkeypatch.delenv("QPDA_CODEX_HOME")
     assert claude_config_dir() == Path.home() / ".claude"
     assert pi_agent_dir_default() == Path.home() / ".pi" / "agent"
+    assert codex_home_default() == Path.home() / ".config" / "qpda" / "codex-home"
+
+
+def test_codex_environment_replaces_home_and_passes_r_and_uv_through(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "me"))
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "me" / ".codex"))
+    monkeypatch.setenv("R_LIBS_USER", "~/R")
+    monkeypatch.delenv("UV_CACHE_DIR", raising=False)
+    environment = codex_environment(tmp_path / "codex-home", "/me/R/library")
+    assert environment["HOME"] == str(tmp_path / "codex-home")
+    assert "CODEX_HOME" not in environment
+    assert environment["R_LIBS_USER"] == "/me/R/library"
+    assert environment["UV_CACHE_DIR"] == str(tmp_path / "me" / ".cache" / "uv")
+    assert environment["PATH"] == os.environ["PATH"]
+    monkeypatch.setenv("UV_CACHE_DIR", "/elsewhere/uv")
+    environment = codex_environment(tmp_path / "codex-home", None)
+    assert environment["UV_CACHE_DIR"] == "/elsewhere/uv"
+    assert environment["R_LIBS_USER"] == "~/R"
+
+
+def test_real_r_libs_user_asks_rscript(fake_bin: Path, tmp_path: Path) -> None:
+    assert real_r_libs_user() == FAKE_R_LIBS_USER
+    make_executable(tmp_path / "bin", "Rscript", "echo /partial; exit 1")
+    assert real_r_libs_user() is None
+    make_executable(tmp_path / "bin", "Rscript", "exit 0")
+    assert real_r_libs_user() is None
+
+
+def test_real_r_libs_user_without_rscript(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert real_r_libs_user() is None
 
 
 def test_dry_run_prepares_a_run_dir_with_only_the_plugin_copy(repo: Path, tmp_path: Path) -> None:
@@ -145,6 +218,32 @@ def test_dry_run_of_pi_uses_the_skill_and_agent_dir(repo: Path, tmp_path: Path) 
     assert command[command.index("--skill") + 1] == str(repo / "skills" / "qpda-review")
     assert command[command.index("--agent-dir") + 1] == str(tmp_path / "agent")
     assert command[command.index("--session-dir") + 1] == str(result.run_dir / "session")
+
+
+@pytest.mark.parametrize(
+    ("kind", "skill"), [("review", "qpda-review"), ("adversary", "qpda-adversary-review")]
+)
+def test_dry_run_of_codex_copies_only_its_skill(
+    repo: Path, tmp_path: Path, kind: str, skill: str
+) -> None:
+    result = run(
+        repo,
+        "alpha",
+        "normalisation",
+        "codex",
+        "gpt-6.2-sol",
+        kind="review" if kind == "review" else "adversary",
+        report=None if kind == "review" else repo / ALPHA_RUN / "report.qmd",
+        workdir_base=tmp_path,
+        execute=False,
+    )
+    skills = result.run_dir / ".agents" / "skills"
+    assert [path.name for path in skills.iterdir()] == [skill]
+    assert (skills / skill / "SKILL.md").is_file()
+    prompt = render_prompt(
+        repo, "review" if kind == "review" else "adversary", "alpha", "normalisation"
+    )
+    assert list(result.command) == codex_command("gpt-6.2-sol", prompt)
 
 
 def test_adversary_dry_run_copies_the_inputs(repo: Path, tmp_path: Path) -> None:
@@ -218,6 +317,54 @@ def test_adversary_run_with_fake_pi(
     assert result.destination == destination
     assert "<run-dir>/src" in (destination / "adversary.qmd").read_text(encoding="utf-8")
     assert check_prompt(repo, destination).passed
+
+
+def test_review_run_with_fake_codex(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
+    monkeypatch.setenv("CODEX_HOME", str(fake_bin / ".codex"))
+    monkeypatch.delenv("UV_CACHE_DIR", raising=False)
+    codex_home = tmp_path / "codex-home"
+    result = run(
+        repo,
+        "alpha",
+        "normalisation",
+        "codex",
+        "gpt-6.2-sol",
+        workdir_base=_linked_base(tmp_path),
+        codex_home=codex_home,
+        r_libs_user=lambda: "/me/R/library",
+    )
+    destination = repo / CODEX_RUN
+    assert result.destination == destination
+    seen = json.loads((result.run_dir / "fake-env.json").read_text(encoding="utf-8"))
+    assert seen == {
+        "HOME": str(codex_home),
+        "CODEX_HOME": None,
+        "R_LIBS_USER": "/me/R/library",
+        "UV_CACHE_DIR": str(fake_bin / ".cache" / "uv"),
+        "PATH": os.environ["PATH"],
+    }
+    session = (destination / "session.jsonl").read_text(encoding="utf-8")
+    assert '"creator_user_id": "<codex-user-id>"' in session
+    assert '"creator_account_id": "<codex-account-id>"' in session
+    assert "<codex-home>/.codex/skills/.system" in session
+    assert '"cwd": "<run-dir>"' in session
+    report = (destination / "report.qmd").read_text(encoding="utf-8")
+    assert "Cloned into <run-dir>/src/alphalib; cache in <codex-home>/.cache." in report
+    for secret in (CODEX_USER_ID, CODEX_ACCOUNT_ID, str(tmp_path)):
+        assert secret not in report + session
+    assert check_prompt(repo, destination).passed
+
+
+def test_codex_run_without_a_session_fails(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
+    make_executable(tmp_path / "bin", "codex", 'cp "$FAKE_REPORT" report.qmd')
+    with pytest.raises(QpdaError, match=r"no Codex session in .* since the run started"):
+        run(repo, "alpha", "normalisation", "codex", "m", workdir_base=tmp_path)
 
 
 @pytest.mark.parametrize(
@@ -311,3 +458,18 @@ def test_newest_claude_session_is_chosen(tmp_path: Path) -> None:
     new.write_text("{}", encoding="utf-8")
     os.utime(old, (1_000_000, 1_000_000))
     assert find_claude_session(run_dir, tmp_path / ".claude") == new
+
+
+def test_newest_codex_session_since_the_start_is_chosen(tmp_path: Path) -> None:
+    folder = tmp_path / ".codex" / "sessions" / "2026" / "12" / "08"
+    folder.mkdir(parents=True)
+    old, new, other = (folder / name for name in ("rollout-1.jsonl", "rollout-2.jsonl", "x.jsonl"))
+    for path in (old, new, other):
+        path.write_text("{}", encoding="utf-8")
+    start = time.time() - 10
+    os.utime(old, (start - 100, start - 100))
+    os.utime(new, (start + 5, start + 5))
+    assert find_codex_session(tmp_path, start) == new
+    os.utime(new, (start - 100, start - 100))
+    with pytest.raises(QpdaError, match="no Codex session"):
+        find_codex_session(tmp_path, start)

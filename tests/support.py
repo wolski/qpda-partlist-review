@@ -11,7 +11,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 """Root of this repository, with the real partlist.yaml."""
 
 FAKE_HARNESS = Path(__file__).parent / "fake_harness.py"
-"""Script standing in for the claude and pi executables."""
+"""Script standing in for the claude, pi and codex executables."""
+
+FAKE_R_LIBS_USER = "/fake/R/library"
+"""What the fake ``Rscript`` prints."""
 
 ALPHA_RUN = Path("reviews/alpha/normalisation/claude-code-claude-opus-4-1")
 """Fixture review of alpha's normalisation, with one adversary review below it."""
