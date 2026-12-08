@@ -22,6 +22,15 @@ ALPHA_ADVERSARY_RUN = ALPHA_RUN / "adversary" / "pi-anthropic-claude-sonnet-4-5"
 BETA_RUN = Path("reviews/beta/normalisation/pi-anthropic-claude-sonnet-4-5")
 """Fixture review of beta's normalisation, from a pi session."""
 
+CODEX_RUN = Path("reviews/alpha/normalisation/codex-gpt-6-2-sol")
+"""Fixture review of alpha's normalisation from a Codex session, with ``run.json`` and defects."""
+
+CODEX_USER_ID = "user-SYNTHETICUSER00000000001"
+"""``creator_user_id`` in the session of ``CODEX_RUN``."""
+
+CODEX_ACCOUNT_ID = "00000000-0000-4000-8000-0000000000aa"
+"""``creator_account_id`` in the session of ``CODEX_RUN``."""
+
 
 def replace_in(path: Path, old: str, new: str) -> None:
     """Replace the first occurrence of ``old`` in a text file, which must contain it."""

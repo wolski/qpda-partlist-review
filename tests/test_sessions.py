@@ -1,4 +1,4 @@
-"""Tests for reading Claude Code and pi session files."""
+"""Tests for reading Claude Code, pi and Codex session files."""
 
 from __future__ import annotations
 
@@ -8,8 +8,14 @@ from pathlib import Path
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.sessions import claude_project_name, first_user_message, session_format
-from support import ALPHA_RUN, BETA_RUN, DATA
+from qpda_partlist_review.prompts import render_prompt
+from qpda_partlist_review.sessions import (
+    claude_project_name,
+    codex_session_meta,
+    first_user_message,
+    session_format,
+)
+from support import ALPHA_RUN, BETA_RUN, CODEX_ACCOUNT_ID, CODEX_RUN, CODEX_USER_ID, DATA
 
 
 def _write(path: Path, records: list[dict[str, object]]) -> Path:
@@ -24,9 +30,57 @@ def _claude_user(content: object, meta: bool = False) -> dict[str, object]:
     return record
 
 
+def _codex_message(role: str, *texts: str) -> dict[str, object]:
+    content = [{"type": "input_text", "text": text} for text in texts]
+    return {
+        "type": "response_item",
+        "payload": {"type": "message", "role": role, "content": content},
+    }
+
+
 def test_fixture_formats_are_detected() -> None:
     assert session_format(DATA / "repo" / ALPHA_RUN / "session.jsonl") == "claude-code"
     assert session_format(DATA / "repo" / BETA_RUN / "session.jsonl") == "pi"
+    assert session_format(DATA / "repo" / CODEX_RUN / "session.jsonl") == "codex"
+
+
+def test_codex_fixture_skips_the_environment_context() -> None:
+    found = first_user_message(DATA / "repo" / CODEX_RUN / "session.jsonl")
+    assert found == render_prompt(DATA / "repo", "review", "alpha", "normalisation")
+
+
+def test_codex_skips_injected_and_other_records(tmp_path: Path) -> None:
+    session = _write(
+        tmp_path / "s.jsonl",
+        [
+            {"type": "session_meta", "payload": {"cwd": "/w"}},
+            {"type": "event_msg", "payload": {"type": "task_started"}},
+            {"type": "response_item", "payload": None},
+            {"type": "response_item", "payload": {"type": "function_call", "role": "user"}},
+            _codex_message("developer", "You are Codex."),
+            _codex_message("user", "  \n<environment_context>\n  <cwd>/w</cwd>\n"),
+            _codex_message("user", "<user_instructions>be brief</user_instructions>"),
+            _codex_message("user", "<skills_instructions>\n## Skills"),
+            {
+                "type": "response_item",
+                "payload": {"type": "message", "role": "user", "content": [{"type": "text"}]},
+            },
+            _codex_message("user", "<not an injected tag>", "second block"),
+            _codex_message("user", "later"),
+        ],
+    )
+    assert session_format(session) == "codex"
+    assert first_user_message(session) == "<not an injected tag>\nsecond block"
+
+
+def test_codex_session_meta() -> None:
+    meta = codex_session_meta(DATA / "repo" / CODEX_RUN / "session.jsonl")
+    assert (meta["creator_user_id"], meta["creator_account_id"]) == (
+        CODEX_USER_ID,
+        CODEX_ACCOUNT_ID,
+    )
+    with pytest.raises(QpdaError, match="not a Codex session file"):
+        codex_session_meta(DATA / "repo" / BETA_RUN / "session.jsonl")
 
 
 def test_claude_code_skips_meta_and_tool_results(tmp_path: Path) -> None:
@@ -80,7 +134,7 @@ def test_blank_lines_are_ignored(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("content", "message"),
     [
-        ('{"type": "summary"}\n', "neither a Claude Code nor a pi session file"),
+        ('{"type": "summary"}\n', "neither a Claude Code, a pi nor a Codex session file"),
         ('{"type": "user"\n', r"s.jsonl:1: invalid JSON"),
         ("[1, 2]\n", "expected a mapping"),
         ('{"type": "assistant", "message": {"content": "hi"}}\n', "no user message found"),
