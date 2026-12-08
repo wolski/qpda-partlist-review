@@ -1,0 +1,152 @@
+---
+title: "prolfqua — Missing values: AI-assisted part review"
+author: "QPDA part review (AI-assisted, pi 1.8.0 / DeepSeek-V4-Flash-DSpark)"
+date: 2026-12-08
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  eval: false
+qpda:
+  schema: 1
+  kind: review
+  tool: prolfqua
+  part: missing_values
+  components:
+    - name: prolfqua
+      repository: https://github.com/fgcz/prolfqua
+      version: 2e5aca0ad442a849670ff4ea53c08882c1c2f038
+      commit: 2e5aca0ad442a849670ff4ea53c08882c1c2f038
+    - name: prolfquapp
+      repository: https://github.com/prolfqua/prolfquapp
+      version: ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6
+      commit: ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6
+  harness: pi 1.8.0
+  model: DeepSeek-V4-Flash-DSpark
+  skill: qpda-review
+  verdicts:
+    - criterion: MIS-STD-CHECKS
+      verdict: "✓"
+      reason: "Pre-fit checks catch non-finite responses, NA keys and empty input, and LOD/missing summaries filter NA or set na.rm explicitly. See 1."
+    - criterion: MIS-STD-OPTIONS
+      verdict: "✗"
+      reason: "Users can drop missing responses (with a message) or impute (LOD) or model missingness, but there is no option to error on missing data. See 2."
+    - criterion: MIS-UNB-LABELS
+      verdict: "✓"
+      reason: "Group-aware LOD/detection imputation is accounted for by flagging imputed features, down-weighting, borrowed variance and corrected degrees of freedom. See 3."
+    - criterion: MIS-PRV-MARK
+      verdict: "✓"
+      reason: "impute_from_model() marks each filled cell observed/imputed and records the route; the contrast table flags imputed features. See 4."
+    - criterion: MIS-STD-TEST
+      verdict: "✓"
+      reason: "Imputation is tested against known values and edge cases (empty groups, all-NA response, empty input) and the tests pass. See 5."
+  defects: []
+  not_run:
+    - "The full prolfqua test suite was not run; only the test files exercising missing values/imputation were run."
+    - "No tests were run in prolfquapp; it is a thin wrapper that exposes prolfqua's lm_impute facade and contains no imputation logic of its own."
+    - "No additional network downloads were made beyond the two clones; R dependencies were already installed."
+---
+
+# Prompt
+
+> Use the qpda-review skill to review one part of one tool.
+>
+> Tool: prolfqua
+> Part: missing_values
+> Components, each to be cloned at the given version:
+> - prolfqua: https://github.com/fgcz/prolfqua at 2e5aca0ad442a849670ff4ea53c08882c1c2f038
+> - prolfquapp: https://github.com/prolfqua/prolfquapp at ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6
+>
+> Write the report to ./report.qmd in the current directory, following the skill's report template exactly. Do not modify the cloned repositories. Work without asking questions; record anything you could not check under "Not run".
+
+# Skill
+
+qpda-review, from the local plugin `qpda-partlist-review/skills/qpda-review` (no repository URL available).
+
+# Method
+
+- Components cloned (commit SHA checked out with `git rev-parse HEAD`):
+  - prolfqua at `2e5aca0ad442a849670ff4ea53c08882c1c2f038`
+  - prolfquapp at `ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6`
+- Commands run, verbatim, with exit status:
+  - `git init -q src/prolfqua && git -C src/prolfqua fetch -q --depth 1 https://github.com/fgcz/prolfqua 2e5aca0ad442a849670ff4ea53c08882c1c2f038 && git -C src/prolfqua checkout -q --detach FETCH_HEAD && git -C src/prolfqua rev-parse HEAD` → `2e5aca0ad442a849670ff4ea53c08882c1c2f038` (exit 0)
+  - `git init -q src/prolfquapp && git -C src/prolfquapp fetch -q --depth 1 https://github.com/prolfqua/prolfquapp ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6 && git -C src/prolfquapp checkout -q --detach FETCH_HEAD && git -C src/prolfquapp rev-parse HEAD` → `ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6` (exit 0)
+  - `Rscript -e 'pkgload::load_all("src/prolfqua", quiet = TRUE); library(testthat); setwd("src/prolfqua"); res <- test_file("tests/testthat/test-impute_from_model.R", reporter = "summary")'` → all expectations passed (exit 0)
+  - `Rscript -e 'pkgload::load_all("src/prolfqua", quiet = TRUE); library(testthat); setwd("src/prolfqua"); for (f in c("test-ImputeModel.R","test-missing-nonfinite.R","test-lod-weight.R","test-lod_from_values.R","test-ContrastsRfitImpute.R","test-tidyMS_missingness_summary.R")) test_file(file.path("tests/testthat", f), reporter = "summary")'` → all expectations passed (exit 0)
+- Tests run: the six test files above (test-impute_from_model.R, test-ImputeModel.R, test-missing-nonfinite.R, test-lod-weight.R, test-lod_from_values.R, test-ContrastsRfitImpute.R, plus test-tidyMS_missingness_summary.R) all passed under `pkgload::load_all()` of the pinned source.
+- No files in the cloned repositories were modified.
+
+# Headline
+
+prolfqua handles missing values in two documented ways: it can leave missing responses out of a per-feature fit (the plain `lm`, `limma`, … methods, with a "responses dropped" message), or it can impute them at the limit of detection (the `lm_impute`, `limma_impute`, `limma_voom_impute` and `rfit_impute` methods, plus `impute_from_model()` for a filled matrix), or model missingness directly (detection models). The design is careful about the bias that imputation introduces — imputed features are flagged, missing cells are down-weighted, variance is borrowed and degrees of freedom corrected — and it is well tested. Four of the five criteria are met; the one gap is that there is no user option to *error* on missing data, only to ignore-with-message or to impute.
+
+# Verdicts
+
+| Criterion | Verdict | Reason |
+| --- | --- | --- |
+| MIS-STD-CHECKS | ✓ | Pre-fit checks catch non-finite responses, NA keys and empty input, and LOD/missing summaries filter NA or set na.rm explicitly. See 1. |
+| MIS-STD-OPTIONS | ✗ | Users can drop missing responses (with a message), impute (LOD), or model missingness, but there is no option to error on missing data. See 2. |
+| MIS-UNB-LABELS | ✓ | Group-aware LOD/detection imputation is accounted for by flagging imputed features, down-weighting, borrowed variance and corrected degrees of freedom. See 3. |
+| MIS-PRV-MARK | ✓ | impute_from_model() marks each filled cell observed/imputed and records the route; the contrast table flags imputed features. See 4. |
+| MIS-STD-TEST | ✓ | Imputation is tested against known values and edge cases (empty groups, all-NA response, empty input) and the tests pass. See 5. |
+
+# Details
+
+## 1. MIS-STD-CHECKS: checks for missing and undefined values
+
+The modelling entry points validate the data before any fit. `.assert_model_input()` allows an `NA` response (a missing observation) but raises a classed error on `Inf`, `-Inf` or `NaN` responses, on `NA` in the hierarchy, factor or sample key columns, and on a zero-row input. Within the imputation path, the LOD estimator works only on observed values and the docstring states that summaries over possibly missing values set `na.rm` explicitly or filter `NA` first.
+
+- [`.assert_model_input()` non-finite / NA-key / empty-input checks](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/conditions.R#L262-L303)
+- [`.lod_from_values()` filters observed values and keeps summaries NA-safe](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_missingness_imputation.R#L94-L118)
+- [`which_missing()` rejects `NA` input](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/simulate_LFQ_data.R#L239-L250)
+- [Tests: `Inf`/`-Inf`/`NaN` and `NA` keys raise, empty input raises, all-NA response is listed as missing](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/tests/testthat/test-missing-nonfinite.R#L38-L113)
+
+## 2. MIS-STD-OPTIONS: choosing how missing values are handled
+
+The `method` argument of `build_contrast_analysis()` is the documented missing-value control. It offers methods that drop missing responses per fit (with a "responses dropped" message), methods that impute at the limit of detection (`lm_impute`, `limma_impute`, `limma_voom_impute`, `rfit_impute`), and detection models that model missingness instead of imputing (`firth`, `binomial_nested`, `hurdle_nested`). The `srrstats` annotation explicitly states that `method` selects how missing responses are handled and that dropped responses are reported.
+
+- [`build_contrast_analysis()` method list, incl. `_impute` and detection methods](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/build_contrast_analysis.R#L28-L48)
+- [`@srrstats {G2.14}`/`{RE2.1}`: `method` is the missing-value control (drop per fit, LOD imputation, detection models); `NA` is a missing observation, `Inf`/`-Inf` raise](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/build_contrast_analysis.R#L238-L239)
+- [`build_model_impute()` `@srrstats {G2.14}`/`{G2.14c}`: missing responses dropped per fit, imputed, or modelled; dropped responses reported](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_build_model.R#L151-L153)
+
+The gap is **G2.14a**: there is no option to *error* on missing data. `NA` is always treated as a missing observation; no method or parameter stops the analysis when any `NA` is present. The three minimal options are therefore provided as two — ignore-with-message and impute (and, beyond the minimum, model-based handling) — but not error. Because the criterion asks for the user to be able to choose among error, ignore-with-warning and impute, and one of the three is absent, the criterion is marked ✗.
+
+## 3. MIS-UNB-LABELS: group labels before testing
+
+The imputation is group-aware: the LOD is estimated from partly-observed groups, and the `lod_weight` modes (`"detection"`, `"detection_p0_sample"`, `"tobit"`, `"posterior"`) read the value of the feature's observed-data fit at each missing cell, which in a `~ group_` design is the group mean. The tool accounts for this in the test. Imputed features are flagged in the output (`estimate_type = "lod_imputed"`), the entered cells carry a weight (`lod_weight_sum`, and the detection probability `P`, which is below 1 for values missing at random), the variance is borrowed from successful fits rather than underestimated by constant imputation, and the degrees of freedom are corrected to the observed count (`n_observed - p`).
+
+- [Contrasts `get_contrasts()` flags refit rows via `estimate_type = "lod_imputed"`](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/Contrasts.R#L259-L276)
+- [ModelLimma flags refit proteins via `estimate_type`](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/ContrastsLimma.R#L1056-L1065)
+- [Imputation borrows variance and corrects degrees of freedom](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_build_model.R#L976-L1100)
+- [Vignette documents the circularity and advises using `lm_impute` contrasts, which account for the imputation](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/ModelBasedImputation.Rmd#L122)
+- [Tests verify down-weighting of values missing at random, P = 1 for empty groups, and borrowed-variance/df behaviour](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/tests/testthat/test-lod-weight.R#L47-L82)
+
+## 4. MIS-PRV-MARK: each value marked observed or imputed
+
+`impute_from_model()` returns an LFQData whose long table carries a per-cell `imputed` column (`TRUE` for a filled cell, `FALSE` for observed) and a per-feature `imputation_route` (`complete`, `fitted`, `lod_refit`, `none`). So every cell in the imputed matrix is distinguishable as observed, imputed, or still-missing. The contrast output of the `_impute` methods additionally flags each feature/contrast row with `estimate_type` (`observed`/`lod_imputed`) and records `lod_weight_sum`.
+
+- [`impute_from_model()` returns the `imputed` and `imputation_route` columns](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_build_model.R#L658-L680)
+- [`.fill_missing_response()` sets `rows$imputed <- missing & !is.na(response)`](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/R/tidyMS_build_model.R#L750-L770)
+- [Vignette describes the `imputed` and `imputation_route` columns](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/vignettes/ModelBasedImputation.Rmd#L56-L67)
+
+## 5. MIS-STD-TEST: imputation tested against known values and edge cases
+
+The imputation and missing-value tests cover both known-value correctness and edge cases, and all passed when run against the pinned source.
+
+- [`test-impute_from_model.R`: fills a cell with the group mean; fills a paired design with group + pair effect; refits a feature missing a whole group at the LOD; leaves observed values unchanged; complete/`none` routes](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/tests/testthat/test-impute_from_model.R#L52-L217)
+- [`test-ImputeModel.R`: borrowed covariance and df, `estimate_type` flagging, end-to-end `lm_impute`, `df_method = "borrowed"`, imputed column when no refit is needed](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/tests/testthat/test-ImputeModel.R#L5-L277)
+- [`test-lod-weight.R`: `P = 0` equals the observed-data lm; `P = 1` gives group means with every missing value at the LOD; `posterior` matches lm when loss is at random; empty groups get `P = 1`; detection modes reduce group-mean bias](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/tests/testthat/test-lod-weight.R#L120-L222)
+- [`test-lod_from_values.R`: LOD quantile tiers and all-observed-missing → `NA`](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/tests/testthat/test-lod_from_values.R#L10-L71)
+- [`test-missing-nonfinite.R`: `Inf`/`-Inf`/`NaN` and `NA` keys raise; empty input raises; all-NA response listed as missing; contrast tables contain no `Inf`/`NaN`](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/tests/testthat/test-missing-nonfinite.R#L38-L113)
+- [`test-ContrastsRfitImpute.R`: rfit-impute facade end to end](https://github.com/fgcz/prolfqua/blob/2e5aca0ad442a849670ff4ea53c08882c1c2f038/tests/testthat/test-ContrastsRfitImpute.R)
+
+# Defects noticed
+
+- none
+
+# Not run
+
+- The full prolfqua test suite was not run; only the test files exercising missing values/imputation were run (see Method).
+- No tests were run in prolfquapp. It is a thin wrapper that resolves to prolfqua's `lm_impute` facade (`R6_DEAnalyse.R`) and contains no imputation logic of its own.
+- No additional network downloads were made beyond the two clones; the R dependencies were already installed in the environment.
