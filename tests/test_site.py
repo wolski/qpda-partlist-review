@@ -18,7 +18,8 @@ def test_site_has_the_comparison_docs_reports_and_downloads(repo: Path) -> None:
     (repo / "config.yaml").write_text("models: []\n", encoding="utf-8")
     site = stage_site(repo)
     assert site == repo / "build" / "site-src"
-    assert (site / "index.md").read_text(encoding="utf-8").startswith('---\ntitle: "QPDA tools')
+    index = (site / "index.md").read_text(encoding="utf-8")
+    assert index.startswith('---\ntitle: "QPDA tools compared part by part"\n---\n\n# QPDA tools')
     assert (site / "docs" / "partlist.md").is_file()
     assert (site / "partlist.yaml").is_file()
     assert (site / "config.yaml").is_file()
@@ -33,7 +34,8 @@ def test_report_pages_link_their_run_files_and_adversaries(repo: Path) -> None:
     site = stage_site(repo)
     report = (site / ALPHA_RUN / "report.md").read_text(encoding="utf-8")
     assert (
-        "\n---\n\nRun files: [session.jsonl](session.jsonl). Adversary reviews: "
+        "\n---\n\n# alpha — Normalisation: AI-assisted part review\n\n"
+        "Run files: [session.jsonl](session.jsonl). Adversary reviews: "
         "[pi-anthropic-claude-sonnet-4-5](adversary/pi-anthropic-claude-sonnet-4-5/adversary.md)."
     ) in report
     codex = (site / CODEX_RUN / "report.md").read_text(encoding="utf-8")
