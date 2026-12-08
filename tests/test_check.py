@@ -9,10 +9,10 @@ import pytest
 
 from qpda_partlist_review.check import check_prompt
 from qpda_partlist_review.errors import QpdaError
-from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, replace_in
+from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
 
-@pytest.mark.parametrize("run", [ALPHA_RUN, ALPHA_ADVERSARY_RUN, BETA_RUN])
+@pytest.mark.parametrize("run", [ALPHA_RUN, ALPHA_ADVERSARY_RUN, BETA_RUN, CODEX_RUN])
 def test_fixture_runs_pass(repo: Path, run: Path) -> None:
     result = check_prompt(repo, repo / run)
     assert result.passed

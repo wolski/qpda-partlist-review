@@ -31,11 +31,11 @@ def test_comparison_has_profiles_features_verdicts_and_details(repo: Path) -> No
     assert '| median centring | normalise(method = "median") | normalize(method="median") |' in text
     assert '| robust z-score (new label) | normalise(method = "robscale")† |  |' in text
     assert "## UI\n\nNo feature rows." in text
-    header = "| Criterion | alpha, claude-code-claude-opus-4-1 (1) | beta, pi-anthropic-claude-sonnet-4-5 (2) |"
+    header = "| Criterion | alpha, claude-code-claude-opus-4-1 (1) | alpha, codex-gpt-6-2-sol (2) |"
     assert header in text
-    assert "| NRM-STD-DOC | ✓ | ✗ |" in text
-    assert "| NRM-PRV-RAW | ✗† | ✓ |" in text
-    assert "| NRM-UNC-REPORT (candidate) | not claimed | — |" in text
+    assert "| NRM-STD-DOC | ✓ | ✓ | ✗ |" in text
+    assert "| NRM-PRV-RAW | ✗† | ✓ | ✓ |" in text
+    assert "| NRM-UNC-REPORT (candidate) | not claimed | not claimed | — |" in text
     assert "## UI\n\nNo reviews yet." in text
     assert (
         f"1. alpha, Normalisation: [claude-code-claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.qmd)"

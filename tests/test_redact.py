@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
-from qpda_partlist_review.redact import default_replacements, redact_file, redact_text
+import pytest
+
+from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.redact import (
+    codex_replacements,
+    default_replacements,
+    redact_file,
+    redact_text,
+)
+from support import BETA_RUN, CODEX_ACCOUNT_ID, CODEX_RUN, CODEX_USER_ID, DATA
 
 
 def test_longer_keys_are_replaced_first() -> None:
@@ -44,3 +54,39 @@ def test_redact_file_rewrites_only_when_needed(tmp_path: Path) -> None:
     assert redact_file(path, {"/w/qpda-run-1": "<run-dir>"}) == ["/w/qpda-run-1 -> <run-dir>: 1"]
     assert path.read_text(encoding="utf-8") == '{"cwd": "<run-dir>"}\n'
     assert redact_file(path, {"/elsewhere": "<x>"}) == []
+
+
+def test_codex_ids_and_home_are_replaced(tmp_path: Path) -> None:
+    session = tmp_path / "session.jsonl"
+    shutil.copyfile(DATA / "repo" / CODEX_RUN / "session.jsonl", session)
+    real = tmp_path / "real-codex-home"
+    real.mkdir()
+    codex_home = tmp_path / "codex-home"
+    codex_home.symlink_to(real, target_is_directory=True)
+    with session.open("a", encoding="utf-8") as stream:
+        stream.write(
+            f'{{"skills": "{codex_home}/.codex/skills/.system", "id": "{CODEX_USER_ID}"}}\n'
+        )
+    replacements = codex_replacements(session, codex_home)
+    assert replacements[str(real)] == "<codex-home>"
+    applied = redact_file(session, default_replacements(tmp_path / "run", tmp_path) | replacements)
+    assert f"{CODEX_USER_ID} -> <codex-user-id>: 2" in applied
+    assert f"{CODEX_ACCOUNT_ID} -> <codex-account-id>: 1" in applied
+    assert f"{codex_home} -> <codex-home>: 1" in applied
+    redacted = session.read_text(encoding="utf-8")
+    assert '"creator_user_id": "<codex-user-id>"' in redacted
+    assert '"creator_account_id": "<codex-account-id>"' in redacted
+    assert '"<codex-home>/.codex/skills/.system"' in redacted
+    assert CODEX_USER_ID not in redacted
+    assert CODEX_ACCOUNT_ID not in redacted
+
+
+def test_codex_session_without_ids(tmp_path: Path) -> None:
+    session = tmp_path / "session.jsonl"
+    session.write_text('{"type": "session_meta", "payload": {"creator_user_id": ""}}\n')
+    assert set(codex_replacements(session, tmp_path).values()) == {"<codex-home>"}
+
+
+def test_codex_replacements_need_a_codex_session() -> None:
+    with pytest.raises(QpdaError, match="not a Codex session file"):
+        codex_replacements(DATA / "repo" / BETA_RUN / "session.jsonl", Path("/codex-home"))

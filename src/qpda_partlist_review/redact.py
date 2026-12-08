@@ -4,13 +4,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from qpda_partlist_review.sessions import claude_project_name
+from qpda_partlist_review.sessions import claude_project_name, codex_session_meta
 
 RUN_DIR_MARK = "<run-dir>"
 """Replacement for the run directory."""
 
 HOME_MARK = "<home>"
 """Replacement for the user's home directory."""
+
+CODEX_HOME_MARK = "<codex-home>"
+"""Replacement for the folder Codex runs with as its home directory."""
+
+CODEX_ID_MARKS = {
+    "creator_user_id": "<codex-user-id>",
+    "creator_account_id": "<codex-account-id>",
+}
+"""Replacement per identifier in a Codex ``session_meta`` record."""
 
 
 def default_replacements(run_dir: Path, home: Path | None = None) -> dict[str, str]:
@@ -34,6 +43,32 @@ def default_replacements(run_dir: Path, home: Path | None = None) -> dict[str, s
         replacements[claude_project_name(path)] = RUN_DIR_MARK
     for path in (home, home.resolve()):
         replacements[str(path)] = HOME_MARK
+    return replacements
+
+
+def codex_replacements(session: Path, codex_home: Path) -> dict[str, str]:
+    """Return the replacements a Codex session needs besides the default ones.
+
+    The user and account ids from the session's ``session_meta`` record become
+    ``<codex-user-id>`` and ``<codex-account-id>``; the Codex home, as given and resolved,
+    becomes ``<codex-home>``.
+
+    Args:
+        session: The Codex session file.
+        codex_home: The folder Codex ran with as its home directory.
+
+    Returns:
+        Mapping from text to replace to its replacement.
+
+    Raises:
+        QpdaError: If the session is not a Codex session file.
+    """
+    meta = codex_session_meta(session)
+    replacements = {str(path): CODEX_HOME_MARK for path in (codex_home, codex_home.resolve())}
+    for key, mark in CODEX_ID_MARKS.items():
+        value = meta.get(key)
+        if isinstance(value, str) and value:
+            replacements[value] = mark
     return replacements
 
 
