@@ -62,6 +62,17 @@ class Verdict:
 
 
 @dataclass(frozen=True)
+class Defect:
+    """A defect the reviewer noticed: code or output contradicting the documented design.
+
+    Defects never change a verdict; they are reported to the tool's authors.
+    """
+
+    summary: str
+    evidence: str
+
+
+@dataclass(frozen=True)
 class Review:
     """The machine-read part of a review report."""
 
@@ -72,6 +83,7 @@ class Review:
     model: str
     verdicts: tuple[Verdict, ...]
     not_run: tuple[str, ...]
+    defects: tuple[Defect, ...] = ()
 
     def verdict(self, criterion_id: str) -> Verdict | None:
         """Return the verdict on ``criterion_id``, or None if the report has none."""
@@ -182,6 +194,8 @@ def load_review(path: Path, partlist: Partlist) -> Review:
     Returns:
         The review.
 
+    The optional ``defects`` list is empty when absent.
+
     Raises:
         QpdaError: If a key is missing, a verdict value is not allowed, or a criterion does not
             belong to the part.
@@ -214,6 +228,10 @@ def load_review(path: Path, partlist: Partlist) -> Review:
         model=text(header, "model", where),
         verdicts=verdicts,
         not_run=texts(header, "not_run", where, optional=True),
+        defects=tuple(
+            Defect(summary=text(item, "summary", label), evidence=text(item, "evidence", label))
+            for item, label in mappings(header, "defects", where, optional=True)
+        ),
     )
 
 
