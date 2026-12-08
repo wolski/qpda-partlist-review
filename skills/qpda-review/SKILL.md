@@ -17,6 +17,7 @@ Adapted from the rOpenSci review skills (run-package-review, package-review, run
 - **Network only for the tool.** Clone the given repositories and install their declared dependencies if needed to run tests. No other downloads, no paid services.
 - **Unattended.** Ask no questions. Decide, and record what you could not check.
 - **Plain commands.** Run one command per call, with literal paths and values: no shell variables, loops or command substitution. Unattended harnesses check each command before it runs and refuse what they cannot check.
+- **Design, not defects.** A verdict judges the tool's documented design: its documentation, its tests, and the code of the documented entry points. Do not write probes or experiments of your own to hunt for bugs; running the tool's own tests is the only execution. A defect you notice in passing (code that contradicts the documentation, a wrong result in a test you ran) goes under "Defects noticed" and into the `defects:` list; it does not change a verdict. Verdicts must not depend on how deeply a reviewer probed.
 - **Criteria, not features.** Do not count or reward methods. A tool is never penalised for lacking a method; criteria judge whether what it offers in this part is sound and transparent.
 - **Neutral.** Apply the same reading to every tool. Do not compare with other tools in the report.
 
@@ -39,13 +40,14 @@ From the prompt: the tool id, the part id, and one or more components as `- <nam
    - **PRV** (provenance): inspect what the output object or files actually contain, from the code that builds them, the tests, or a vignette.
    - **REP**, **UNC**: candidate families; judge them the same way.
    - `"not claimed"` when the criterion concerns something the tool does not do in this part (for example marking imputed values when the tool never imputes).
+   - Judge what the design provides and documents. If the code you read contradicts the documented design, keep the verdict on the design and list the contradiction under Defects noticed.
    - No "partial": if half met, give ✗ and say in the reason what is met and what is not.
 6. **Run tests for the part** when feasible:
    - R: `Rscript -e 'testthat::test_dir("tests/testthat", filter = "<pattern>")'` after installing dependencies
    - Python: `pytest -q -k <pattern>`
 
    Record the command, its exit status and a summary. A test you did not run is not evidence that the behaviour is tested beyond its existence.
-7. **Write `./report.qmd`** exactly per `references/report-template.md`. Quote the prompt verbatim.
+7. **Write `./report.qmd`** exactly per `references/report-template.md`. Quote the prompt verbatim. List noticed defects in the `defects:` list and the Defects noticed section, or write "none".
 8. **Self-check before finishing:**
    - the YAML front matter parses
    - every criterion of the part has exactly one verdict
