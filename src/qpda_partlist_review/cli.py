@@ -14,14 +14,15 @@ from qpda_partlist_review.api import (
     assemble,
     check_prompt,
     default_replacements,
+    deploy,
     find_root,
     parse_harness,
     profile_tool,
     prompt_kind,
     redact_file,
-    render,
     render_prompt,
     run,
+    stage_site,
     sync,
 )
 
@@ -78,8 +79,17 @@ def _profile(args: argparse.Namespace, root: Path) -> int:
 
 def _assemble(args: argparse.Namespace, root: Path) -> int:
     print(assemble(root))
-    if args.render:
-        render(root, tuple(args.to.split(",")))
+    return 0
+
+
+def _site(args: argparse.Namespace, root: Path) -> int:
+    print(stage_site(root))
+    return 0
+
+
+def _deploy(args: argparse.Namespace, root: Path) -> int:
+    for command in deploy(root, args.target):
+        print(shlex.join(command))
     return 0
 
 
@@ -110,7 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_run_target(command)
     command.add_argument("--harness", required=True, choices=HARNESSES)
     command.add_argument("--model", required=True, help="model id; for pi <provider>/<model id>")
-    command.add_argument("--report", type=Path, help="adversary runs: the checked report.qmd")
+    command.add_argument("--report", type=Path, help="adversary runs: the checked report.md")
     command.add_argument("--workdir-base", type=Path, help="folder for the run directory")
     command.add_argument("--pi-agent-dir", type=Path, help="pi agent folder (default ~/.pi/agent)")
     command.add_argument(
@@ -128,7 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
     command.set_defaults(handler=_run)
 
     command = commands.add_parser("check-prompt", help="check a run's first message vs the prompt")
-    command.add_argument("run_dir", type=Path, help="folder with report.qmd or adversary.qmd")
+    command.add_argument("run_dir", type=Path, help="folder with report.md or adversary.md")
     command.set_defaults(handler=_check_prompt)
 
     command = commands.add_parser("redact", help="replace run and home paths in files, in place")
@@ -140,10 +150,15 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("tool", help="tool id")
     command.set_defaults(handler=_profile)
 
-    command = commands.add_parser("assemble", help="write comparison.qmd from all reviews")
-    command.add_argument("--render", action="store_true", help="render it with Quarto")
-    command.add_argument("--to", default="html,docx", help="Quarto formats (default html,docx)")
+    command = commands.add_parser("assemble", help="write comparison.md from all reviews")
     command.set_defaults(handler=_assemble)
+
+    command = commands.add_parser("site", help="assemble and stage the site source in build/")
+    command.set_defaults(handler=_site)
+
+    command = commands.add_parser("deploy", help="copy the built site in public/ to a web folder")
+    command.add_argument("--target", help="<user>@<host>:/<path>/ (default: $QPDA_DEPLOY_TARGET)")
+    command.set_defaults(handler=_deploy)
 
     command = commands.add_parser("sync", help="render docs/ and the skill references")
     command.add_argument("--check", action="store_true", help="report drift, change nothing")

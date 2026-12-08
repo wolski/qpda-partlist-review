@@ -1,11 +1,11 @@
 ---
 name: qpda-review
-description: Review one part (for example Missing values or Differential expression) of one quantitative proteomics downstream analysis (QPDA) tool at a pinned version, and write an evidence-backed report.qmd that fills the part's feature table (found or not found, linked to the code) and gives a ✓, ✗ or "not claimed" verdict per criterion. Use when a prompt names a tool, its component repositories with versions, and a part to review.
+description: Review one part (for example Missing values or Differential expression) of one quantitative proteomics downstream analysis (QPDA) tool at a pinned version, and write an evidence-backed report.md that fills the part's feature table (found or not found, linked to the code) and gives a ✓, ✗ or "not claimed" verdict per criterion. Use when a prompt names a tool, its component repositories with versions, and a part to review.
 ---
 
 # QPDA part review
 
-You review **one part of one tool** and write `report.qmd`. The part list is a form: for the part you fill its feature table (what the tool offers, linked to the code) and judge its criteria. The parts, their criteria, their feature rows and the standards they cite are fixed in this skill's `references/`; you apply them. Only features may be added, as proposed new rows. Paths below are relative to this skill's directory.
+You review **one part of one tool** and write `report.md`. The part list is a form: for the part you fill its feature table (what the tool offers, linked to the code) and judge its criteria. The parts, their criteria, their feature rows and the standards they cite are fixed in this skill's `references/`; you apply them. Only features may be added, as proposed new rows. Paths below are relative to this skill's directory.
 
 Adapted from the rOpenSci review skills (run-package-review, package-review, run-test-audit, stats-standards), generalised beyond R.
 
@@ -51,7 +51,7 @@ From the prompt: the tool id, the part id, and one or more components as `- <nam
    - `"not claimed"` when the criterion concerns something the tool does not do in this part (for example marking imputed values when the tool never imputes).
    - Judge what the design provides and documents. If the code you read contradicts the documented design, keep the verdict on the design and list the contradiction under Defects noticed.
    - No "partial": if half met, give ✗ and say in the reason what is met and what is not.
-7. **Write `./report.qmd`** exactly per `references/report-template.md`. Quote the prompt verbatim. List noticed defects in the `defects:` list and the Defects noticed section, or write "none".
+7. **Write `./report.md`** exactly per `references/report-template.md`. Quote the prompt verbatim. List noticed defects in the `defects:` list and the Defects noticed section, or write "none".
 8. **Self-check before finishing:**
    - the YAML front matter parses
    - every feature row of the part has exactly one entry, with its label copied exactly; every `"found"` entry has implementation, evidence and documentation

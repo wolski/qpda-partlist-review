@@ -28,18 +28,18 @@ wildcard_constraints:
 
 rule all:
     input:
-        comparison="comparison.qmd",
+        site="public/index.html",
 
 
 # Reviews are expensive: inputs are ancient(), so editing a tool entry, the part list or a
-# prompt does not rerun finished reviews. Rerun deliberately with -R review or -f <report.qmd>.
+# prompt does not rerun finished reviews. Rerun deliberately with -R review or -f <report.md>.
 rule review:
     input:
         tool=ancient("tools/{tool}.yaml"),
         partlist=ancient("partlist.yaml"),
         prompt=ancient("prompts/review.md"),
     output:
-        report="reviews/{tool}/{part}/{label}/report.qmd",
+        report="reviews/{tool}/{part}/{label}/report.md",
         session="reviews/{tool}/{part}/{label}/session.jsonl",
     params:
         args=lambda wc: run_args(config, wc.label),
@@ -53,11 +53,11 @@ rule review:
 
 rule adversary:
     input:
-        report="reviews/{tool}/{part}/{label}/report.qmd",
+        report="reviews/{tool}/{part}/{label}/report.md",
         session="reviews/{tool}/{part}/{label}/session.jsonl",
         prompt=ancient("prompts/adversary_review.md"),
     output:
-        report="reviews/{tool}/{part}/{label}/adversary/{adv}/adversary.qmd",
+        report="reviews/{tool}/{part}/{label}/adversary/{adv}/adversary.md",
     params:
         args=lambda wc: run_args(config, wc.adv),
     resources:
@@ -86,8 +86,19 @@ rule assemble:
         adversary=adversary_targets(ROOT, config),
         profiles=expand("tools/{tool}.profile.json", tool=tool_ids(ROOT, config)),
     output:
-        comparison="comparison.qmd",
+        comparison="comparison.md",
     log:
         "logs/assemble.log",
     shell:
         "{QPDA} assemble > {log:q} 2>&1"
+
+
+rule site:
+    input:
+        comparison="comparison.md",
+    output:
+        site="public/index.html",
+    log:
+        "logs/site.log",
+    shell:
+        "make docs > {log:q} 2>&1"

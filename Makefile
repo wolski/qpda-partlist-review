@@ -1,14 +1,14 @@
 VENV_BIN := .venv/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help sync format format-check lint typecheck deps test build check clean
+.PHONY: help sync format format-check lint typecheck deps test build docs docs-serve check clean
 
 help:  ## Show developer commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
 		| awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
 sync:  ## Synchronize the development environment
-	uv sync --group dev
+	uv sync --group dev --group workflow --group docs
 
 format:  ## Format and autofix source and tests
 	$(VENV_BIN)/ruff format src tests
@@ -32,6 +32,13 @@ test:  ## Run tests with branch coverage
 build:  ## Build and validate source and wheel distributions
 	uv build
 	$(VENV_BIN)/twine check dist/*
+
+docs:  ## Stage and build the site into public/ (needs reviews/)
+	$(VENV_BIN)/qpda site
+	$(VENV_BIN)/zensical build --clean --strict
+
+docs-serve:  ## Serve the built site locally
+	$(VENV_BIN)/python -m http.server 8102 --directory public
 
 check:  ## Run every merge-blocking quality gate
 	$(MAKE) format-check lint typecheck deps test build

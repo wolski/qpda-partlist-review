@@ -19,7 +19,7 @@ Components, each to be cloned at the given version:
 - alphalib: https://example.org/alpha/alphalib at v1.2.0
 - alphaapp: https://example.org/alpha/alphaapp at 0123456789abcdef0123456789abcdef01234567
 
-Write the report to ./report.qmd in the current directory.
+Write the report to ./report.md in the current directory.
 """
 
 

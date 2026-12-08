@@ -106,7 +106,7 @@ def main(argv: list[str]) -> int:
     session.write_text("".join(json.dumps(record) + "\n" for record in records), encoding="utf-8")
     report = Path(os.environ["FAKE_REPORT"]).read_text(encoding="utf-8")
     report = report.replace("RUN_DIR", str(cwd)).replace("HOME_DIR", os.environ["HOME"])
-    (cwd / os.environ.get("FAKE_REPORT_NAME", "report.qmd")).write_text(report, encoding="utf-8")
+    (cwd / os.environ.get("FAKE_REPORT_NAME", "report.md")).write_text(report, encoding="utf-8")
     print("".join(json.dumps(event) + "\n" for event in events) or "Done.", end="")
     return int(os.environ.get("FAKE_EXIT", "0"))
 

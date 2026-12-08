@@ -1,4 +1,4 @@
-"""Tests for assembling comparison.qmd from the fixture reviews."""
+"""Tests for assembling comparison.md from the fixture reviews."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from qpda_partlist_review.assemble import assemble, render, render_command, short_name
+from qpda_partlist_review.assemble import assemble, short_name
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.profile import GitHistory, profile_tool
-from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, make_executable, replace_in
+from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
 
 def _profile_alpha(repo: Path) -> None:
@@ -37,7 +37,7 @@ def test_comparison_has_profiles_features_verdicts_and_details(repo: Path) -> No
     assert "## UI\n\nNo feature rows." in text
     assert "## UI\n\nNo reviews yet." in text
     assert (
-        f"1. alpha, Normalisation: [claude-code-claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.qmd)"
+        f"1. alpha, Normalisation: [claude-code-claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md)"
         in text
     )
     assert "prompt check passed, verdicts disputed 1 of 3, false feature claims 1" in text
@@ -77,9 +77,9 @@ def test_verdicts_have_one_column_per_tool_and_runs_in_a_fixed_order(repo: Path)
 def test_reasons_follow_each_part_table(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
     reasons = text.split("Reasons:\n\n", 1)[1].split("\n\n", 1)[0].splitlines()
-    claude = f"[claude-code/claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.qmd)"
-    codex = f"[codex/gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.qmd)"
-    beta = f"[pi/anthropic/claude-sonnet-4-5]({BETA_RUN.as_posix()}/report.qmd)"
+    claude = f"[claude-code/claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md)"
+    codex = f"[codex/gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md)"
+    beta = f"[pi/anthropic/claude-sonnet-4-5]({BETA_RUN.as_posix()}/report.md)"
     assert reasons[:4] == [
         f"- NRM-STD-DOC, alpha: ✓ {claude} — Each method cites a primary reference. See 1.",
         f"- NRM-STD-DOC, alpha: ✓ {codex} — The vignette cites a reference per method. See 1.",
@@ -95,7 +95,7 @@ def test_reasons_follow_each_part_table(repo: Path) -> None:
 
 def test_runs_without_verdicts_have_no_reasons(repo: Path) -> None:
     for run in (ALPHA_RUN, CODEX_RUN, BETA_RUN):
-        report = repo / run / "report.qmd"
+        report = repo / run / "report.md"
         content = report.read_text(encoding="utf-8")
         head, tail = content.split("  verdicts:\n", 1)
         report.write_text(head + "  verdicts: []\n  dropped:\n" + tail, encoding="utf-8")
@@ -107,7 +107,7 @@ def test_runs_without_verdicts_have_no_reasons(repo: Path) -> None:
 def test_defects_are_listed_in_a_final_section(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
     section = text.split("# Defects noticed\n", 1)[1]
-    codex = f"[codex/gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.qmd)"
+    codex = f"[codex/gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md)"
     assert section.split("## ", 1)[1].splitlines() == [
         "alpha",
         "",
@@ -121,7 +121,7 @@ def test_defects_are_listed_in_a_final_section(repo: Path) -> None:
 
 
 def test_pipes_in_cells_are_escaped(repo: Path) -> None:
-    replace_in(repo / BETA_RUN / "report.qmd", 'normalize(method="median")', '"median | mean"')
+    replace_in(repo / BETA_RUN / "report.md", 'normalize(method="median")', '"median | mean"')
     assert rf"; [median \| mean]({BETA_EVIDENCE}#L12-L18) |" in assemble(repo).read_text(
         encoding="utf-8"
     )
@@ -160,7 +160,7 @@ def test_short_name(implementation: str, name: str) -> None:
 
 
 def test_link_text_is_escaped(repo: Path) -> None:
-    replace_in(repo / BETA_RUN / "report.qmd", 'normalize(method="median")', "'[a] $1 or $2 x'")
+    replace_in(repo / BETA_RUN / "report.md", 'normalize(method="median")', "'[a] $1 or $2 x'")
     text = assemble(repo).read_text(encoding="utf-8")
     assert rf"; [\[a\] \$1 or \$2 x]({BETA_EVIDENCE}#L12-L18) |" in text
 
@@ -170,31 +170,6 @@ def test_misfiled_report_is_rejected(repo: Path) -> None:
     shutil.copytree(repo / ALPHA_RUN, misfiled)
     with pytest.raises(QpdaError, match="reports on alpha/normalisation but is filed under beta"):
         assemble(repo)
-
-
-def test_render_command() -> None:
-    assert render_command() == ["quarto", "render", "comparison.qmd", "--to", "html,docx"]
-    assert render_command(("html",))[-1] == "html"
-
-
-def test_render_runs_quarto_in_the_root(
-    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    bin_dir = tmp_path / "bin"
-    make_executable(bin_dir, "quarto", 'echo "$@" > quarto-arguments.txt')
-    monkeypatch.setenv("PATH", str(bin_dir))
-    with pytest.raises(QpdaError, match="run qpda assemble first"):
-        render(repo)
-    assemble(repo)
-    render(repo)
-    arguments = (repo / "quarto-arguments.txt").read_text(encoding="utf-8")
-    assert arguments == "render comparison.qmd --to html,docx\n"
-    make_executable(bin_dir, "quarto", "exit 1")
-    with pytest.raises(QpdaError, match="exited with status 1"):
-        render(repo)
-    (bin_dir / "quarto").unlink()
-    with pytest.raises(QpdaError, match="quarto: not found on PATH"):
-        render(repo)
 
 
 def test_reviews_need_a_tool_entry(repo: Path) -> None:

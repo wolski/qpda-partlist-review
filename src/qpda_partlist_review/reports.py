@@ -1,4 +1,4 @@
-"""Review and adversary reports: the ``qpda:`` block of a ``.qmd`` front matter.
+"""Review and adversary reports: the ``qpda:`` block of a Markdown front matter.
 
 The formats are fixed by ``skills/qpda-review/references/report-template.md`` and
 ``skills/qpda-adversary-review/references/adversary-template.md``.
@@ -25,10 +25,10 @@ from qpda_partlist_review.fields import (
 )
 from qpda_partlist_review.partlist import Part, Partlist
 
-REPORT_FILE = "report.qmd"
+REPORT_FILE = "report.md"
 """File name of a review report."""
 
-ADVERSARY_FILE = "adversary.qmd"
+ADVERSARY_FILE = "adversary.md"
 """File name of an adversary review."""
 
 VERDICTS = ("✓", "✗", "not claimed")
@@ -207,7 +207,7 @@ class AdversaryReview:
 
 
 def front_matter(path: Path) -> dict[str, object]:
-    """Return the YAML front matter of a ``.qmd`` file.
+    """Return the YAML front matter of a Markdown file.
 
     Raises:
         QpdaError: If the file is missing, has no ``---`` delimited front matter, or the front
@@ -228,7 +228,7 @@ def qpda_header(path: Path, kind: str) -> dict[str, object]:
     """Return the ``qpda:`` block of a report's front matter.
 
     Args:
-        path: The ``.qmd`` file.
+        path: The report file.
         kind: Required value of ``qpda.kind``: "review" or "adversary".
 
     Raises:
@@ -248,7 +248,7 @@ def load_review(path: Path, partlist: Partlist) -> Review:
     """Read and validate the ``qpda:`` block of a review report.
 
     Args:
-        path: The ``report.qmd`` file.
+        path: The ``report.md`` file.
         partlist: Part list to validate the part and criterion ids against.
 
     Returns:
@@ -312,7 +312,7 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
     """Read and validate the ``qpda:`` block of an adversary review.
 
     Args:
-        path: The ``adversary.qmd`` file.
+        path: The ``adversary.md`` file.
         partlist: Part list to validate the part and criterion ids against.
 
     Returns:

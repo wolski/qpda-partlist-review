@@ -38,7 +38,7 @@ def test_changed_template_fails(repo: Path) -> None:
 
 def test_run_dir_needs_exactly_one_report(repo: Path) -> None:
     run = repo / ALPHA_RUN
-    shutil.copyfile(repo / ALPHA_ADVERSARY_RUN / "adversary.qmd", run / "adversary.qmd")
+    shutil.copyfile(repo / ALPHA_ADVERSARY_RUN / "adversary.md", run / "adversary.md")
     with pytest.raises(QpdaError, match="expected exactly one of"):
         check_prompt(repo, run)
     with pytest.raises(QpdaError, match="expected exactly one of"):

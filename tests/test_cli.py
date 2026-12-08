@@ -8,7 +8,7 @@ import pytest
 
 from qpda_partlist_review import cli
 from qpda_partlist_review.cli import main
-from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, make_executable, replace_in
+from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
 
 def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
@@ -73,7 +73,7 @@ def test_run_reports_the_destination(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("FAKE_REPORT", str(repo / ALPHA_RUN / "report.qmd"))
+    monkeypatch.setenv("FAKE_REPORT", str(repo / ALPHA_RUN / "report.md"))
     arguments = ["--root", str(repo), "run", "alpha", "normalisation", "--harness", "claude-code"]
     arguments += ["--model", "claude-opus-4-1", "--workdir-base", str(tmp_path)]
     assert main(arguments) == 0
@@ -87,7 +87,7 @@ def test_codex_run_uses_the_codex_home(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("FAKE_REPORT", str(repo / ALPHA_RUN / "report.qmd"))
+    monkeypatch.setenv("FAKE_REPORT", str(repo / ALPHA_RUN / "report.md"))
     codex_home = tmp_path / "codex-home"
     arguments = ["--root", str(repo), "run", "alpha", "normalisation", "--harness", "codex"]
     arguments += ["--model", "gpt-6.2-sol", "--codex-home", str(codex_home)]
@@ -118,14 +118,34 @@ def test_profile(
     assert capsys.readouterr().out.strip().endswith("alpha.profile.json")
 
 
-def test_assemble_and_render(
-    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_assemble(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(repo), "assemble"]) == 0
+    assert capsys.readouterr().out.strip().endswith("comparison.md")
+
+
+def test_site(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(repo), "site"]) == 0
+    assert capsys.readouterr().out.strip().endswith("site-src")
+    assert (repo / "build" / "site-src" / "index.md").is_file()
+
+
+def test_deploy_prints_the_commands(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    make_executable(tmp_path / "bin", "quarto", 'echo "$@" > quarto-arguments.txt')
-    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
-    assert main(["--root", str(repo), "assemble", "--render", "--to", "html"]) == 0
-    assert capsys.readouterr().out.strip().endswith("comparison.qmd")
-    assert (repo / "quarto-arguments.txt").read_text(encoding="utf-8").endswith("--to html\n")
+    def fake_deploy(root: Path, target: str | None) -> list[list[str]]:
+        return [["rsync", str(target)]]
+
+    monkeypatch.setattr(cli, "deploy", fake_deploy)
+    assert main(["--root", str(repo), "deploy", "--target", "u@h:/a/b/c/"]) == 0
+    assert capsys.readouterr().out.strip() == "rsync u@h:/a/b/c/"
+
+
+def test_deploy_without_a_target_is_an_error(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("QPDA_DEPLOY_TARGET", raising=False)
+    assert main(["--root", str(repo), "deploy"]) == 2
+    assert "no deploy target; set QPDA_DEPLOY_TARGET" in capsys.readouterr().err
 
 
 def test_sync_and_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

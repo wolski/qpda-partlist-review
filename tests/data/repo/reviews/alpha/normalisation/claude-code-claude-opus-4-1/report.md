@@ -2,12 +2,6 @@
 title: "alpha — Normalisation: AI-assisted part review"
 author: "A. Reviewer (AI-assisted, claude-code 2.1.309 / claude-opus-4-1)"
 date: 2026-12-05
-format:
-  html:
-    toc: true
-    embed-resources: true
-execute:
-  eval: false
 qpda:
   schema: 1
   kind: review
@@ -61,7 +55,7 @@ qpda:
 > - alphalib: https://example.org/alpha/alphalib at v1.2.0
 > - alphaapp: https://example.org/alpha/alphaapp at 0123456789abcdef0123456789abcdef01234567
 >
-> Write the report to ./report.qmd in the current directory.
+> Write the report to ./report.md in the current directory.
 
 # Headline
 

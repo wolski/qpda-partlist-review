@@ -46,8 +46,8 @@ def run_report(run_dir: Path) -> tuple[Path, PromptKind]:
     """Return the report file of a run directory and the kind of run it records.
 
     Raises:
-        QpdaError: If the directory has neither or both of ``report.qmd`` and
-            ``adversary.qmd``.
+        QpdaError: If the directory has neither or both of ``report.md`` and
+            ``adversary.md``.
     """
     review = (run_dir / REPORT_FILE).is_file()
     adversary = (run_dir / ADVERSARY_FILE).is_file()
@@ -66,7 +66,7 @@ def check_prompt(root: Path, run_dir: Path) -> CheckResult:
 
     Args:
         root: Repository root, for the templates and the tool entry.
-        run_dir: Directory with ``report.qmd`` or ``adversary.qmd`` and ``session.jsonl``.
+        run_dir: Directory with ``report.md`` or ``adversary.md`` and ``session.jsonl``.
 
     Returns:
         The check result.

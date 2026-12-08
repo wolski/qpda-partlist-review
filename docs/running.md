@@ -5,7 +5,7 @@ Every review runs unattended in a fresh, empty directory, with the reviewer's ow
 ## Setup
 
 ```bash
-uv sync --group dev --group workflow
+uv sync --group dev --group workflow --group docs
 ```
 
 - `qpda` (this package) renders prompts, runs one review, checks prompts, redacts sessions, measures tool profiles and assembles the comparison
@@ -16,17 +16,17 @@ uv sync --group dev --group workflow
 ```bash
 .venv/bin/qpda run <tool> <part> --harness pi --model <provider>/<model>
 .venv/bin/qpda run <tool> <part> --harness claude-code --model <claude model>
-.venv/bin/qpda run <tool> <part> --kind adversary --report reviews/<tool>/<part>/<run>/report.qmd --harness pi --model <provider>/<model>
+.venv/bin/qpda run <tool> <part> --kind adversary --report reviews/<tool>/<part>/<run>/report.md --harness pi --model <provider>/<model>
 ```
 
-`qpda run` creates the run directory, launches the harness with the isolation below, checks the result, redacts the session and copies `report.qmd` and `session.jsonl` to `reviews/<tool>/<part>/<harness>-<model>/`. Adversary reviews land in `adversary/<harness>-<model>/` below the checked run.
+`qpda run` creates the run directory, launches the harness with the isolation below, checks the result, redacts the session and copies `report.md` and `session.jsonl` to `reviews/<tool>/<part>/<harness>-<model>/`. Adversary reviews land in `adversary/<harness>-<model>/` below the checked run.
 
 ## The whole grid
 
 ```bash
 .venv/bin/snakemake -s workflow.smk -n                                # what would run
 .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1      # run
-.venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<part>/<run>/report.qmd -j 1   # redo one review
+.venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<part>/<run>/report.md -j 1   # redo one review
 ```
 
 - **Models:** listed in `config.yaml`, in rotation order. Each report is checked by the next model in the list
@@ -88,4 +88,17 @@ Use the fully qualified host name if the short one does not resolve over VPN.
 
 - `qpda check-prompt <run dir>`: the session's first user message must equal the rendered template
 - **Redaction:** run directory and home paths become `<run-dir>` and `<home>`. For Codex, the account and user IDs in the session metadata are replaced as well
-- `qpda assemble [--render]`: writes `comparison.qmd`, optionally rendered to HTML and Word
+- `qpda assemble`: writes `comparison.md`
+
+## The site
+
+```bash
+make docs                                                     # stage build/site-src/, build public/
+make docs-serve                                               # look at it on localhost:8102
+QPDA_DEPLOY_TARGET=user@web-host.example.org:/srv/www/site/ .venv/bin/qpda deploy
+```
+
+- `qpda site` collects the comparison (front page), the pages of `docs/` and every report with its session file and `run.json` in `build/site-src/`; [Zensical](https://zensical.org) builds `public/` from there, configured by `mkdocs.yml`
+- Text in reports that would be read as an HTML tag is escaped, so placeholders such as `<run-dir>` stay visible and report text cannot inject markup
+- `qpda deploy` makes the target folder equal to `public/` with rsync over SSH, then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target`; it is not stored in this repository
+- The grid's last rule builds the site; deploying is a separate, deliberate command

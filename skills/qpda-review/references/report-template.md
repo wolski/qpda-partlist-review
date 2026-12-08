@@ -1,6 +1,6 @@
-# Report template: `report.qmd`
+# Report template: `report.md`
 
-One file per tool × part. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>.qmd`). Fill every field and every section; write "none" rather than leaving one out. The YAML block is machine-read by the qpda package: keep the keys and the verdict values exactly as below.
+One file per tool × part. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>`), as plain Markdown. Fill every field and every section; write "none" rather than leaving one out. The YAML block is machine-read by the qpda package: keep the keys and the verdict values exactly as below.
 
 ## YAML header
 
@@ -9,12 +9,6 @@ One file per tool × part. Adapted from the rOpenSci `run-package-review` report
 title: "<tool> — <part title>: AI-assisted part review"
 author: "<person accountable> (AI-assisted, <harness> <harness version> / <model>)"
 date: <YYYY-MM-DD>
-format:
-  html:
-    toc: true
-    embed-resources: true
-execute:
-  eval: false
 qpda:
   schema: 1
   kind: review
