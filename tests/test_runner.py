@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from fake_harness import CODEX_ACCOUNT_ID, CODEX_USER_ID
 from qpda_partlist_review.check import check_prompt
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.prompts import render_prompt
+from qpda_partlist_review.runinfo import load_run_info
 from qpda_partlist_review.runner import (
     CLAUDE_ALLOWED_TOOLS,
     PLUGIN_COPY_DIR,
@@ -24,12 +26,15 @@ from qpda_partlist_review.runner import (
     find_claude_session,
     find_codex_session,
     find_pi_session,
+    harness_usage,
     model_slug,
     parse_harness,
     pi_agent_dir_default,
     pi_command,
+    program_version,
     real_r_libs_user,
     run,
+    version_token,
 )
 from support import (
     ALPHA_ADVERSARY_RUN,
@@ -295,6 +300,17 @@ def test_review_run_with_fake_claude(
         (result.run_dir / "harness.log").read_text(encoding="utf-8").startswith('{"type": "result"')
     )
     assert check_prompt(repo, destination).passed
+    info = load_run_info(destination)
+    assert info is not None
+    assert (info.harness, info.harness_version, info.model) == (
+        "claude-code",
+        "2.1.339",
+        "claude-opus-4-1",
+    )
+    assert (info.cost_usd, info.tokens) == (0.25, {"input_tokens": 10, "output_tokens": 5})
+    assert info.prompt_check == "passed"
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", info.started)
+    assert info.duration_s >= 0
 
 
 def test_adversary_run_with_fake_pi(
@@ -317,6 +333,56 @@ def test_adversary_run_with_fake_pi(
     assert result.destination == destination
     assert "<run-dir>/src" in (destination / "adversary.qmd").read_text(encoding="utf-8")
     assert check_prompt(repo, destination).passed
+    info = load_run_info(destination)
+    assert info is not None
+    assert (info.harness_version, info.cost_usd, info.tokens) == ("1.8.0", None, None)
+
+
+def test_run_info_records_a_failed_prompt_check(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
+    monkeypatch.setenv("FAKE_PROMPT", "Review alpha, please.")
+    run(
+        repo,
+        "alpha",
+        "normalisation",
+        "claude-code",
+        "claude-opus-4-1",
+        workdir_base=tmp_path,
+        harness_version=lambda program: None,
+    )
+    info = load_run_info(repo / ALPHA_RUN)
+    assert info is not None
+    assert (info.prompt_check, info.harness_version) == ("failed", None)
+
+
+def test_versions_are_read_from_the_programs(fake_bin: Path, tmp_path: Path) -> None:
+    assert program_version("codex") == "0.174.0"
+    assert program_version("claude") == "2.1.339"
+    make_executable(tmp_path / "bin", "pi", "echo pi v1.9.0-rc.1 >&2")
+    assert program_version("pi") == "1.9.0-rc.1"
+    make_executable(tmp_path / "bin", "pi", "echo unknown")
+    assert program_version("pi") is None
+    assert program_version("no-such-program-qpda") is None
+    assert version_token("codex-cli 0.174.0") == "0.174.0"
+
+
+def test_harness_usage_reads_the_last_event(tmp_path: Path) -> None:
+    log = tmp_path / "harness.log"
+    lines = [
+        "plain text",
+        "[1, 2]",
+        '{"type": "result", "total_cost_usd": 1.0, "usage": {"output_tokens": 1}}',
+        '{"type": "turn.completed", "usage": {"output_tokens": 7}}',
+        '{"type": "result", "total_cost_usd": 2, "usage": {"output_tokens": 2}}',
+    ]
+    log.write_text("\n".join(lines), encoding="utf-8")
+    assert harness_usage("claude-code", log) == (2.0, {"output_tokens": 2})
+    assert harness_usage("codex", log) == (None, {"output_tokens": 7})
+    assert harness_usage("pi", log) == (None, None)
+    log.write_text('{"type": "result", "total_cost_usd": true, "usage": 3}\n', encoding="utf-8")
+    assert harness_usage("claude-code", log) == (None, None)
 
 
 def test_review_run_with_fake_codex(
@@ -356,13 +422,18 @@ def test_review_run_with_fake_codex(
     for secret in (CODEX_USER_ID, CODEX_ACCOUNT_ID, str(tmp_path)):
         assert secret not in report + session
     assert check_prompt(repo, destination).passed
+    info = load_run_info(destination)
+    assert info is not None
+    assert (info.harness, info.harness_version, info.model) == ("codex", "0.174.0", "gpt-6.2-sol")
+    assert (info.cost_usd, info.tokens) == (None, {"input_tokens": 100, "output_tokens": 20})
 
 
 def test_codex_run_without_a_session_fails(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.qmd", monkeypatch)
-    make_executable(tmp_path / "bin", "codex", 'cp "$FAKE_REPORT" report.qmd')
+    script = 'test "$1" = --version || cp "$FAKE_REPORT" report.qmd'
+    make_executable(tmp_path / "bin", "codex", script)
     with pytest.raises(QpdaError, match=r"no Codex session in .* since the run started"):
         run(repo, "alpha", "normalisation", "codex", "m", workdir_base=tmp_path)
 
