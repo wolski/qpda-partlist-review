@@ -40,12 +40,13 @@ This repository replaces the tick with a review: one part, one tool, a pinned ve
 ## Contribute a review
 
 1. Add or update `tools/<tool>.yaml` ([schema](docs/tool-entry.md))
-2. Run the review for each claimed part, in a fresh empty directory, with user-level instruction files switched off:
+2. Run the review for each claimed part; `qpda run` uses a fresh empty directory with the reviewer's user context switched off ([docs/running.md](docs/running.md)):
 
    ```bash
-   uv sync --group dev
-   .venv/bin/qpda run --tool <tool> --part <part> --harness claude --model <model>
-   .venv/bin/qpda run --tool <tool> --part <part> --harness pi --model <provider>/<model>
+   uv sync --group dev --group workflow
+   .venv/bin/qpda run <tool> <part> --harness claude-code --model <model>
+   .venv/bin/qpda run <tool> <part> --harness pi --model <provider>/<model>
+   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1   # all tools, parts and models in config.yaml
    ```
 
 3. Commit the report and its session file (native format), then open a pull request; the [template](.github/pull_request_template.md) carries the submission checklist
@@ -60,6 +61,6 @@ This repository replaces the tick with a review: one part, one tool, a pinned ve
 ## Development
 
 ```bash
-uv sync --group dev
+uv sync --group dev --group workflow
 make check
 ```

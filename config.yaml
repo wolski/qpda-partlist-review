@@ -1,0 +1,28 @@
+# Review grid for workflow.smk. `snakemake -s workflow.smk -n` shows what would run.
+#
+# models: one entry per reviewer, in rotation order. Each report is checked by the next model
+# in this list (the last by the first). local: true marks models served from the shared local
+# GPU; their runs are serialised by running snakemake with --resources local_gpu=1.
+models:
+  - harness: pi
+    model: local-qwen/Qwen/Qwen4-35B-A3B-FP8
+    local: true
+  - harness: pi
+    model: local-deepseek/DeepSeek-V4-Flash-DSpark
+    local: true
+  # Not run for the moment (internal models only):
+  # - harness: claude-code
+  #   model: claude-opus-5-5
+  #   local: false
+  # - harness: codex
+  #   model: gpt-6.2-sol
+  #   local: false
+
+# Tools to review: "all" (every tools/*.yaml) or a list of tool ids.
+tools: all
+
+# Adversary review of every report by the next model in `models` (needs at least two models).
+adversary: true
+
+# pi agent directory holding models.json with the local providers (see docs/running.md).
+pi_agent_dir: ~/.config/qpda/pi-agent
