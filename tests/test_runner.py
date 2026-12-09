@@ -197,7 +197,7 @@ def test_real_r_libs_user_without_rscript(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert real_r_libs_user() is None
 
 
-def test_dry_run_prepares_a_run_dir_with_only_the_plugin_copy(repo: Path, tmp_path: Path) -> None:
+def test_dry_run_prepares_the_plugin_and_exact_feature_labels(repo: Path, tmp_path: Path) -> None:
     result = run(
         repo, "alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path, execute=False
     )
@@ -205,7 +205,12 @@ def test_dry_run_prepares_a_run_dir_with_only_the_plugin_copy(repo: Path, tmp_pa
     assert result.destination is None
     assert result.run_dir.parent == tmp_path
     assert result.run_dir.name.startswith("qpda-run-")
-    assert list(result.run_dir.iterdir()) == [plugin_dir]
+    assert {path.name for path in result.run_dir.iterdir()} == {PLUGIN_COPY_DIR, "input"}
+    scope = json.loads((result.run_dir / "input" / "scope.json").read_text(encoding="utf-8"))
+    assert scope["feature_labels"][:2] == [
+        "choice among several normalisation methods",
+        "median centring",
+    ]
     assert (plugin_dir / ".claude-plugin" / "plugin.json").is_file()
     assert (plugin_dir / "skills" / "qpda-review" / "SKILL.md").is_file()
     assert str(plugin_dir) in result.command
@@ -272,10 +277,21 @@ def test_adversary_dry_run_copies_the_inputs(repo: Path, tmp_path: Path) -> None
     assert sorted(path.name for path in inputs.iterdir()) == [
         "prompt_check.txt",
         "report.md",
+        "scope.json",
         "session.jsonl",
     ]
     assert (inputs / "report.md").read_bytes() == report.read_bytes()
     assert (inputs / "prompt_check.txt").read_text(encoding="utf-8").startswith("passed")
+    scope = json.loads((inputs / "scope.json").read_text(encoding="utf-8"))
+    assert scope["reviewed_report"] == {
+        "harness": "claude-code 2.1.309",
+        "model": "claude-opus-4-1",
+    }
+    assert scope["feature_labels"] == [
+        "choice among several normalisation methods",
+        "median centring",
+        "robust z-score",
+    ]
     command = list(result.command)
     assert command[command.index("--skill") + 1].endswith("qpda-adversary-review")
 

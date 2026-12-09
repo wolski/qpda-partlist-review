@@ -16,3 +16,4 @@
 - Let Qwen and DeepSeek reviews run in parallel with one job per local endpoint.
 - Show one tool per row in Overview, ordered by checkmark share across all models and by checkmark count in individual model tabs.
 - Add PrePAIReD to the tool configurations.
+- Give review runs exact feature labels and adversary runs the exact report identity and check list used by validation.

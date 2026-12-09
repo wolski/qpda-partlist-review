@@ -33,6 +33,7 @@ Adapted from verify-review-findings: confirm or refute each verdict against the 
 - `./input/report.md`: the review to check
 - `./input/session.jsonl`: the session that produced it, in Claude Code, pi or Codex JSONL format
 - `./input/prompt_check.txt`: result of the mechanical check that the review session's first message equals the rendered prompt template
+- `./input/scope.json`: the exact `reviewed_report` fields and the complete list of criterion IDs and feature labels to check
 
 ## Steps
 
@@ -52,8 +53,8 @@ Adapted from verify-review-findings: confirm or refute each verdict against the 
 4. **Check each verdict** in the report's `qpda.verdicts`. Find the part by id in [the part list](references/partlist.md) and look up each criterion there. Read the cited standard codes in `references/standards/`. Open every evidence link in the local clone and apply the discipline above. Outcome: `"confirmed"` or `"disputed"`, with a one-line reason and details.
 5. **Check the features found.** In the report's `qpda.features`, take every entry with status `"found"`, and every entry of `qpda.new_features`. For each, verify that the `implementation` exists at the pinned version, that the `evidence` lines show it, that the `documentation` link describes it, and that it does what the label says. Outcome: `"confirmed"`, `"false claim"`, or `"not checked"` with a reason. For a new feature, check that the label is neutral and compare it with the existing feature rows in the part list. If one covers it, use `"duplicate"` and name that row in the reason. Entries `"not found"` and `"unclear"` are not checked.
 6. **Write `./adversary.md`** exactly per `references/adversary-template.md`. Quote the prompt verbatim.
-7. **Self-check before finishing:**
+7. **Self-check against `input/scope.json` before finishing:**
    - the YAML parses
-   - every verdict in the report has exactly one check
-   - every found feature and every new feature in the report has exactly one check
+   - `reviewed_report` copies the two strings in the scope verbatim, even when the session gives more detailed model metadata
+   - `verdict_checks` and `feature_checks` each contain one entry per listed ID or label and no extra entries
    - outcome values are exact
