@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "prepaired",
+  "measured_on": "2026-12-09",
+  "components": [
+    {
+      "name": "PrePAIReD",
+      "repository": "https://github.com/Ralser-lab/PrePAIReD",
+      "version": "5269d1639d8ce5c39d3073b47224da1f4b5d1df4",
+      "first_commit": "2025-02-04",
+      "last_commit": "2026-12-01",
+      "commits": 933,
+      "contributors": 19,
+      "tags": 2,
+      "stats": {
+        "revision": "5269d1639d8ce5c39d3073b47224da1f4b5d1df4",
+        "first_revision": "04136809516bc5a80efef612c63baa1546d01697",
+        "last_revision": "5269d1639d8ce5c39d3073b47224da1f4b5d1df4",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 15912,
+        "ci_paths": [],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/Ralser-lab/PrePAIReD; git log 5269d1639d8ce5c39d3073b47224da1f4b5d1df4; git tag --merged 5269d1639d8ce5c39d3073b47224da1f4b5d1df4; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.64898/2026.11.27.769732",
+      "cited_by_count": 0,
+      "source": "https://api.openalex.org/works/doi:10.64898/2026.11.27.769732"
+    }
+  ]
+}

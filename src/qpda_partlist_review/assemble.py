@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
@@ -401,10 +402,17 @@ def _overview(
         )
     )
     lines = [
-        "# Overview",
+        "---",
+        "hide:",
+        "  - navigation",
+        "  - toc",
+        "---",
         "",
-        "Model tabs show checkmark counts alongside the number of criteria. All models shows "
-        "checkmarks out of recorded verdicts. For example, ✓ ✓ ✗ for one criterion gives 2/3.",
+        "# Quantitative proteomics downstream analysis",
+        "",
+        "All models ranks tools by the share of recorded verdicts that are checkmarks. "
+        "For example, ✓ ✓ ✗ for one criterion gives 2/3. Individual model tabs sort by total "
+        "checkmarks. The numbers under the column headings show how many criteria each part has.",
         "",
         "Skipped reviews contribute no votes. Disputed checkmarks still count. "
         "An em dash (—) marks missing data.",
@@ -412,9 +420,15 @@ def _overview(
         "[Paper citations from OpenAlex](#paper-citations-from-openalex)",
         "",
     ]
+    total_criteria = sum(len(part.criteria) for part in partlist.parts)
+    header = [
+        "Tool",
+        f"Total <small>({total_criteria})</small>",
+        *(f"{part.title} <small>({len(part.criteria)})</small>" for part in partlist.parts),
+    ]
     for index, (title, group) in enumerate(panels):
         rows = _overview_rows(partlist, tools, group, show_denominator=index == 0)
-        table = _table(["Part", "Criteria", *tools], rows)
+        table = _table(header, rows)
         lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
     papers: list[list[str]] = []
     for entry in entries:
@@ -455,21 +469,19 @@ def _overview_rows(
             return f"{ticks}/{votes}"
         return str(ticks)
 
-    total_criteria = sum(len(part.criteria) for part in partlist.parts)
+    def total(tool: str) -> tuple[bool, Fraction | int]:
+        votes = recorded[None, tool]
+        ticks = counts[None, tool]
+        score = Fraction(ticks, votes) if show_denominator and votes else ticks
+        return votes > 0, score
+
     return [
         [
-            "**Total**",
-            str(total_criteria),
-            *(cell(None, tool) for tool in tools),
-        ],
-        *[
-            [
-                part.title,
-                str(len(part.criteria)),
-                *(cell(part.id, tool) for tool in tools),
-            ]
-            for part in partlist.parts
-        ],
+            tool,
+            f"**{cell(None, tool)}**",
+            *(cell(part.id, tool) for part in partlist.parts),
+        ]
+        for tool in sorted(tools, key=total, reverse=True)
     ]
 
 

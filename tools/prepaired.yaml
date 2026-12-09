@@ -1,0 +1,11 @@
+schema: 1
+tool: prepaired
+title: PrePAIReD
+components:
+  - name: PrePAIReD
+    repository: https://github.com/Ralser-lab/PrePAIReD
+    version: "5269d1639d8ce5c39d3073b47224da1f4b5d1df4"  # v0.2.0
+    licence: AGPL-3.0
+    language: Python / R / Nextflow
+papers:
+  - doi: 10.64898/2026.11.27.769732
