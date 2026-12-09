@@ -19,8 +19,9 @@ TARGET = "user@web-host.example.org:/srv/www/site/"
 
 
 def _built(root: Path) -> Path:
-    (root / "public").mkdir()
-    (root / "public" / "index.html").write_text("<html></html>", encoding="utf-8")
+    site = root / "docs" / "site"
+    site.mkdir(parents=True)
+    (site / "index.html").write_text("<html></html>", encoding="utf-8")
     return root
 
 
@@ -43,7 +44,7 @@ def test_invalid_target_is_rejected(target: str, message: str) -> None:
 
 
 def test_commands(tmp_path: Path) -> None:
-    site = tmp_path / "public"
+    site = tmp_path / "docs" / "site"
     assert rsync_command(site, TARGET) == [
         "rsync",
         "-a",
@@ -73,6 +74,7 @@ def test_deploy_runs_rsync_then_chmod(tmp_path: Path, monkeypatch: pytest.Monkey
 
     commands = deploy(_built(tmp_path), runner=runner)
     assert [command[0] for command in ran] == ["rsync", "ssh"]
+    assert ran[0][-2] == f"{tmp_path}/docs/site/"
     assert commands == ran
 
 

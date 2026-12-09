@@ -1,0 +1,11 @@
+schema: 1
+tool: proteopy
+title: ProteoPy
+components:
+  - name: proteopy
+    repository: https://github.com/UKHD-NP/proteopy
+    version: v0.1.1
+    licence: Apache-2.0
+    language: Python
+papers:
+  - doi: 10.64898/2026.03.31.715273

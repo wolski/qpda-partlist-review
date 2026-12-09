@@ -1,6 +1,6 @@
 # Parts
 
-<!-- Rendered from partlist.yaml by `qpda sync`; edit partlist.yaml, not this file. -->
+<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->
 
 A tool is reviewed one part at a time. Each part has its own criteria and feature rows, so a library that only normalises is judged on normalisation, and a part it does not offer comes back as "not claimed".
 
@@ -30,5 +30,5 @@ Where the rows of the hand-ticked table discussed in the [negative example](nega
 | Technical-effect correction | Matrix-level technical-effect correction |
 | Differential expression | Differential-expression testing |
 | Transparency | Per-value filtering and imputation provenance; Automated per-step visual QC |
-| Workflow | Containerised; non-interactive workflow execution; Pre-execution parameter validation; Arbitrary module order / restart from any step |
+| Workflow | Containerised, non-interactive workflow execution; Pre-execution parameter validation; Arbitrary module order / restart from any step |
 | UI | Graphical configuration |

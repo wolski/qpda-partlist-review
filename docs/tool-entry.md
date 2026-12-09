@@ -12,14 +12,26 @@ components:
     version: <tag or full commit SHA>
     licence: <SPDX identifier>
     language: <R | Python | ...>
+    parts: [io]  # optional; part IDs that receive this repository
 papers:
   - doi: <DOI of a paper describing the tool>
 ```
 
-A tool can have several components, for example a library and the application built on it. Every component is cloned for every part, and the review works out which of them implement the part.
+A tool can have several components, for example a library and the application built on it. Omit `parts` to include a repository in every review for that tool. Use `parts` to include it only in the listed part reviews. AlphaPeptTools includes AlphaBase in its IO review so the reviewer can trace the readers called by AlphaPeptTools. Each part needs at least one repository.
+
+Open **Tool configurations** in the main navigation, then select a tool to see its current setup and source YAML. Individual reports record the repositories and commits used for that run.
+
+Entries under `tools/archived/` preserve the configuration of tools removed from the active review grid and comparison. Their existing report URLs still work.
 
 `version` is a tag or a full commit SHA. A branch name moves, so a review of a branch could not be repeated.
 
 Take the licence from the package metadata (DESCRIPTION, pyproject.toml or the LICENSE file). GitHub's licence detection reports NOASSERTION for most R packages.
 
-Citations, age and commit history are measured by `qpda profile` and written to `tools/<tool>.profile.json`. They are never entered by hand.
+## Repository statistics
+
+`qpda profile` writes `tools/<tool>.profile.json` for the **Repository stats** tab. The workflow refreshes it when the tool entry or profiler changes. Each row describes one repository at its configured pin.
+
+- **Commit dates and AI attribution** use author dates from Git history reachable at the pin. The first AI date links to the earliest recognized attribution trailer. “None found” means the scan found no such trailer in the reachable commit messages.
+- **Source LOC** counts nonblank tracked source lines, excluding common test, documentation, example, data and vendored directories and full-line `#` or `//` comments.
+- **CI** lists recognized tracked configuration files. **Test coverage** gives a line-coverage percentage from a tracked Cobertura report, Codecov for the pinned commit, or a successful GitHub Actions coverage job at that commit when `gh` is available. The linked job identifies the environment for that result. An unavailable report leaves the percentage unknown. The profiler inspects files and published reports without running the reviewed code.
+- Paper citations come from OpenAlex.

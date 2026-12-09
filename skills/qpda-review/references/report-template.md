@@ -27,7 +27,7 @@ qpda:
       verdict: "✓" | "✗" | "not claimed"
       reason: "<one line>. See <N>."
   features:
-    - label: <feature row label of the part, copied exactly from references/partlist.yaml>
+    - label: <feature row label of the part, copied exactly from references/partlist.md>
       status: "found" | "not found" | "unclear"
       implementation: "<function, option or GUI action that offers it; leave out when not found>"
       evidence: "<pinned URL of the implementing code, with #L anchors; leave out when not found>"

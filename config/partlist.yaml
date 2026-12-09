@@ -1,0 +1,36 @@
+# Manifest for the QPDA part list. Each part file defines its criteria and feature rows.
+# qpda sync generates the public tables and skill references from these files.
+#
+# Criterion families:
+#   STD  rOpenSci statistical standards (codes from statistical-software-review-book, CC0-1.0)
+#   UNB  unbiasedness: use of group labels before testing, and how the tool accounts for it
+#   PRV  provenance: what is recorded about values and steps
+#   REP  reproducibility (candidate family, not yet confirmed)
+#   UNC  uncertainty reporting (candidate family, not yet confirmed)
+# Criterion status: agreed | candidate. Verdicts: "✓", "✗", "not claimed".
+
+schema: 1
+standards_source:
+  repository: https://github.com/ropensci/statistical-software-review-book
+  commit: 13acd72dde7d7c020c8f8e40f4f58b51c410405d
+  licence: CC0-1.0
+  files: [standards/general.Rmd, standards/eda.Rmd, standards/regression.Rmd]
+
+vocabularies:
+  - id: psi-quant-overlap
+    title: PSI-Quant overlap with PSI-MS (draft, retrieved 2026-12-09)
+    path: vocabularies/psi-quant-overlap.tsv
+    source_url: https://drive.google.com/file/d/1IgSm4pMt-O5ikmXJ4h6tjz-TL6jN24Jq/view
+    sha256: 6967981eb5b89f8c2092089d0972ec3553d36fcd14bee2b23a228e386653fc33
+
+parts:
+  - parts/io.yaml
+  - parts/filtering.yaml
+  - parts/normalisation.yaml
+  - parts/missing_values.yaml
+  - parts/technical_effects.yaml
+  - parts/summarisation.yaml
+  - parts/differential_expression.yaml
+  - parts/transparency.yaml
+  - parts/workflow.yaml
+  - parts/ui.yaml

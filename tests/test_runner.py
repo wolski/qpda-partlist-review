@@ -47,6 +47,7 @@ from support import (
     DATA,
     FAKE_R_LIBS_USER,
     make_executable,
+    replace_in,
 )
 
 
@@ -319,6 +320,14 @@ def test_adversary_run_with_fake_pi(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _fake_report(tmp_path, DATA / "repo" / ALPHA_ADVERSARY_RUN / "adversary.md", monkeypatch)
+    replace_in(
+        tmp_path / "fake-report.md",
+        "  not_run:",
+        "    - label: choice among several normalisation methods\n"
+        "      outcome: confirmed\n"
+        "      reason: Reviewed the documented methods.\n"
+        "  not_run:",
+    )
     monkeypatch.setenv("FAKE_REPORT_NAME", "adversary.md")
     (repo / ALPHA_ADVERSARY_RUN / "adversary.md").unlink()
     result = run(
@@ -338,6 +347,111 @@ def test_adversary_run_with_fake_pi(
     info = load_run_info(destination)
     assert info is not None
     assert (info.harness_version, info.cost_usd, info.tokens) == ("1.8.0", None, None)
+
+
+@pytest.mark.parametrize(
+    ("prompt", "message"),
+    [
+        ("", "feature check mismatch.*choice among several normalisation methods"),
+        ("Different prompt.", "prompt_check must match the recorded result"),
+    ],
+)
+def test_invalid_adversary_is_rejected_before_saving(
+    repo: Path,
+    tmp_path: Path,
+    fake_bin: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    prompt: str,
+    message: str,
+) -> None:
+    _fake_report(tmp_path, repo / ALPHA_ADVERSARY_RUN / "adversary.md", monkeypatch)
+    monkeypatch.setenv("FAKE_REPORT_NAME", "adversary.md")
+    if prompt:
+        replace_in(repo / ALPHA_RUN / "session.jsonl", "Part: normalisation", prompt)
+    destination = repo / ALPHA_ADVERSARY_RUN
+    (destination / "adversary.md").unlink()
+    with pytest.raises(QpdaError, match=message):
+        run(
+            repo,
+            "alpha",
+            "normalisation",
+            "pi",
+            "anthropic/claude-sonnet-4-5",
+            kind="adversary",
+            report=repo / ALPHA_RUN / "report.md",
+            workdir_base=tmp_path,
+        )
+    assert not (destination / "adversary.md").exists()
+
+
+def test_review_with_wrong_resolved_commit_is_rejected_before_saving(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
+    replace_in(
+        tmp_path / "fake-report.md",
+        "commit: a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+        "commit: main",
+    )
+    with pytest.raises(QpdaError, match=r"alphalib.*at commit a1b2"):
+        run(repo, "alpha", "normalisation", "claude-code", "new-model", workdir_base=tmp_path)
+    assert not (repo / ALPHA_RUN.parent / "claude-code-new-model").exists()
+
+
+def test_review_checks_only_component_pins_for_the_part(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "papers:",
+        "  - name: uiapp\n    repository: https://example.org/uiapp\n    version: v1.0\n"
+        "    licence: MIT\n    language: R\n    parts: [ui]\npapers:",
+    )
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
+    result = run(
+        repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path
+    )
+    assert result.destination == repo / ALPHA_RUN
+
+
+def test_review_for_an_annotated_tag_uses_its_commit(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    git = ["git", "-C", str(source)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run(
+        [
+            *git,
+            "-c",
+            "user.name=Reviewer",
+            "-c",
+            "user.email=reviewer@example.org",
+            "commit",
+            "--allow-empty",
+            "--no-gpg-sign",
+            "-qm",
+            "Fixture commit",
+        ],
+        check=True,
+    )
+    subprocess.run([*git, "tag", "--no-sign", "-a", "v1.2.0", "-m", "Fixture tag"], check=True)
+    commit = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+    remote = "https://example.org/alpha/alphalib"
+    replace_in(repo / "tools/alpha.yaml", remote, str(source))
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
+    report = tmp_path / "fake-report.md"
+    report.write_text(
+        report.read_text(encoding="utf-8")
+        .replace(remote, str(source))
+        .replace("a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", commit),
+        encoding="utf-8",
+    )
+    result = run(
+        repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path
+    )
+    assert result.destination == repo / ALPHA_RUN
 
 
 def test_run_info_records_a_failed_prompt_check(

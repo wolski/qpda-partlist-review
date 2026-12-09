@@ -1,6 +1,6 @@
 # Features
 
-<!-- Rendered from partlist.yaml by `qpda sync`; edit partlist.yaml, not this file. -->
+<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->
 
 Feature rows record what a tool offers. They carry no verdict: a tool is not marked down for lacking a method. A review answers each row of its part:
 

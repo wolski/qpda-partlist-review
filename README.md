@@ -17,7 +17,9 @@ Here each cell of the comparison is backed by a review of one part of one tool a
 
 ## How it works
 
-The part list, [partlist.yaml](partlist.yaml), is a form with ten parts: IO, Filtering, Normalisation, Missing values, Technical-effect correction, Summarisation, Differential expression, Transparency, Workflow and UI. Each part has feature rows and criteria ([docs/partlist.md](docs/partlist.md)).
+The [part-list manifest](config/partlist.yaml) lists ten parts in display order: IO, Filtering, Normalisation, Missing values, Technical-effect correction, Summarisation, Differential expression, Transparency, Workflow and UI. Each part has feature rows and criteria ([docs/partlist.md](docs/partlist.md)).
+
+Edit the corresponding YAML file under `config/parts/` to change a criterion or feature row. `qpda sync` generates the public tables and the Markdown part list bundled with each skill. `make check` detects drift between the source and any generated copy. Reports identify criteria by ID and feature rows by their exact label.
 
 The input for a tool is only its repositories, pinned versions and paper DOIs ([docs/tool-entry.md](docs/tool-entry.md)). A review fills in one part of the form:
 
@@ -51,10 +53,10 @@ Search engines and quantifiers, closed-source tools and affinity proteomics are 
    uv sync --group dev --group workflow --group docs
    .venv/bin/qpda run <tool> <part> --harness claude-code --model <model>
    .venv/bin/qpda run <tool> <part> --harness pi --model <provider>/<model>
-   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1   # all tools, parts and models in config.yaml
+   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1   # tools, parts and models from the review grid
    ```
 
-3. Commit the reports with their session files, add the proposed feature rows to `partlist.yaml`, and open a pull request. The [template](.github/pull_request_template.md) has the submission checklist.
+3. Commit the reports with their session files, add the proposed feature rows to the corresponding files under `config/parts/`, and open a pull request. The [template](.github/pull_request_template.md) has the submission checklist.
 4. Before merging, two people from outside the tool's team each add an adversary review, with its report and session file.
 
 ## Licences

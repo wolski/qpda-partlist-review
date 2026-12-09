@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0
+
+- The criteria page links each standard code to its definition in the rOpenSci review guide and explains the code prefixes.
+- Both review skills use a single Markdown part list generated from the same source as the public tables.
+- The website configuration, assembled comparison and HTML build now live under `docs/`.
+- The review grid and part-list manifest now live under `config/`, with one YAML file per part.
+- Validate component pins and adversary coverage before saving new reports, and show unchecked items in archived reports.
+- Display containerised non-interactive workflow execution as one PrePAIReD row.
+- Show verdict reasons in a collapsed section within each part tab, with reports and defects in Review details.
+- Add a top-level Overview with all-model and per-model tabs showing checkmarks out of possible votes, by tool and part and in total.

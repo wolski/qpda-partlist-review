@@ -1,4 +1,4 @@
-# Review grid: every part of every tool, by every model in config.yaml, then an
+# Review grid: every part of every tool, by every model in config/review-grid.yaml, then an
 # adversary review of each report by the next model, then the comparison.
 #   .venv/bin/snakemake -s workflow.smk -n                              # what would run
 #   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1 codex=2    # run
@@ -15,7 +15,7 @@ from workflow_helpers import (
     tool_ids,
 )
 
-configfile: "config.yaml"
+configfile: "config/review-grid.yaml"
 
 ROOT = Path(workflow.basedir)
 QPDA = ".venv/bin/qpda"
@@ -29,7 +29,7 @@ wildcard_constraints:
 
 rule all:
     input:
-        site="public/index.html",
+        site="docs/site/index.html",
 
 
 # Reviews are expensive: inputs are ancient(), so editing a tool entry, the part list or a
@@ -37,7 +37,7 @@ rule all:
 rule review:
     input:
         tool=ancient("tools/{tool}.yaml"),
-        partlist=ancient("partlist.yaml"),
+        partlist=ancient("config/partlist.yaml"),
         prompt=ancient("prompts/review.md"),
     output:
         report="reviews/{tool}/{part}/{label}/report.md",
@@ -74,7 +74,8 @@ rule adversary:
 
 rule profile:
     input:
-        tool=ancient("tools/{tool}.yaml"),
+        tool="tools/{tool}.yaml",
+        profiler="src/qpda_partlist_review/profile.py",
     output:
         profile="tools/{tool}.profile.json",
     log:
@@ -85,11 +86,14 @@ rule profile:
 
 rule assemble:
     input:
+        partlist="config/partlist.yaml",
+        parts=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "config/parts").glob("*.yaml")),
+        tools=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "tools").glob("*.yaml")),
         reviews=review_targets(ROOT, config),
         adversary=adversary_targets(ROOT, config),
         profiles=expand("tools/{tool}.profile.json", tool=tool_ids(ROOT, config)),
     output:
-        comparison="comparison.md",
+        comparison="docs/site-src/index.md",
     log:
         "logs/assemble.log",
     shell:
@@ -98,9 +102,13 @@ rule assemble:
 
 rule site:
     input:
-        comparison="comparison.md",
+        comparison="docs/site-src/index.md",
+        config="docs/mkdocs.yml",
+        review_grid="config/review-grid.yaml",
+        pages=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "docs").glob("*.md")),
+        stylesheet="docs/assets/site.css",
     output:
-        site="public/index.html",
+        site="docs/site/index.html",
     log:
         "logs/site.log",
     shell:

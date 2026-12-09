@@ -1,0 +1,11 @@
+schema: 1
+tool: msmu
+title: mSMU
+components:
+  - name: msmu
+    repository: https://github.com/bertis-informatics/msmu
+    version: v0.4.5
+    licence: BSD-3-Clause
+    language: Python
+papers:
+  - doi: 10.64898/2026.01.07.698308

@@ -1,11 +1,13 @@
-"""Tests for reading partlist.yaml."""
+"""Tests for reading the part-list manifest and its part files."""
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
 
+from qpda_partlist_review.catalog import catalog_page
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import find_root, load_partlist
 from support import REPO_ROOT, replace_in
@@ -31,14 +33,55 @@ def test_real_partlist_is_valid() -> None:
     assert all(part.criteria for part in partlist.parts)
 
 
+def test_feature_metadata_resolves_to_the_pinned_catalog() -> None:
+    partlist = load_partlist(REPO_ROOT)
+    feature = next(f for f in partlist.part("summarisation").features if f.id == "maxlfq")
+    assert (
+        feature.description
+        == "Summarises peptide intensities into protein abundances using MaxLFQ."
+    )
+    (ref,) = feature.psi_terms
+    assert ref.relation == "exact"
+    assert ref.term.label == "MaxLFQ"
+    assert ref.term.parents == "UserAppliedAggregation"
+    assert ref.term.psi_ms_relation == "related"
+    assert '"id": "R8Y2pCA0SWM8tL7WuES2vzl"' in catalog_page(partlist)
+
+
+def test_a_feature_cannot_link_to_an_unknown_snapshot(repo: Path) -> None:
+    part = repo / "config/parts/normalisation.yaml"
+    replace_in(
+        part,
+        "  - label: median centring",
+        """  - label: median centring
+    psi_terms:
+      - snapshot: missing-snapshot
+        term_id: missing-term
+        relation: exact""",
+    )
+    with pytest.raises(QpdaError, match="unknown vocabulary snapshot 'missing-snapshot'"):
+        load_partlist(repo)
+
+
+def test_a_feature_cannot_link_to_an_unknown_term(tmp_path: Path) -> None:
+    shutil.copytree(REPO_ROOT / "config", tmp_path / "config")
+    replace_in(
+        tmp_path / "config/parts/summarisation.yaml",
+        "term_id: R8Y2pCA0SWM8tL7WuES2vzl",
+        "term_id: missing-term",
+    )
+    with pytest.raises(QpdaError, match="unknown term 'missing-term' in 'psi-quant-overlap'"):
+        load_partlist(tmp_path)
+
+
 def test_unknown_part_names_the_known_parts(repo: Path) -> None:
     with pytest.raises(QpdaError, match=r"unknown part 'io'.*normalisation, ui"):
         load_partlist(repo).part("io")
 
 
 def test_find_root_walks_up_to_partlist(repo: Path) -> None:
-    nested = repo / "reviews" / "alpha"
-    assert find_root(nested) == repo.resolve()
+    for nested in (repo / "reviews" / "alpha", repo / "config" / "parts"):
+        assert find_root(nested) == repo.resolve()
 
 
 def test_find_root_fails_without_partlist(tmp_path: Path) -> None:
@@ -47,31 +90,54 @@ def test_find_root_fails_without_partlist(tmp_path: Path) -> None:
 
 
 def test_criterion_status_is_validated(repo: Path) -> None:
-    replace_in(repo / "partlist.yaml", "status: agreed", "status: proposed")
+    replace_in(repo / "config/parts/normalisation.yaml", "status: agreed", "status: proposed")
     with pytest.raises(QpdaError, match='"proposed" is not one of "agreed", "candidate"'):
         load_partlist(repo)
 
 
 @pytest.mark.parametrize(
-    ("old", "new", "message"),
+    ("file", "old", "new", "message"),
     [
-        ("schema: 1", "schema: 2", "unsupported schema 2"),
-        ("  - id: ui", "  - id: normalisation", "duplicate part id 'normalisation'"),
-        ("id: NRM-PRV-RAW", "id: NRM-STD-DOC", "duplicate criterion id 'NRM-STD-DOC'"),
+        ("partlist.yaml", "schema: 1", "schema: 2", "unsupported schema 2"),
+        ("parts/ui.yaml", "id: ui", "id: normalisation", "duplicate part id 'normalisation'"),
         (
+            "parts/normalisation.yaml",
+            "id: NRM-PRV-RAW",
+            "id: NRM-STD-DOC",
+            "duplicate criterion id 'NRM-STD-DOC'",
+        ),
+        (
+            "parts/normalisation.yaml",
             "label: median centring",
             "label: choice among several normalisation methods",
             "duplicate feature",
         ),
-        ("    title: UI\n", "", "missing key 'title'"),
-        ("covers: Interactive use, graphical or web.", "covers: [", "invalid YAML"),
-        ("standards: [G1.0, G1.3]", "standards: G1.0", "expected a list"),
-        ("standards: [G1.0, G1.3]", "standards: [1.0]", r"standards\[0\]: expected a string"),
-        ("schema: 1", "schema: one", "expected an integer"),
+        ("parts/ui.yaml", "title: UI\n", "", "missing key 'title'"),
+        (
+            "parts/ui.yaml",
+            "covers: Interactive use, graphical or web.",
+            "covers: [",
+            "invalid YAML",
+        ),
+        (
+            "parts/normalisation.yaml",
+            "standards: [G1.0, G1.3]",
+            "standards: G1.0",
+            "expected a list",
+        ),
+        (
+            "parts/normalisation.yaml",
+            "standards: [G1.0, G1.3]",
+            "standards: [1.0]",
+            r"standards\[0\]: expected a string",
+        ),
+        ("partlist.yaml", "schema: 1", "schema: one", "expected an integer"),
     ],
 )
-def test_invalid_partlist_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
-    replace_in(repo / "partlist.yaml", old, new)
+def test_invalid_partlist_is_rejected(
+    repo: Path, file: str, old: str, new: str, message: str
+) -> None:
+    replace_in(repo / "config" / file, old, new)
     with pytest.raises(QpdaError, match=message):
         load_partlist(repo)
 
@@ -82,6 +148,19 @@ def test_missing_partlist_is_reported(tmp_path: Path) -> None:
 
 
 def test_partlist_must_be_a_mapping(repo: Path) -> None:
-    (repo / "partlist.yaml").write_text("- a list\n", encoding="utf-8")
+    (repo / "config/partlist.yaml").write_text("- a list\n", encoding="utf-8")
     with pytest.raises(QpdaError, match="expected a mapping"):
+        load_partlist(repo)
+
+
+def test_manifest_controls_part_order_and_names_missing_parts(repo: Path) -> None:
+    manifest = repo / "config/partlist.yaml"
+    replace_in(
+        manifest,
+        "- parts/normalisation.yaml\n  - parts/ui.yaml",
+        "- parts/ui.yaml\n  - parts/normalisation.yaml",
+    )
+    assert load_partlist(repo).part_ids() == ("ui", "normalisation")
+    replace_in(manifest, "parts/ui.yaml", "parts/missing.yaml")
+    with pytest.raises(QpdaError, match=r"parts/missing\.yaml: file not found"):
         load_partlist(repo)

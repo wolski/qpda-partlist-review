@@ -1,0 +1,42 @@
+id: workflow
+title: Workflow
+covers: Running a full analysis from inputs to results.
+prepaired_rows:
+  - "Containerised, non-interactive workflow execution"
+  - Pre-execution parameter validation
+  - Arbitrary module order / restart from any step
+criteria:
+  - id: WRK-REP-RECORD
+    family: REP
+    status: candidate
+    statement: Tool version, parameters and random seeds are recorded with the results.
+    standards: []
+  - id: WRK-REP-RERUN
+    family: REP
+    status: candidate
+    statement: Rerunning with the same inputs and parameters gives identical results, shown by a test or documented procedure.
+    standards: [G5.5]
+  - id: WRK-STD-EXTTEST
+    family: STD
+    status: agreed
+    statement: End-to-end tests run the workflow on example data.
+    standards: [G5.10, G5.12]
+features:
+  - id: noninteractive_config_run
+    label: full run without interaction, from a configuration file
+    description: Runs the full analysis non-interactively from a configuration file.
+    prepaired_row: Containerised, non-interactive workflow execution
+  - id: container_image
+    label: container image (Docker, Apptainer)
+    description: Provides a container image for running the analysis with Docker or Apptainer.
+  - id: parameter_validation
+    label: pre-execution parameter validation
+    description: Checks analysis parameters before processing begins.
+    prepaired_row: Pre-execution parameter validation
+  - id: workflow_restart
+    label: re-entry or restart from any step
+    description: Restarts or re-enters the workflow from an intermediate step.
+    prepaired_row: Arbitrary module order / restart from any step
+  - id: workflow_manager
+    label: workflow manager integration (Nextflow, Snakemake)
+    description: Provides integration with a workflow manager such as Nextflow or Snakemake.

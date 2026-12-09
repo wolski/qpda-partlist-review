@@ -12,6 +12,8 @@ from qpda_partlist_review.reports import (
     Defect,
     FeatureFinding,
     NewFeature,
+    ReviewedComponent,
+    check_adversary_complete,
     check_complete,
     front_matter,
     load_adversary,
@@ -20,7 +22,20 @@ from qpda_partlist_review.reports import (
 from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
 ALPHA_BLOB = "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
-ALPHA_PINS = {"alphalib": "v1.2.0"}
+ALPHA_PINS = (
+    ReviewedComponent(
+        "alphalib",
+        "https://example.org/alpha/alphalib",
+        "v1.2.0",
+        "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+    ),
+    ReviewedComponent(
+        "alphaapp",
+        "https://example.org/alpha/alphaapp",
+        "0123456789abcdef0123456789abcdef01234567",
+        "0123456789abcdef0123456789abcdef01234567",
+    ),
+)
 
 
 def test_load_review(repo: Path) -> None:
@@ -202,55 +217,88 @@ def test_empty_and_missing_reports(tmp_path: Path) -> None:
         front_matter(path)
 
 
-def _check(repo: Path, run: Path, pins: dict[str, str]) -> None:
+def _check(repo: Path, run: Path) -> None:
     partlist = load_partlist(repo)
     report = repo / run / "report.md"
-    check_complete(load_review(report, partlist), partlist.part("normalisation"), pins, "report")
+    check_complete(
+        load_review(report, partlist), partlist.part("normalisation"), ALPHA_PINS, "report"
+    )
 
 
 def test_complete_review_passes(repo: Path) -> None:
-    _check(repo, ALPHA_RUN, ALPHA_PINS)
-    _check(repo, ALPHA_RUN, {"alphalib": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"})
+    _check(repo, ALPHA_RUN)
 
 
 @pytest.mark.parametrize(
-    ("old", "new", "pins", "message"),
+    ("old", "new", "message"),
     [
         (
             '    - criterion: NRM-UNC-REPORT\n      verdict: "not claimed"\n'
             '      reason: "Normalisation reports no uncertainty. See 3."\n',
             "",
-            ALPHA_PINS,
             "no verdict for NRM-UNC-REPORT",
         ),
-        ("#L10-L20", "#L10-L20", {"other": "v1"}, "component 'alphalib' is not in the tool entry"),
+        ("name: alphaapp", "name: other", "component mismatch.*alphaapp.*other"),
+        ("name: alphaapp", "name: alphalib", "duplicate component 'alphalib'"),
         (
-            "#L10-L20",
-            "#L10-L20",
-            {"alphalib": "ffffffffffffffffffffffffffffffffffffffff"},
-            "but the tool entry pins ffffffffffffffffffffffffffffffffffffffff",
+            "    - name: alphaapp\n"
+            "      repository: https://example.org/alpha/alphaapp\n"
+            '      version: "0123456789abcdef0123456789abcdef01234567"\n'
+            '      commit: "0123456789abcdef0123456789abcdef01234567"\n',
+            "",
+            "component mismatch.*missing.*alphaapp",
         ),
+        (
+            "repository: https://example.org/alpha/alphalib",
+            "repository: https://example.org/other/alphalib",
+            "alphalib.*must use repository",
+        ),
+        ("commit: a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", "commit: v1.2.0", "at commit a1b2"),
+        ("version: v1.2.0", "version: v1.3.0", "must report version 'v1.2.0'"),
         (
             "alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/R/normalise.R#L10-L20",
             "alphalib/blob/main/R/normalise.R#L10-L20",
-            ALPHA_PINS,
             "feature 'median centring': .* does not start with",
         ),
     ],
 )
 def test_incomplete_or_unpinned_review_is_rejected(
-    repo: Path, old: str, new: str, pins: dict[str, str], message: str
+    repo: Path, old: str, new: str, message: str
 ) -> None:
     replace_in(repo / ALPHA_RUN / "report.md", old, new)
     with pytest.raises(QpdaError, match=message):
-        _check(repo, ALPHA_RUN, pins)
+        _check(repo, ALPHA_RUN)
 
 
 def test_review_without_a_feature_row_is_rejected(repo: Path) -> None:
     report = repo / CODEX_RUN / "report.md"
     replace_in(report, '    - label: median centring\n      status: "not found"\n', "")
     with pytest.raises(QpdaError, match="no entry for the feature rows median centring"):
-        _check(repo, CODEX_RUN, ALPHA_PINS)
+        _check(repo, CODEX_RUN)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("label: robust z-score", "label: median centring", "duplicate feature check"),
+        ("label: robust z-score", "label: unexpected", "feature check mismatch.*unexpected"),
+        (
+            '    - criterion: NRM-PRV-RAW\n      outcome: "disputed"\n'
+            '      reason: "Raw values are kept in slot raw. See 2."\n',
+            "",
+            "verdict check mismatch.*NRM-PRV-RAW",
+        ),
+        ("model: claude-opus-4-1", "model: different-model", "reviewed_report must identify"),
+    ],
+)
+def test_fresh_adversary_checks_match_target(repo: Path, old: str, new: str, message: str) -> None:
+    partlist = load_partlist(repo)
+    review = load_review(repo / ALPHA_RUN / "report.md", partlist)
+    path = repo / ALPHA_ADVERSARY_RUN / "adversary.md"
+    replace_in(path, old, new)
+    adversary = load_adversary(path, partlist)
+    with pytest.raises(QpdaError, match=message):
+        check_adversary_complete(adversary, review, True, str(path))
 
 
 def test_unclear_feature_needs_a_note(repo: Path) -> None:

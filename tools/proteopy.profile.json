@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "tool": "proteopy",
+  "measured_on": "2026-12-09",
+  "components": [
+    {
+      "name": "proteopy",
+      "repository": "https://github.com/UKHD-NP/proteopy",
+      "version": "v0.1.1",
+      "first_commit": "2025-05-21",
+      "last_commit": "2026-03-24",
+      "commits": 370,
+      "contributors": 4,
+      "tags": 2,
+      "stats": {
+        "revision": "75b031b20837be74f75e3f2be47acb2148a52be7",
+        "first_revision": "c54c2548c9c27380e669747811356143c3f8e0c8",
+        "last_revision": "75b031b20837be74f75e3f2be47acb2148a52be7",
+        "first_ai_date": "2025-09-24",
+        "first_ai_revision": "bb547ae49998c7266394b37cc5049a61d7902ae3",
+        "ai_commits": 7,
+        "source_lines": 16997,
+        "ci_paths": [
+          ".github/workflows/format-code_perform-tests_on_push-pr.yaml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/UKHD-NP/proteopy; git log v0.1.1; git tag --merged v0.1.1; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.64898/2026.03.31.715273",
+      "cited_by_count": 5,
+      "source": "https://api.openalex.org/works/doi:10.64898/2026.03.31.715273"
+    }
+  ]
+}

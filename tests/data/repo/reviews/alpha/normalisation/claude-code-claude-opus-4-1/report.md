@@ -12,6 +12,10 @@ qpda:
       repository: https://example.org/alpha/alphalib
       version: v1.2.0
       commit: a1b2c3d4e5f60718293a4b5c6d7e8f9012345678
+    - name: alphaapp
+      repository: https://example.org/alpha/alphaapp
+      version: "0123456789abcdef0123456789abcdef01234567"
+      commit: "0123456789abcdef0123456789abcdef01234567"
   harness: claude-code 2.1.309
   model: claude-opus-4-1
   skill: qpda-review

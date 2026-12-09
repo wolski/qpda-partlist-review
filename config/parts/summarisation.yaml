@@ -1,0 +1,52 @@
+id: summarisation
+title: Summarisation
+covers: Rolling precursor or peptide values up to proteins.
+criteria:
+  - id: SUM-STD-DOC
+    family: STD
+    status: agreed
+    statement: Each method is documented with a primary reference and its assumptions.
+    standards: [G1.0, G1.3]
+  - id: SUM-UNB-LABELS
+    family: UNB
+    status: agreed
+    statement: Summarisation does not use group labels.
+    standards: []
+  - id: SUM-PRV-LINK
+    family: PRV
+    status: agreed
+    statement: Each protein value keeps the link to the precursors or peptides that produced it.
+    standards: []
+  - id: SUM-STD-TEST
+    family: STD
+    status: agreed
+    statement: Methods are tested against known results and edge cases (single peptide, all missing).
+    standards: [G5.4, G5.8a, G5.8c]
+features:
+  - id: sum_or_top_n
+    label: sum or top-N
+    description: Summarises input intensities by summing them or aggregating the N highest-intensity inputs.
+    psi_terms:
+      - snapshot: psi-quant-overlap
+        term_id: R7hfEqMI8bmmgJbQqdTrBx2
+        relation: narrower
+  - id: median_polish
+    label: median polish or Tukey's median polish
+    description: Uses Tukey’s median polish to summarise peptide-level measurements into protein abundances.
+    psi_terms:
+      - snapshot: psi-quant-overlap
+        term_id: R52OG1mpHsIeH7tjw2Fbl5
+        relation: exact
+  - id: maxlfq
+    label: MaxLFQ
+    description: Summarises peptide intensities into protein abundances using MaxLFQ.
+    psi_terms:
+      - snapshot: psi-quant-overlap
+        term_id: R8Y2pCA0SWM8tL7WuES2vzl
+        relation: exact
+  - id: robust_linear_model
+    label: robust linear model per protein
+    description: Fits a robust linear model per protein to summarise its peptide measurements.
+  - id: peptide_model_without_summarisation
+    label: peptide-level model without summarisation
+    description: Fits a model to peptide-level measurements directly, without first rolling them up to protein intensities.

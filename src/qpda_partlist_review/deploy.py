@@ -1,4 +1,4 @@
-"""Publishing the built site: copy ``public/`` to a web folder with rsync over SSH.
+"""Publishing the built site: copy ``docs/site/`` to a web folder with rsync over SSH.
 
 The target is not part of this repository; it is read from the environment.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
 
-SITE_DIR = "public"
+SITE_DIR = Path("docs/site")
 """Folder of the built site, relative to the repository root."""
 
 TARGET_VARIABLE = "QPDA_DEPLOY_TARGET"

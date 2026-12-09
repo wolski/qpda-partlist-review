@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.prompts import PROMPT_FILES, prompt_kind, render_prompt
-from support import REPO_ROOT
+from qpda_partlist_review.prompts import PROMPT_FILES, PromptKind, prompt_kind, render_prompt
+from support import REPO_ROOT, replace_in
 
 ALPHA_REVIEW_PROMPT = """\
 Use the qpda-review skill to review one part of one tool.
@@ -36,6 +36,16 @@ def test_adversary_prompt_lists_every_component_of_the_tool(repo: Path) -> None:
         "- alphaapp: https://example.org/alpha/alphaapp at "
         "0123456789abcdef0123456789abcdef01234567\n\nInputs"
     ) in prompt
+
+
+@pytest.mark.parametrize("kind", ["review", "adversary"])
+def test_prompt_only_includes_components_configured_for_the_part(
+    repo: Path, kind: PromptKind
+) -> None:
+    replace_in(repo / "tools/alpha.yaml", "papers:", "    parts: [ui]\npapers:")
+    assert "- alphalib:" in render_prompt(repo, kind, "alpha", "normalisation")
+    assert "- alphaapp:" not in render_prompt(repo, kind, "alpha", "normalisation")
+    assert "- alphaapp:" in render_prompt(repo, kind, "alpha", "ui")
 
 
 def test_unknown_part_is_rejected(repo: Path) -> None:

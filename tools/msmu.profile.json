@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "tool": "msmu",
+  "measured_on": "2026-12-09",
+  "components": [
+    {
+      "name": "msmu",
+      "repository": "https://github.com/bertis-informatics/msmu",
+      "version": "v0.4.5",
+      "first_commit": "2025-01-14",
+      "last_commit": "2026-10-28",
+      "commits": 663,
+      "contributors": 4,
+      "tags": 52,
+      "stats": {
+        "revision": "fafd424cfe6f96e45f34524878d6983b5c4d4d82",
+        "first_revision": "f1a72885ed2fe9eba11a04db48ef680dbc068915",
+        "last_revision": "fafd424cfe6f96e45f34524878d6983b5c4d4d82",
+        "first_ai_date": "2026-07-03",
+        "first_ai_revision": "67cfecb2809348403d6b42b491eb284c52cb8a99",
+        "ai_commits": 1,
+        "source_lines": 14099,
+        "ci_paths": [
+          ".github/workflows/release.yml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bertis-informatics/msmu; git log v0.4.5; git tag --merged v0.4.5; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.64898/2026.01.07.698308",
+      "cited_by_count": 2,
+      "source": "https://api.openalex.org/works/doi:10.64898/2026.01.07.698308"
+    }
+  ]
+}

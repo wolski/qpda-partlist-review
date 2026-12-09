@@ -1,0 +1,37 @@
+id: filtering
+title: Filtering
+covers: Removing precursors, peptides, proteins or samples by score, detection count or other rules before analysis.
+criteria:
+  - id: FLT-STD-DOC
+    family: STD
+    status: agreed
+    statement: Each filter is documented with its rule and, where it implements a published method, a primary reference.
+    standards: [G1.0, G1.3]
+  - id: FLT-UNB-LABELS
+    family: UNB
+    status: agreed
+    statement: Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering).
+    standards: []
+  - id: FLT-PRV-RECORD
+    family: PRV
+    status: agreed
+    statement: Every removed value, feature or sample is recorded with the rule that removed it and can be recovered.
+    standards: []
+  - id: FLT-STD-TEST
+    family: STD
+    status: agreed
+    statement: Filters are tested against known results and edge cases (empty input, all-missing rows).
+    standards: [G5.4, G5.8a, G5.8c]
+features:
+  - id: score_filter
+    label: filter by q-value or score
+    description: Removes identifications or values that fail a q-value or score threshold.
+  - id: peptide_count_filter
+    label: filter by number of peptides per protein
+    description: Drops proteins with fewer than a specified number of supporting peptides.
+  - id: overall_detection_filter
+    label: filter by detection count across all samples
+    description: Keeps features that meet a detection count across all samples.
+  - id: group_detection_filter
+    label: filter by detection count per group
+    description: Keeps features according to a detection count calculated within experimental groups.

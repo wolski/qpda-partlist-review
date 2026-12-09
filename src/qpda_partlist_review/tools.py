@@ -6,10 +6,23 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.fields import integer, mapping, mappings, read_yaml, text, unique
+from qpda_partlist_review.fields import (
+    integer,
+    mapping,
+    mappings,
+    one_of,
+    read_yaml,
+    text,
+    texts,
+    unique,
+)
+from qpda_partlist_review.partlist import load_partlist
 
 TOOLS_DIR = "tools"
 """Folder of the tool entries, relative to the repository root."""
+
+ARCHIVED_TOOLS_DIR = f"{TOOLS_DIR}/archived"
+"""Tool entries kept for provenance after removal from the review grid."""
 
 
 @dataclass(frozen=True)
@@ -21,6 +34,7 @@ class Component:
     version: str
     licence: str
     language: str
+    parts: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -34,6 +48,10 @@ class ToolEntry:
     title: str
     components: tuple[Component, ...]
     papers: tuple[str, ...]
+
+    def components_for(self, part: str) -> tuple[Component, ...]:
+        """Return the repositories configured for a review of this part."""
+        return tuple(c for c in self.components if c.parts is None or part in c.parts)
 
 
 def tool_path(root: Path, tool_id: str) -> Path:
@@ -58,7 +76,7 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
 
     Raises:
         QpdaError: If the entry is missing or malformed, its tool id disagrees with the file
-            name, or two components share a name.
+            name, component names repeat, or component scopes refer to or leave out parts.
     """
     path = tool_path(root, tool_id)
     where = f"{TOOLS_DIR}/{path.name}"
@@ -78,15 +96,32 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
     )
     if entry.tool != tool_id:
         raise QpdaError(f"{where}: tool is {entry.tool!r}, but the file name says {tool_id!r}")
+    if not entry.components:
+        raise QpdaError(f"{where}.components: expected at least one repository")
     unique([component.name for component in entry.components], "component", where)
+    if any(component.parts is not None for component in entry.components):
+        part_ids = load_partlist(root).part_ids()
+        for component in entry.components:
+            for part in component.parts or ():
+                one_of(part, part_ids, f"{where}: component {component.name!r} parts")
+        uncovered = [part for part in part_ids if not entry.components_for(part)]
+        if uncovered:
+            raise QpdaError(f"{where}: no component configured for {', '.join(uncovered)}")
     return entry
 
 
 def _component(data: dict[str, object], where: str) -> Component:
+    parts = None
+    if "parts" in data:
+        parts = texts(data, "parts", where)
+        if not parts:
+            raise QpdaError(f"{where}.parts: expected at least one part id")
+        unique(list(parts), "part id", f"{where}.parts")
     return Component(
         name=text(data, "name", where),
         repository=text(data, "repository", where),
         version=text(data, "version", where),
         licence=text(data, "licence", where),
         language=text(data, "language", where),
+        parts=parts,
     )
