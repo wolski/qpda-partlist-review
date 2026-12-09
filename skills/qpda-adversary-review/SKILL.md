@@ -5,7 +5,7 @@ description: Adversarially check one qpda-review report. Re-verify each verdict 
 
 # QPDA adversary review
 
-You check **one review report** of one part of one tool and write `adversary.md`. You are not writing a new review: you try to refute the given one. Paths below are relative to this skill's directory.
+You check **one review report** of one part of one tool and write `adversary.md`. You are not writing a new review: you try to refute the given one. Paths under `references/` are relative to this skill's directory; all other paths, such as `./input/report.md`, `src/<name>` and `./adversary.md`, are relative to the working directory.
 
 ## Discipline: a verdict is a hypothesis
 
@@ -39,7 +39,10 @@ Adapted from verify-review-findings: confirm or refute each verdict against the 
 1. **Prompt check.** Read `input/prompt_check.txt` and record `"passed"` or `"failed"`. A failed check is reported in the headline; continue with the other checks.
 2. **Clone each component** into `./src/<name>`:
    - tag or branch: `git clone --depth 1 --branch <version> <repository> src/<name>`
-   - commit SHA: `git init -q src/<name> && git -C src/<name> fetch -q --depth 1 <repository> <sha> && git -C src/<name> checkout -q --detach FETCH_HEAD`
+   - commit SHA, as three separate commands:
+     - `git init -q src/<name>`
+     - `git -C src/<name> fetch -q --depth 1 <repository> <sha>`
+     - `git -C src/<name> checkout -q --detach FETCH_HEAD`
 3. **Read the session.** List the files the reviewer opened and the commands it ran:
    - Claude Code: `tool_use` blocks in assistant messages, with their inputs
    - pi: tool calls in assistant messages, with their arguments
