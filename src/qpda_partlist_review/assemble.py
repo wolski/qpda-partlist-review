@@ -204,7 +204,7 @@ def comparison_pages(root: Path) -> tuple[str, str]:
         *(f"    {line}" if line else "" for line in details),
     ]
     comparison = "\n".join(lines).rstrip("\n") + "\n"
-    overview = "\n".join(_overview(partlist, tools, ordered))
+    overview = "\n".join(_overview(partlist, entries, ordered, profiles))
     return comparison, overview
 
 
@@ -300,7 +300,6 @@ def _profile_section(
     entries: list[ToolEntry], profiles: dict[str, ToolProfile | None]
 ) -> list[str]:
     components: list[list[str]] = []
-    papers: list[list[str]] = []
     measured: list[str] = []
     for entry in entries:
         profile = profiles[entry.tool]
@@ -310,12 +309,10 @@ def _profile_section(
             if profile
             else {}
         )
-        citations = {p.doi: str(p.cited_by_count) for p in profile.papers} if profile else {}
         components += [
             _component_row(entry.title, c, history.get((c.name, c.repository, c.version)))
             for c in entry.components
         ]
-        papers += [[entry.title, doi, citations.get(doi, MISSING)] for doi in entry.papers]
     header = [
         "Tool",
         "Repository",
@@ -337,9 +334,6 @@ def _profile_section(
         *_table(header, components),
         f"Profile dates · {', '.join(measured) or 'no tools'}",
         "",
-        "Paper citations from OpenAlex",
-        "",
-        *_table(["Tool", "Paper (DOI)", "Cited by"], papers),
     ]
 
 
@@ -367,14 +361,7 @@ def _component_row(tool: str, component: Component, history: GitHistory | None) 
     if stats.first_ai_date and stats.first_ai_revision:
         ai = _commit_link(repo, stats.first_ai_date, stats.first_ai_revision)
         ai += f" ({stats.ai_commits} attributed)"
-    ci = "No repo config"
-    if stats.ci_paths:
-        ci = f"{len(stats.ci_paths)} config(s)"
-        if repo.startswith("https://github.com/"):
-            ci = " ".join(
-                f"[`{Path(path).name}`]({repo}/blob/{stats.revision}/{path})"
-                for path in stats.ci_paths
-            )
+    ci = str(len(stats.ci_paths))
     coverage = "Configured, no report" if stats.coverage_configured else "Unavailable"
     if stats.coverage_percent is not None:
         coverage = f"{stats.coverage_percent:g}%"
@@ -396,7 +383,13 @@ def slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
-def _overview(partlist: Partlist, tools: list[str], runs: list[ReviewRun]) -> list[str]:
+def _overview(
+    partlist: Partlist,
+    entries: list[ToolEntry],
+    runs: list[ReviewRun],
+    profiles: dict[str, ToolProfile | None],
+) -> list[str]:
+    tools = [entry.tool for entry in entries]
     models: dict[str, list[ReviewRun]] = defaultdict(list)
     for run in runs:
         models[run.model()].append(run)
@@ -415,18 +408,34 @@ def _overview(partlist: Partlist, tools: list[str], runs: list[ReviewRun]) -> li
         "",
         "Possible votes assume full coverage by each reviewer who assessed the tool. "
         "Disputed checkmarks still count. "
-        "An em dash (—) means no verdicts are recorded for that cell.",
+        "An em dash (—) marks missing data.",
+        "",
+        "Paper citations sum the OpenAlex counts for each tool's configured papers.",
         "",
     ]
     for index, (title, group) in enumerate(panels):
-        table = _overview_table(partlist, tools, group, show_possible=index == 0)
+        rows = _overview_rows(partlist, tools, group, show_possible=index == 0)
+        if index == 0:
+            rows.append(
+                ["Paper citations", "", *(_citation_total(e, profiles[e.tool]) for e in entries)]
+            )
+        table = _table(["Part", "Criteria", *tools], rows)
         lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
     return lines
 
 
-def _overview_table(
+def _citation_total(entry: ToolEntry, profile: ToolProfile | None) -> str:
+    if profile is None or not entry.papers:
+        return MISSING
+    counts = {paper.doi: paper.cited_by_count for paper in profile.papers}
+    if any(doi not in counts for doi in entry.papers):
+        return MISSING
+    return str(sum(counts[doi] for doi in entry.papers))
+
+
+def _overview_rows(
     partlist: Partlist, tools: list[str], runs: list[ReviewRun], *, show_possible: bool
-) -> list[str]:
+) -> list[list[str]]:
     counts: Counter[tuple[str, str]] = Counter()
     totals: Counter[str] = Counter()
     reviewers: dict[str, set[str]] = defaultdict(set)
@@ -446,7 +455,7 @@ def _overview_table(
         return str(ticks)
 
     total_criteria = sum(len(part.criteria) for part in partlist.parts)
-    rows = [
+    return [
         [
             "**Total**",
             str(total_criteria),
@@ -461,7 +470,6 @@ def _overview_table(
             for part in partlist.parts
         ],
     ]
-    return _table(["Part", "Criteria", *tools], rows)
 
 
 def _tables_section(

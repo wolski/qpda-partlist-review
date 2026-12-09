@@ -43,14 +43,14 @@ The result lands in `adversary/<harness>-<model>/` below the checked run.
 
 ```bash
 .venv/bin/snakemake -s workflow.smk -n                                        # what would run
-.venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1 codex=2      # run
+.venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
 .venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<part>/<run>/report.md -j 1   # redo one review
 ```
 
 | Setting | Where | What it does |
 | --- | --- | --- |
 | `models` | `config/review-grid.yaml` | The reviewing models, in the order of the ring |
-| `local: true` | per model | Marks models served from one shared GPU; `--resources local_gpu=1` runs them one at a time |
+| `local_endpoint` | per local model | Selects the local endpoint resource. `--resources qwen=1 deepseek=1` allows one job per endpoint at a time |
 | `effort` | per Claude Code model | Effort level passed to Claude Code; recorded in `run.json` |
 | `timeout_min` | `config/review-grid.yaml` | Stops a hung run and counts it as failed |
 | `--resources codex=2` | command line | Limits how many Codex runs are active at once |

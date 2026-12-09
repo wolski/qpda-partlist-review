@@ -12,3 +12,5 @@
 - Add a top-level Overview with per-model checkmark counts and an All models tab showing checkmarks out of possible votes.
 - Link the FGCZ logo to Bioinformatics Services in the site footer alongside the ETH Zurich, University of Zurich, and SIB logos.
 - Add ProteoBridge to the tool configurations with pinned apb2, apb-fasta, and apb-catalog repositories.
+- Show OpenAlex citation totals in the All models overview and count CI configuration files in Repository stats.
+- Let Qwen and DeepSeek reviews run in parallel with one job per local endpoint.

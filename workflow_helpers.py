@@ -15,7 +15,7 @@ class Reviewer:
 
     harness: str
     model: str
-    local: bool
+    local_endpoint: str | None = None
     effort: str | None = None
 
     @property
@@ -30,7 +30,7 @@ def reviewers(config: dict[str, Any]) -> list[Reviewer]:
         Reviewer(
             harness=m["harness"],
             model=m["model"],
-            local=bool(m.get("local", False)),
+            local_endpoint=m.get("local_endpoint"),
             effort=m.get("effort"),
         )
         for m in config["models"]
@@ -104,6 +104,6 @@ def codex_slots(config: dict[str, Any], label: str) -> int:
     return 1 if reviewer(config, label).harness == "codex" else 0
 
 
-def gpu_slots(config: dict[str, Any], label: str) -> int:
-    """Return 1 for models on the shared local GPU, else 0."""
-    return 1 if reviewer(config, label).local else 0
+def endpoint_slots(config: dict[str, Any], label: str, endpoint: str) -> int:
+    """Return 1 when the review uses the named local endpoint."""
+    return int(reviewer(config, label).local_endpoint == endpoint)
