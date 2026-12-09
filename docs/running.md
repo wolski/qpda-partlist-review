@@ -10,7 +10,7 @@ Every run leaves three files: the report, the session file that records what the
 uv sync --group dev --group workflow --group docs
 ```
 
-`qpda` is this repository's command line. `workflow.smk` runs the whole grid with Snakemake: every part of every tool by every model in [review-grid.yaml](../config/review-grid.yaml), then the adversary reviews, the tool profiles, the comparison and the site.
+`qpda` is this repository's command line. `workflow.smk` schedules reviews with the models and tools in [review-grid.yaml](../config/review-grid.yaml).
 
 ## One review
 
@@ -39,7 +39,9 @@ A report is never checked by the model that wrote it. In the grid, the models in
 
 The result lands in `adversary/<harness>-<model>/` below the checked run.
 
-## The whole grid
+## Run missing reviews
+
+The default Snakemake target discovers tool entries in `tools/` when the run starts and schedules missing primary reviews with Qwen, DeepSeek, and Codex. Run the same command after adding another tool. A review needs its report and session files.
 
 ```bash
 .venv/bin/snakemake -s workflow.smk -n                                        # what would run
@@ -50,6 +52,7 @@ The result lands in `adversary/<harness>-<model>/` below the checked run.
 | Setting | Where | What it does |
 | --- | --- | --- |
 | `models` | `config/review-grid.yaml` | The reviewing models, in the order of the ring |
+| `default_primary: false` | per model | Reserves a model for explicit review targets and the full grid |
 | `local_endpoint` | per local model | Selects the local endpoint resource. `--resources qwen=1 deepseek=1` allows one job per endpoint at a time |
 | `effort` | per Claude Code model | Effort level passed to Claude Code; recorded in `run.json` |
 | `timeout_min` | `config/review-grid.yaml` | Stops a hung run and counts it as failed |
@@ -60,6 +63,8 @@ Finished reviews are kept. Editing a tool entry, the part list or a prompt does 
 When using Snakemake metadata from before the move into `config/`, add `--rerun-triggers code mtime params software-env`. This skips input-path changes so the manifest move alone does not reschedule completed reviews.
 
 Commit before starting a grid. `run.json` records the commit and whether the working tree had uncommitted changes, and that is the only link between a report and the version of the skill that wrote it.
+
+Run `make docs` to build the site from completed reports. Request the `all` target explicitly to run the full configured review grid, adversary checks, and site build together.
 
 ## How each harness is isolated
 
@@ -138,4 +143,4 @@ The build is not strict: report text is written by models, and the builder reads
 
 On the site a report page shows its results first and the prompt and command log last. The files under `reviews/` stay exactly as the agents wrote them. Text in a report that a browser would read as an HTML tag is escaped, so placeholders such as `<run-dir>` stay visible and a report cannot inject markup.
 
-`qpda deploy` copies `docs/site/` to a web folder with rsync over SSH and then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository. The grid builds the site as its last step but does not deploy it.
+`qpda deploy` copies `docs/site/` to a web folder with rsync over SSH and then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository. The `all` target builds the site locally. Deployment uses the separate command above.
