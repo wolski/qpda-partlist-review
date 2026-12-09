@@ -592,6 +592,15 @@ def run(
     run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
     run_dir.mkdir(parents=True)
     checked = _prepare_adversary_input(root, tool, part, report, run_dir) if report else None
+    if checked is None:
+        part_spec = load_partlist(root).part(part)
+        input_dir = run_dir / INPUT_DIR
+        input_dir.mkdir()
+        (input_dir / "scope.json").write_text(
+            json.dumps({"feature_labels": part_spec.feature_labels()}, ensure_ascii=False, indent=2)
+            + "\n",
+            encoding="utf-8",
+        )
     agent_dir = pi_agent_dir_default() if pi_agent_dir is None else pi_agent_dir
     home = codex_home_default() if codex_home is None else codex_home
     command = _command(root, harness, kind, model, prompt, run_dir, agent_dir, effort)
@@ -655,6 +664,14 @@ def _prepare_adversary_input(
     shutil.copyfile(session, input_dir / SESSION_FILE)
     prompt_check = check_prompt(root, report.parent)
     (input_dir / "prompt_check.txt").write_text(prompt_check.summary(), encoding="utf-8")
+    scope = {
+        "reviewed_report": {"harness": review.harness, "model": review.model},
+        "criterion_ids": [verdict.criterion for verdict in review.verdicts],
+        "feature_labels": sorted(review.feature_labels_to_check()),
+    }
+    (input_dir / "scope.json").write_text(
+        json.dumps(scope, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     return review, prompt_check.passed
 
 
