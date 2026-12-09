@@ -5,7 +5,7 @@ description: Review one part (for example Missing values or Differential express
 
 # QPDA part review
 
-You review **one part of one tool** and write `report.md`. The part list is a form: for the part you fill its feature table (what the tool offers, linked to the code) and judge its criteria. The parts, their criteria, their feature rows and the standards they cite are fixed in this skill's `references/`; you apply them. Only features may be added, as proposed new rows. Paths below are relative to this skill's directory.
+You review **one part of one tool** and write `report.md`. The part list is a form: for the part you fill its feature table (what the tool offers, linked to the code) and judge its criteria. The parts, their criteria, their feature rows and the standards they cite are fixed in this skill's `references/`; you apply them. Only features may be added, as proposed new rows. Paths under `references/` are relative to this skill's directory; all other paths, such as `src/<name>` and `./report.md`, are relative to the working directory.
 
 Adapted from the rOpenSci review skills (run-package-review, package-review, run-test-audit, stats-standards), generalised beyond R.
 
@@ -32,7 +32,10 @@ From the prompt: the tool id, the part id, and one or more components as `- <nam
 
 1. **Clone each component** into `./src/<name>`:
    - tag or branch: `git clone --depth 1 --branch <version> <repository> src/<name>`
-   - commit SHA: `git init -q src/<name> && git -C src/<name> fetch -q --depth 1 <repository> <sha> && git -C src/<name> checkout -q --detach FETCH_HEAD`
+   - commit SHA, as three separate commands:
+     - `git init -q src/<name>`
+     - `git -C src/<name> fetch -q --depth 1 <repository> <sha>`
+     - `git -C src/<name> checkout -q --detach FETCH_HEAD`
    - record `git -C src/<name> rev-parse HEAD` for the report
 2. **Load the part.** Find the part by id in [the part list](references/partlist.md). Read its scope, criteria (id, family, status, statement, standards), and feature rows with their descriptions and PSI terms where supplied. Use the exact feature labels in the report.
 3. **Map the part in the tool.** Search every component: the documentation (README, vignettes, `docs/`, `man/`, docstrings), the functions that implement the part, and the tests that exercise them. Note the user-facing entry points (exported function, CLI option, GUI action).
