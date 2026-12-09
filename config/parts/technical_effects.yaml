@@ -1,0 +1,43 @@
+id: technical_effects
+title: Technical-effect correction
+covers: Batch, run-order drift and other technical effects, as a corrected matrix or as a model term.
+prepaired_rows: [Matrix-level technical-effect correction]
+criteria:
+  - id: TEC-STD-DOC
+    family: STD
+    status: agreed
+    statement: Each method is documented with a primary reference and its assumptions.
+    standards: [G1.0, G1.3]
+  - id: TEC-UNB-BIOLOGY
+    family: UNB
+    status: agreed
+    statement: Correction protects biological differences, and where a corrected matrix feeds a test, the degrees of freedom used by the correction are accounted for (or batch is a model term instead).
+    standards: []
+  - id: TEC-PRV-RAW
+    family: PRV
+    status: agreed
+    statement: Uncorrected values are kept alongside corrected ones.
+    standards: []
+  - id: TEC-STD-TEST
+    family: STD
+    status: agreed
+    statement: Correction is tested against data with a known technical effect.
+    standards: [G5.4, G5.6]
+features:
+  - id: matrix_correction
+    label: technical effects handled as a corrected matrix
+    description: Produces an intensity matrix with estimated technical effects removed.
+    psi_terms:
+      - snapshot: psi-quant-overlap
+        term_id: RC86bS8L2IAj4U98PQobInq
+        relation: narrower
+      - snapshot: psi-quant-overlap
+        term_id: RCYZfRsglQdx7L3yOalwUQO
+        relation: narrower
+    prepaired_row: Matrix-level technical-effect correction
+  - id: technical_model_term
+    label: technical effects handled as a model term
+    description: Accounts for a technical factor as a covariate or blocking term in the model used for inference.
+  - id: run_order_drift_correction
+    label: run-order drift correction
+    description: Uses acquisition order or time to estimate and correct systematic signal drift.

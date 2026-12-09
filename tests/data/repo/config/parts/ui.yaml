@@ -1,0 +1,9 @@
+id: ui
+title: UI
+covers: Interactive use, graphical or web.
+criteria:
+  - id: UI-REP-EXPORT
+    family: REP
+    status: candidate
+    statement: Settings chosen in the interface can be rerun without the interface.
+    standards: []

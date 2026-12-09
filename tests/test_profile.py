@@ -107,14 +107,14 @@ def _git(repository: Path, *arguments: str, date: str = "2020-01-01T12:00:00") -
     )
 
 
-def _commit(repository: Path, author: str, date: str) -> None:
+def _commit(repository: Path, author: str, date: str, *trailers: str) -> None:
     _git(
         repository,
         "commit",
         "--allow-empty",
         "-q",
         "-m",
-        f"work by {author}",
+        "\n\n".join((f"work by {author}", *trailers)),
         f"--author={author} <{author.lower()}@example.org>",
         date=date,
     )
@@ -126,21 +126,105 @@ def local_repository(tmp_path: Path) -> Path:
     repository = tmp_path / "upstream"
     repository.mkdir()
     _git(repository, "init", "-q")
+    (repository / "R").mkdir()
+    (repository / "R" / "analysis.R").write_text(
+        "# A comment\n\nfit <- function(x) x\nplot_it <- function(x) plot(x)\n", encoding="utf-8"
+    )
+    (repository / "tests").mkdir()
+    (repository / "tests" / "test.R").write_text("stopifnot(TRUE)\n", encoding="utf-8")
+    (repository / ".github/workflows").mkdir(parents=True)
+    (repository / ".github/workflows/check.yml").write_text(
+        "steps:\n  - run: Rscript -e 'covr::package_coverage()'\n", encoding="utf-8"
+    )
+    (repository / "coverage.xml").write_text('<coverage line-rate="0.75"/>', encoding="utf-8")
+    _git(repository, "add", ".")
     _commit(repository, "Ada", "2020-01-02T10:00:00")
-    _commit(repository, "Bob", "2021-05-06T10:00:00")
+    _commit(repository, "Bob", "2021-05-06T10:00:00", "Assisted-by: AI coding agent")
     _git(repository, "tag", "v1")
-    _commit(repository, "Ada", "2022-07-08T10:00:00")
+    _commit(repository, "Ada", "2022-07-08T10:00:00", "Co-authored-by: Codex <bot@example.com>")
     _git(repository, "tag", "v2")
     return repository
 
 
 def test_git_history_stops_at_the_pinned_version(local_repository: Path) -> None:
-    assert git_history(str(local_repository), "v1") == GitHistory(
-        first_commit="2020-01-02", last_commit="2021-05-06", commits=2, contributors=2, tags=1
-    )
+    history = git_history(str(local_repository), "v1")
+    assert (history.first_commit, history.last_commit) == ("2020-01-02", "2021-05-06")
+    assert (history.commits, history.contributors, history.tags) == (2, 2, 1)
+    stats = history.stats
+    assert stats is not None
+    assert (stats.first_ai_date, stats.ai_commits) == ("2021-05-06", 1)
+    assert stats.first_ai_revision == stats.revision == stats.last_revision
+    assert stats.first_revision != stats.last_revision
+    assert stats.source_lines == 2
+    assert stats.ci_paths == (".github/workflows/check.yml",)
+    assert stats.coverage_configured
+    assert (stats.coverage_percent, stats.coverage_source) == (75.0, "coverage.xml")
     assert git_history(str(local_repository), "v2").commits == 3
 
 
 def test_git_history_reports_unknown_versions(local_repository: Path) -> None:
     with pytest.raises(QpdaError, match=r"git -C .* log .* failed"):
         git_history(str(local_repository), "v9")
+
+
+def test_coverage_uses_the_successful_job_at_the_exact_pin(
+    local_repository: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _git(local_repository, "rm", "coverage.xml")
+    _commit(local_repository, "Ada", "2022-07-10T10:00:00")
+    revision = subprocess.check_output(
+        ["git", "-C", str(local_repository), "rev-parse", "HEAD"], text=True
+    ).strip()
+    workflow = ".github/workflows/check.yml"
+    api = "repos/org/repo/actions"
+    responses = {
+        f"{api}/runs?head_sha={revision}&status=success&per_page=30": json.dumps(
+            {
+                "workflow_runs": [
+                    {"path": workflow, "head_sha": "c" * 40, "id": 10},
+                    {"path": workflow, "head_sha": revision, "id": 20},
+                ]
+            }
+        ),
+        f"{api}/runs/20/jobs?per_page=50": json.dumps(
+            {
+                "jobs": [
+                    {
+                        "id": 31,
+                        "conclusion": "success",
+                        "steps": [{"name": "Report coverage", "conclusion": "success"}],
+                    }
+                ]
+            }
+        ),
+        f"{api}/jobs/31/logs": "2026-12-09T12:00Z TOTAL       800    110    86%\n",
+    }
+
+    def github_api(executable: str, endpoint: str) -> str:
+        assert executable == "/test/gh"
+        return responses[endpoint]
+
+    def git_command(*arguments: str) -> str:
+        command = ["git", *arguments]
+        if arguments[0] == "clone":
+            command[-2] = str(local_repository)
+        return subprocess.check_output(command, text=True, stderr=subprocess.DEVNULL)
+
+    def locate(executable: str) -> str:
+        assert executable == "gh"
+        return "/test/gh"
+
+    def no_codecov(url: str) -> object:
+        raise QpdaError(f"No Codecov report for {url}")
+
+    monkeypatch.setattr("qpda_partlist_review.profile._git", git_command)
+    monkeypatch.setattr("qpda_partlist_review.profile.fetch_json", no_codecov)
+    monkeypatch.setattr("qpda_partlist_review.profile.shutil.which", locate)
+    monkeypatch.setattr("qpda_partlist_review.profile._gh", github_api)
+    stats = git_history("https://github.com/org/repo", revision).stats
+    assert stats is not None
+    assert (stats.coverage_percent, stats.coverage_source) == (
+        86.0,
+        "https://github.com/org/repo/actions/runs/20/job/31",
+    )

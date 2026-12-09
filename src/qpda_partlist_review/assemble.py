@@ -1,8 +1,9 @@
-"""Assembly of all reviews into ``comparison.md``."""
+"""Assembly of all reviews into the site's comparison page."""
 
 from __future__ import annotations
 
 import re
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,10 +21,17 @@ from qpda_partlist_review.reports import (
     load_review,
 )
 from qpda_partlist_review.runinfo import RunInfo, load_run_info
-from qpda_partlist_review.tools import Component, ToolEntry, load_tool, tool_ids
+from qpda_partlist_review.tools import (
+    ARCHIVED_TOOLS_DIR,
+    Component,
+    ToolEntry,
+    load_tool,
+    tool_ids,
+    tool_path,
+)
 
-COMPARISON_FILE = "comparison.md"
-"""Assembled comparison, at the repository root."""
+COMPARISON_FILE = Path("docs/site-src/index.md")
+"""Assembled comparison, relative to the repository root."""
 
 MARK = "†"
 """Marks a verdict disputed, or a feature found a false claim, by an adversary review."""
@@ -54,7 +62,7 @@ title: "QPDA tools compared part by part"
 hide:
   - navigation
 ---
-<!-- Assembled by `qpda assemble` from partlist.yaml, tools/ and reviews/; do not edit. -->
+<!-- Assembled by `qpda assemble` from the part list, tools/ and reviews/. -->
 """
 
 
@@ -142,19 +150,26 @@ def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
 
 
 def assemble(root: Path) -> Path:
-    """Write ``comparison.md`` from the part list, tool entries, profiles and reviews.
+    """Write the comparison under ``docs/site-src/``.
 
-    The document starts with the tables: per part a criteria table and a feature table, each
-    with one column per tool entry (also for tools not reviewed yet) whose cells list what
-    every run found, in one fixed order. Then follow each verdict's reason, a numbered list of
-    the reports with their adversary reviews, the defects the reviews noticed, and the tool
-    profiles.
+    Returns:
+        Path of the written file.
+    """
+    markdown, _ = comparison_pages(root)
+    path = root / COMPARISON_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(markdown, encoding="utf-8")
+    return path
+
+
+def comparison_pages(root: Path) -> tuple[str, str]:
+    """Render the comparison and its overview from the same part list and reviews.
 
     Args:
         root: Repository root.
 
     Returns:
-        Path of the written file.
+        Markdown for the comparison page and the overview page, respectively.
 
     Raises:
         QpdaError: If any input is invalid.
@@ -163,23 +178,34 @@ def assemble(root: Path) -> Path:
     entries = [load_tool(root, tool_id) for tool_id in tool_ids(root)]
     profiles = {entry.tool: load_profile(root, entry.tool) for entry in entries}
     runs = collect_runs(root, partlist)
-    unknown = sorted({run.review.tool for run in runs} - set(profiles))
+    inactive = {run.review.tool for run in runs} - set(profiles)
+    unknown = sorted(
+        tool for tool in inactive if not (root / ARCHIVED_TOOLS_DIR / f"{tool}.yaml").is_file()
+    )
     if unknown:
         raise QpdaError(f"reviews of {', '.join(unknown)} have no tool entry in tools/")
-    ordered = [run for part in partlist.parts for run in runs if run.review.part == part.id]
-    order = sorted({run.label for run in runs})
+    ordered = [
+        run
+        for part in partlist.parts
+        for run in runs
+        if run.review.part == part.id and run.review.tool in profiles
+    ]
+    order = sorted({run.label for run in ordered})
     tools = [entry.tool for entry in entries]
-    lines = [
-        FRONT_MATTER,
-        *_tables_section(partlist, tools, ordered, order),
-        *_reasons_section(partlist, tools, ordered, order),
+    details = [
         *_details_section(partlist, ordered),
         *_defects_section(partlist, ordered),
-        *_profile_section(entries, profiles),
     ]
-    path = root / COMPARISON_FILE
-    path.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
-    return path
+    lines = [
+        FRONT_MATTER,
+        *_tables_section(partlist, tools, ordered, order, _profile_section(entries, profiles)),
+        '=== "Review details"',
+        "",
+        *(f"    {line}" if line else "" for line in details),
+    ]
+    comparison = "\n".join(lines).rstrip("\n") + "\n"
+    overview = "\n".join(_overview(partlist, tools, ordered))
+    return comparison, overview
 
 
 def short_name(implementation: str) -> str:
@@ -230,6 +256,46 @@ def _table(header: list[str], rows: list[list[str]]) -> list[str]:
     ]
 
 
+def tool_configurations_markdown(root: Path, partlist: Partlist) -> str:
+    """Render the tool configurations page in alphabetical display-name order."""
+    entries = [load_tool(root, tool) for tool in tool_ids(root)]
+    lines = [
+        "---",
+        "hide:",
+        "  - navigation",
+        "---",
+        "",
+        "# Tool configurations",
+        "",
+        "Configured inputs for new reviews. Each report records the commits it used.",
+        "",
+    ]
+    for entry in sorted(entries, key=lambda entry: entry.title.casefold()):
+        path = tool_path(Path(), entry.tool).as_posix()
+        rows = [
+            [
+                f"[{_link_text(component.name)}]({component.repository})",
+                f"`{component.version}`",
+                "All parts"
+                if component.parts is None
+                else ", ".join(partlist.part(part).title for part in component.parts),
+                component.licence,
+                component.language,
+            ]
+            for component in entry.components
+        ]
+        panel = [
+            f"[{path}]({path})",
+            "",
+            *_table(["Repository", "Version pin", "Review parts", "Licence", "Language"], rows),
+        ]
+        if entry.papers:
+            papers = ", ".join(f"[{doi}](https://doi.org/{doi})" for doi in entry.papers)
+            panel += [f"Papers · {papers}", ""]
+        lines += [f'=== "{entry.title}"', "", *(f"    {line}" if line else "" for line in panel)]
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
 def _profile_section(
     entries: list[ToolEntry], profiles: dict[str, ToolProfile | None]
 ) -> list[str]:
@@ -239,29 +305,90 @@ def _profile_section(
     for entry in entries:
         profile = profiles[entry.tool]
         measured.append(f"{entry.tool} {profile.measured_on if profile else 'not profiled'}")
-        history = {c.name: c.history for c in profile.components} if profile else {}
+        history = (
+            {(c.name, c.repository, c.version): c.history for c in profile.components}
+            if profile
+            else {}
+        )
         citations = {p.doi: str(p.cited_by_count) for p in profile.papers} if profile else {}
-        components += [_component_row(entry.tool, c, history.get(c.name)) for c in entry.components]
-        papers += [[entry.tool, doi, citations.get(doi, MISSING)] for doi in entry.papers]
-    header = ["Tool", "Component", "Version", "Licence", "Language", "First commit"]
-    header += ["Last commit", "Commits", "Contributors", "Tags"]
+        components += [
+            _component_row(entry.title, c, history.get((c.name, c.repository, c.version)))
+            for c in entry.components
+        ]
+        papers += [[entry.title, doi, citations.get(doi, MISSING)] for doi in entry.papers]
+    header = [
+        "Tool",
+        "Repository",
+        "First commit",
+        "Last commit",
+        "Commits",
+        "Contributors",
+        "Tags",
+        "First AI attribution",
+        "Source LOC",
+        "CI configs",
+        "Test coverage",
+    ]
     return [
-        "## Tool profiles",
-        "",
-        "Repository history up to the pinned version; citations from OpenAlex. "
-        f"Measured on: {'; '.join(measured) or 'no tools'}.",
+        "Statistics are measured at each [tool configuration](tool-configurations.md)'s pinned "
+        "revision. AI attribution counts explicit commit trailers. "
+        "[How stats are measured](docs/tool-entry.md#repository-statistics).",
         "",
         *_table(header, components),
+        f"Profile dates · {', '.join(measured) or 'no tools'}",
+        "",
+        "Paper citations from OpenAlex",
+        "",
         *_table(["Tool", "Paper (DOI)", "Cited by"], papers),
     ]
 
 
 def _component_row(tool: str, component: Component, history: GitHistory | None) -> list[str]:
-    row = [tool, component.name, component.version, component.licence, component.language]
+    repo = component.repository.rstrip("/").removesuffix(".git")
+    row = [tool, f"[{_link_text(component.name)}]({repo})"]
     if history is None:
-        return [*row, *[MISSING] * 5]
+        return [*row, *[MISSING] * 9]
     counts = [history.commits, history.contributors, history.tags]
-    return [*row, history.first_commit, history.last_commit, *[str(count) for count in counts]]
+    stats = history.stats
+    first = (
+        _commit_link(repo, history.first_commit, stats.first_revision)
+        if stats
+        else history.first_commit
+    )
+    last = (
+        _commit_link(repo, history.last_commit, stats.last_revision)
+        if stats
+        else history.last_commit
+    )
+    row += [first, last, *(str(count) for count in counts)]
+    if stats is None:
+        return [*row, *[MISSING] * 4]
+    ai = "None found"
+    if stats.first_ai_date and stats.first_ai_revision:
+        ai = _commit_link(repo, stats.first_ai_date, stats.first_ai_revision)
+        ai += f" ({stats.ai_commits} attributed)"
+    ci = "No repo config"
+    if stats.ci_paths:
+        ci = f"{len(stats.ci_paths)} config(s)"
+        if repo.startswith("https://github.com/"):
+            ci = " ".join(
+                f"[`{Path(path).name}`]({repo}/blob/{stats.revision}/{path})"
+                for path in stats.ci_paths
+            )
+    coverage = "Configured, no report" if stats.coverage_configured else "Unavailable"
+    if stats.coverage_percent is not None:
+        coverage = f"{stats.coverage_percent:g}%"
+        if stats.coverage_source:
+            source = stats.coverage_source
+            if not source.startswith("https://") and repo.startswith("https://github.com/"):
+                source = f"{repo}/blob/{stats.revision}/{source}"
+            if source.startswith("https://"):
+                coverage = f"[{coverage}]({source})"
+    return [*row, ai, f"{stats.source_lines:,}", ci, coverage]
+
+
+def _commit_link(repo: str, date: str, revision: str) -> str:
+    return f"[{date}]({repo}/commit/{revision})" if repo.startswith("https://github.com/") else date
 
 
 def slug(title: str) -> str:
@@ -269,8 +396,74 @@ def slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
+def _overview(partlist: Partlist, tools: list[str], runs: list[ReviewRun]) -> list[str]:
+    models: dict[str, list[ReviewRun]] = defaultdict(list)
+    for run in runs:
+        models[run.model()].append(run)
+    panels = [("All models", runs)]
+    panels.extend(
+        sorted(
+            ((group[0].short_model(), group) for group in models.values()),
+            key=lambda panel: panel[0].casefold(),
+        )
+    )
+    lines = [
+        "# Overview",
+        "",
+        "Tool cells show checkmarks out of possible votes. Each reviewer who assessed the tool "
+        "can give one vote per criterion. For example, ✓ ✓ ✗ for one criterion gives 2/3. "
+        "Disputed checkmarks still count.",
+        "",
+        "The denominator assumes full coverage by those reviewers. "
+        "An em dash (—) means no verdicts are recorded for that cell.",
+        "",
+    ]
+    for title, group in panels:
+        table = _overview_table(partlist, tools, group)
+        lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
+    return lines
+
+
+def _overview_table(partlist: Partlist, tools: list[str], runs: list[ReviewRun]) -> list[str]:
+    counts: Counter[tuple[str, str]] = Counter()
+    totals: Counter[str] = Counter()
+    reviewers: dict[str, set[str]] = defaultdict(set)
+    for run in runs:
+        review = run.review
+        if review.verdicts:
+            ticks = sum(verdict.verdict == "✓" for verdict in review.verdicts)
+            counts[review.part, review.tool] += ticks
+            totals[review.tool] += ticks
+            reviewers[review.tool].add(run.label)
+
+    def cell(ticks: int | None, criteria: int, tool: str) -> str:
+        return f"{ticks}/{criteria * len(reviewers[tool])}" if ticks is not None else MISSING
+
+    total_criteria = sum(len(part.criteria) for part in partlist.parts)
+    rows = [
+        [
+            "**Total**",
+            str(total_criteria),
+            *(cell(totals.get(tool), total_criteria, tool) for tool in tools),
+        ],
+        *[
+            [
+                part.title,
+                str(len(part.criteria)),
+                *(cell(counts.get((part.id, tool)), len(part.criteria), tool) for tool in tools),
+            ]
+            for part in partlist.parts
+        ],
+    ]
+    return _table(["Part", "Criteria", *tools], rows)
+
+
 def _tables_section(
-    partlist: Partlist, tools: list[str], ordered: list[ReviewRun], order: list[str]
+    partlist: Partlist,
+    tools: list[str],
+    ordered: list[ReviewRun],
+    order: list[str],
+    profiles: list[str],
 ) -> list[str]:
     names = [next(run.short_model() for run in ordered if run.label == label) for label in order]
     answers = (
@@ -301,12 +494,19 @@ def _tables_section(
         f"    | {MISSING} | no review yet |",
         "    | (candidate) | criterion from a family still under discussion |",
         "",
+        '=== "Repository stats"',
+        "",
+        *(f"    {line}" if line else "" for line in profiles),
     ]
     for part in partlist.parts:
         runs = [run for run in ordered if run.review.part == part.id]
         by_tool = {tool: [_run_of(runs, tool, label) for label in order] for tool in tools}
-        lines += [f"## {part.title}", "", *_part_criteria(part, tools, by_tool)]
-        lines += _part_features(part, tools, by_tool, runs)
+        panel = [
+            *_part_criteria(part, tools, by_tool),
+            *_part_reasons(part, by_tool),
+            *_part_features(part, tools, by_tool, runs),
+        ]
+        lines += [f'=== "{part.title}"', "", *(f"    {line}" if line else "" for line in panel)]
     return lines
 
 
@@ -378,28 +578,17 @@ def _link_text(value: str) -> str:
     return re.sub(r"([\[\]])", r"\\\1", value)
 
 
-def _reasons_section(
-    partlist: Partlist, tools: list[str], ordered: list[ReviewRun], order: list[str]
-) -> list[str]:
-    lines = [
-        "## Reasons",
-        "",
-        "The reviewer's one-line reason for each verdict.",
-        "",
+def _part_reasons(part: Part, by_tool: dict[str, list[ReviewRun | None]]) -> list[str]:
+    reasons = [
+        _reason_line(criterion.id, tool, run, verdict)
+        for criterion in part.criteria
+        for tool, runs in by_tool.items()
+        for run in runs
+        if run is not None and (verdict := run.review.verdict(criterion.id)) is not None
     ]
-    for part in partlist.parts:
-        runs = [run for run in ordered if run.review.part == part.id]
-        reasons = [
-            _reason_line(criterion.id, tool, run, verdict)
-            for criterion in part.criteria
-            for tool in tools
-            for label in order
-            if (run := _run_of(runs, tool, label)) is not None
-            and (verdict := run.review.verdict(criterion.id)) is not None
-        ]
-        if reasons:
-            lines += [f"### {part.title}", "", *reasons, ""]
-    return lines
+    if not reasons:
+        return []
+    return ['??? note "Reasons"', "", *(f"    {reason}" for reason in reasons), ""]
 
 
 def _run_of(runs: list[ReviewRun], tool: str, label: str) -> ReviewRun | None:
@@ -437,7 +626,8 @@ def _details_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
             partlist.part(run.review.part).title,
             f"[{run.short_model()}]({run.path.as_posix()})",
             run.harness() + (f", effort {run.info.effort}" if run.info and run.info.effort else ""),
-            "; ".join(_adversary_summary(adversary) for adversary in run.adversaries) or "none yet",
+            "; ".join(_adversary_summary(adversary, run.review) for adversary in run.adversaries)
+            or "none yet",
         ]
         for run in ordered
     ]
@@ -449,14 +639,31 @@ def _details_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
     return lines
 
 
-def _adversary_summary(run: AdversaryRun) -> str:
+def _adversary_summary(run: AdversaryRun, target: Review) -> str:
     review = run.review
-    findings = [f"{len(review.disputed())} of {len(review.verdict_checks)} verdicts disputed"]
-    false = len(review.false_claims())
+    verdicts = {verdict.criterion for verdict in target.verdicts}
+    checked = verdicts.intersection(check.criterion for check in review.verdict_checks)
+    findings = [f"{len(review.disputed() & checked)} of {len(checked)} verdicts disputed"]
+    features = target.feature_labels_to_check()
+    false = len(review.false_claims() & features)
     if false:
         findings.append(f"{false} false feature claim{'s' if false > 1 else ''}")
     if review.prompt_check == "failed":
         findings.append("prompt check failed")
+    unchecked_verdicts = len(verdicts - checked)
+    if unchecked_verdicts:
+        findings.append(
+            f"{unchecked_verdicts} unchecked verdict{'s' if unchecked_verdicts != 1 else ''}"
+        )
+    unchecked_features = len(
+        features.difference(
+            check.label for check in review.feature_checks if check.outcome != "not checked"
+        )
+    )
+    if unchecked_features:
+        findings.append(
+            f"{unchecked_features} unchecked feature{'s' if unchecked_features != 1 else ''}"
+        )
     name = review.model.rsplit("/", 1)[-1]
     return f"[{name}]({run.path.as_posix()}): {', '.join(findings)}"
 

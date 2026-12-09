@@ -1,0 +1,45 @@
+site_name: QPDA part-list review
+site_description: Part-by-part, adversarially reviewed comparison of quantitative proteomics downstream analysis tools.
+repo_url: https://github.com/wolski/qpda-partlist-review
+repo_name: wolski/qpda-partlist-review
+docs_dir: site-src
+site_dir: site
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.tabs
+    - navigation.top
+    - toc.follow
+
+nav:
+  - Overview: overview.md
+  - Comparison: index.md
+  - Tool configurations: tool-configurations.md
+  - The form:
+      - Parts catalog: docs/parts-catalog.md
+      - Parts: docs/partlist.md
+      - Criteria: docs/criteria.md
+      - Features: docs/features.md
+  - How it is done:
+      - Running reviews: docs/running.md
+      - Tool entry: docs/tool-entry.md
+      - Decisions and their reasons: docs/decisions.md
+      - Why not a ticked table: docs/negative_example.md
+      - Term requests: docs/term_requests.md
+
+extra_css:
+  - docs/assets/site.css
+  - docs/assets/parts-catalog.css
+
+extra_javascript:
+  - docs/assets/parts-catalog.js
+
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true

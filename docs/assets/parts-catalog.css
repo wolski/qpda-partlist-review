@@ -1,0 +1,111 @@
+#parts-catalog-app {
+  --catalog-rule: var(--md-default-fg-color--lightest, #dce2e7);
+  --catalog-muted: var(--md-default-fg-color--light, #506070);
+  --catalog-accent: var(--md-accent-fg-color, #2563a3);
+  margin-block: 1rem 2rem;
+}
+
+#parts-catalog-app .parts-catalog-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(12rem, 1fr) minmax(8rem, 13rem);
+  gap: .65rem 1rem;
+  align-items: end;
+  border-block: 1px solid var(--catalog-rule);
+  padding-block: .8rem;
+}
+
+#parts-catalog-app .parts-catalog-control {
+  display: grid;
+  gap: .2rem;
+}
+
+#parts-catalog-app label {
+  font-size: .7rem;
+  font-weight: 600;
+}
+
+#parts-catalog-app [hidden] { display: none; }
+
+#parts-catalog-app input,
+#parts-catalog-app select,
+#parts-catalog-app button {
+  min-height: 2rem;
+  border: 1px solid var(--catalog-rule);
+  border-radius: .25rem;
+  background: var(--md-default-bg-color, #fff);
+  color: inherit;
+  font: inherit;
+  padding: .24rem .45rem;
+}
+
+#parts-catalog-app input { width: 100%; }
+
+#parts-catalog-app .parts-catalog-views { display: flex; gap: .2rem; }
+#parts-catalog-app button { cursor: pointer; font-weight: 600; white-space: nowrap; }
+#parts-catalog-app button[aria-pressed="true"] {
+  color: var(--catalog-accent);
+  border-color: currentColor;
+}
+
+#parts-catalog-app :is(input, select, button, a, summary):focus-visible {
+  outline: 2px solid var(--catalog-accent);
+  outline-offset: 2px;
+}
+
+#parts-catalog-app .parts-catalog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--catalog-muted);
+  font-size: .72rem;
+}
+
+#parts-catalog-app .parts-catalog-table { overflow-x: auto; }
+#parts-catalog-app table { width: 100%; border-collapse: collapse; font-size: .76rem; }
+#parts-catalog-app th, #parts-catalog-app td { padding: .54rem; text-align: left; vertical-align: top; }
+#parts-catalog-app th { font-weight: 600; }
+#parts-catalog-app table tr { border-block-end: 1px solid var(--catalog-rule); }
+#parts-catalog-app thead { background: color-mix(in srgb, currentColor 5%, transparent); }
+#parts-catalog-app tbody th { width: 28%; }
+#parts-catalog-app td:last-child { width: 25%; overflow-wrap: anywhere; }
+#parts-catalog-app th code { display: block; margin-block-start: .16rem; font-weight: 400; }
+#parts-catalog-app td small { display: block; margin-block: .14rem; color: var(--catalog-muted); }
+#parts-catalog-app td div + div { margin-top: .28rem; }
+
+#parts-catalog-app details {
+  margin: .28rem 0;
+  padding: 0;
+  border: 1px solid var(--catalog-rule);
+  border-radius: .25rem;
+  box-shadow: none;
+  font-size: .78rem;
+}
+
+#parts-catalog-app details summary {
+  padding: .47rem .65rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  border: 0;
+  background: transparent;
+}
+
+#parts-catalog-app summary span { margin-left: .55rem; color: var(--catalog-muted); }
+#parts-catalog-app details dl {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr;
+  gap: .4rem .75rem;
+  margin: 0;
+  padding: .55rem .65rem;
+  border-top: 1px solid var(--catalog-rule);
+}
+
+#parts-catalog-app details dt { font-weight: 600; }
+#parts-catalog-app details dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  #parts-catalog-app .parts-catalog-toolbar { grid-template-columns: minmax(0, 1fr); }
+  #parts-catalog-app thead th:nth-child(2) { min-width: 11rem; }
+  #parts-catalog-app td:last-child { min-width: 7rem; }
+}

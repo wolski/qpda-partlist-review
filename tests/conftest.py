@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import shutil
 import sys
 from pathlib import Path
@@ -32,6 +33,17 @@ def fake_bin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     bin_dir = tmp_path / "bin"
     for name in ("claude", "pi", "codex"):
         make_executable(bin_dir, name, f'exec "{sys.executable}" "{FAKE_HARNESS}" {name} "$@"')
+    git = shutil.which("git")
+    assert git is not None
+    make_executable(
+        bin_dir,
+        "git",
+        'if [ "$1" = ls-remote ] && [ "$5" = https://example.org/alpha/alphalib ]; then\n'
+        "  printf '%s\\t%s\\n' a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 refs/tags/v1.2.0\n"
+        "else\n"
+        f'  exec {shlex.quote(git)} "$@"\n'
+        "fi",
+    )
     make_executable(bin_dir, "Rscript", f"printf '%s' '{FAKE_R_LIBS_USER}'")
     home = tmp_path / "home"
     home.mkdir()

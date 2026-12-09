@@ -1,0 +1,41 @@
+id: io
+title: IO
+covers: Reading quantification tables (precursor, peptide, protein) from quantification software and writing results.
+criteria:
+  - id: IO-STD-INPUT
+    family: STD
+    status: agreed
+    statement: Inputs are checked for length and type, with diagnostic messages, and feature or sample identifiers are checked for uniqueness.
+    standards: [G2.0, G2.1, G2.9, EA2.1]
+  - id: IO-STD-OUTPUT
+    family: STD
+    status: agreed
+    statement: The types and structure of returned or written results are documented and tested.
+    standards: [EA4.0, EA6.0, G4.0]
+  - id: IO-PRV-SOURCE
+    family: PRV
+    status: agreed
+    statement: The source software, its version and the input files are recorded with the imported data.
+    standards: []
+features:
+  - id: reads_diann
+    label: reads DIA-NN output
+    description: Imports quantification tables produced by DIA-NN.
+  - id: reads_maxquant
+    label: reads MaxQuant output
+    description: Imports quantification tables produced by MaxQuant.
+  - id: reads_fragpipe
+    label: reads FragPipe output
+    description: Imports quantification tables produced by FragPipe.
+  - id: reads_spectronaut
+    label: reads Spectronaut output
+    description: Imports quantification tables produced by Spectronaut.
+  - id: reads_alphadia
+    label: reads AlphaDIA output
+    description: Imports quantification tables produced by AlphaDIA.
+  - id: reads_generic_table
+    label: reads a generic long or wide table
+    description: Imports a user-supplied long or wide quantification table through a documented entry point.
+  - id: writes_analysis_container
+    label: writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
+    description: Writes measurements and their sample and feature metadata to a container usable for downstream analysis.

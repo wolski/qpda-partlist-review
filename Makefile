@@ -33,15 +33,16 @@ build:  ## Build and validate source and wheel distributions
 	uv build
 	$(VENV_BIN)/twine check dist/*
 
-docs:  ## Stage and build the site into public/ (needs reviews/)
+docs:  ## Stage and build the site under docs/
 	$(VENV_BIN)/qpda site
-	$(VENV_BIN)/zensical build --clean
+	cd docs && ../$(VENV_BIN)/zensical build --clean
 
 docs-serve:  ## Serve the built site locally
-	$(VENV_BIN)/python -m http.server 8102 --directory public
+	$(VENV_BIN)/python -m http.server 8102 --directory docs/site
 
 check:  ## Run every merge-blocking quality gate
 	$(MAKE) format-check lint typecheck deps test build
 
 clean:  ## Remove generated build and quality artifacts
-	$(VENV_BIN)/python -c "import shutil; [shutil.rmtree(path, ignore_errors=True) for path in ('build', 'dist', '.pytest_cache', '.ruff_cache')]"
+	$(VENV_BIN)/python -c "import shutil, sys; [shutil.rmtree(path, ignore_errors=True) for path in sys.argv[1:]]" \
+		build dist .pytest_cache .ruff_cache docs/site-src docs/site docs/.cache

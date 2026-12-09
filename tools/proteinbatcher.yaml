@@ -1,0 +1,11 @@
+schema: 1
+tool: proteinbatcher
+title: ProteinBatcher
+components:
+  - name: ProteinBatcher
+    repository: https://github.com/bioc/ProteinBatcher
+    version: "ffbf19397bf870f036fd6920889c236a320c6e35"
+    licence: MIT
+    language: R
+papers:
+  - doi: 10.18129/B9.bioc.ProteinBatcher

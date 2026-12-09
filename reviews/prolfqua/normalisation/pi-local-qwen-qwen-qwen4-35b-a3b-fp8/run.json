@@ -1,0 +1,13 @@
+{
+  "harness": "pi",
+  "harness_version": "1.8.0",
+  "model": "local-qwen/Qwen/Qwen4-35B-A3B-FP8",
+  "started": "2026-12-08T21:44:20Z",
+  "duration_s": 140.8,
+  "cost_usd": null,
+  "tokens": null,
+  "prompt_check": "passed",
+  "skill_commit": "848bab45d78a13a3666b37d430f29e22aad0cfcf",
+  "skill_dirty": false,
+  "effort": null
+}

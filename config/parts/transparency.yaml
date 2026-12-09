@@ -1,0 +1,32 @@
+id: transparency
+title: Transparency
+covers: What a user can see and trace about the processing of their data.
+prepaired_rows: [Per-value filtering and imputation provenance, Automated per-step visual QC]
+criteria:
+  - id: TRN-PRV-VALUE
+    family: PRV
+    status: agreed
+    statement: The output records each value's history (observed, filtered, imputed).
+    standards: []
+  - id: TRN-PRV-STEP
+    family: PRV
+    status: agreed
+    statement: Each processing step and its parameters are recorded with the output.
+    standards: []
+  - id: TRN-STD-REPRO
+    family: STD
+    status: agreed
+    statement: Code needed to reproduce the results claimed in the tool's publications is available.
+    standards: [G1.5]
+features:
+  - id: per_value_provenance
+    label: per-value filtering and imputation provenance
+    description: Records which individual values were removed or imputed during processing.
+    prepaired_row: Per-value filtering and imputation provenance
+  - id: per_step_qc
+    label: automated per-step visual QC
+    description: Automatically generates visual quality checks for individual processing steps.
+    prepaired_row: Automated per-step visual QC
+  - id: analysis_report
+    label: analysis report (HTML or PDF)
+    description: Produces a human-readable analysis report in HTML or PDF.

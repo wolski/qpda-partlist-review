@@ -1,0 +1,182 @@
+PSI-Quant local ID	PSI-Quant label	Root branch	PSI-Quant parent(s)	PSI-Quant synonyms	PSI-Quant definition	Relation	PSI-MS anchor ID	PSI-MS anchor label
+RKbDh3TrpAWE87Y2eqVOTl	AbsoluteQuantification	Method	QuantificationMethod			equivalent	MS:1002514	absolute quantitation analysis
+R9pev8xwHLKPf1ajCDUCj5j	IsobaricLabelQuantification	Method	LabelBasedQuantification			equivalent	MS:1002009	isobaric label quantitation analysis
+RCYx7tlKcbtaIUAnjuo3Gs4	SILAC	Method	MetabolicLabeling			equivalent	MS:1001835	SILAC quantitation analysis
+RjmizGKAfzCcR0Q5e8XzDn	SpectralCountBased	Method	LabelFreeQuantification			equivalent	MS:1001836	spectral counting quantitation analysis
+RCBKDL7IDiVJcWU1fxfa0u8	TMT	Method	IsobaricLabelQuantification			equivalent	MS:1002010	TMT quantitation analysis
+RC7UgeHXwmdDXNQi7t8i62a	VarianceStabilizingNormalization	Method	NormalizationMethod		A normalization method that combines the estimation of a mean-variance model with application of a variance-stabilizing trnasformation and between-sample normalization in order to produce variance-stabilized and normalized quantitative measurements.	equivalent	MS:1002211	Variance stabilizing normalization
+REwoEh2JoRbWHmnWK5g56J	iTRAQ	Method	IsobaricLabelQuantification			equivalent	MS:1001837	iTRAQ quantitation analysis
+RUYalTPrXCC1Bk89gt6Yja	LabelFreeQuantification	Method	QuantificationMethod			broader	MS:1001834	LC-MS label-free quantitation analysis
+R90pGm6xWQSLDRxq1lvlfNA	MeanNormalization	Method	NormalizationMethod		A normalization method in which measurements are normalized so that the mean intensity is equal across samples.	broader	MS:1001862	normalization to mean of sum of all proteins
+RDN0azI5SKURTZ9A7V6V1MP	MetabolicLabeling	Method	LabelBasedQuantification			broader	MS:1001839	metabolic labeling 14N / 15N quantitation analysis
+R96r38byejrep5NtDsr8IJ5	NormalizationMethod	Method	ProcessingMethod		Normalization removes systematic technical bias between samples and adjusts measurements within samples to make them comparable.	broader	MS:1001861	quantification data processing
+R7zVPf1XaKHnmRHIF9FnYL2	QuantileNormalization	Method	NormalizationMethod		A normalization method in which measurements are transformed so that all samples share an identical empirical intensity distribution.	broader	MS:1001863	quantile normalization, proteins
+RC9cVEqTv0dqJRJFZ3jPzCG	TargetedQuantification	Method	QuantificationMethod			broader	MS:1001838	SRM quantitation analysis
+RDULqQjyeEVBwGgITqxbGy3	AggregationMethod	Method	Method			related	MS:1002066	ratio calculation method
+R8z8eMiw323TJIo3jJ9BphW	IntensityBased	Method	LabelFreeQuantification			related	MS:1002019	label-free raw feature quantitation
+RC1FgMKo92888EdpNgNmmRb	InternalReferenceNormalization	Method	NormalizationMethod	IRSNormalization	A normalization method in which measurements are normalized relative to a designated internal reference, such as an internal standard.	related	MS:1002517	internal reference abundance
+RC6PYNVqajeXmyeywNTh5pm	LabelBasedQuantification	Method	QuantificationMethod			related	MS:1002018	MS1 label-based analysis
+R7wLGq2rPEsDH9k2Bv7Q3fY	MS1	Method	IntensityBased			related	MS:1001844	MS1 feature area
+RBhhQdfaksZpFA0OnhCIM4f	MS2	Method	SpectralCountBased			related	MS:1002024	MS2 tag-based feature level quantitation
+R969JsmuzQ3UliQssKltTiB	MS2TIC	Method	MS2			related	MS:4000212	MS2 total ion current
+R8Y2pCA0SWM8tL7WuES2vzl	MaxLFQ	Method	UserAppliedAggregation		Peptide-to-protein aggregation using the MaxLFQ algorithm. Protein intensities are calculated from the most consistently quantified peptides across samples using an intensity ratio-based approach that maximizes the number of quantification pairs. Implemented in MaxQuant and available in other tools including DIA-NN and FragPipe/IonQuant.	related	MS:1001902	MaxQuant:LFQ intensity
+RCR2JsiwjQqw2w2wwsOICqy	MeanAggregation	Method	UserAppliedAggregation		Aggregation by arithmetic mean of input feature intensities for each target feature. Missing values are excluded from the mean calculation unless imputation has been applied prior to aggregation.	related	MS:1001860	protein value: mean of peptide ratios
+RDHbxMUTbRR2SPlqrH9pptR	MedianAggregation	Method	UserAppliedAggregation		Aggregation by median of input feature intensities for each target feature. Missing values are excluded from the median calculation unless imputation has been applied prior to aggregation. More robust to outlier peptides than mean aggregation.	related	MS:1002067	protein value: median of peptide ratios
+RBOKYGV8PxGuRcPhLXaDJXO	Method	Method				related	MS:1000596	measurement method
+R7gStWOSYAhuJaGUibz9S3	NSAF	Method	SpectralCountBased			related	MS:1002547	normalized spectral abundance factor
+RRvyZRdfg8c8Ts6JyxL8GT	PCAReduction	Method	LinearDimensionalityReduction			related	MS:4000090	principal component analysis of MaxQuant's protein group raw intensities
+R8Ir24nVeTZPeD800WHuhTb	PSM-based	Method	SpectralCountBased			related	MS:1002733	peptide-level spectral count
+R9sUixdCyHxwT6aQdhVCnGs	ProcessingMethod	Method	Method			related	MS:1001861	quantification data processing
+RBvFPWY1HvEgqhEBba5FCgt	QuantificationMethod	Method	Method			related	MS:1001833	quantitation analysis summary
+R8NQfsyJ909e1YoLhOd4mKr	RazorAllowed	Method	InputConstraint			related	MS:1003015	razor peptide
+R8zqBGG9Ev6yr9qUC5BEVbP	RelativeQuantification	Method	QuantificationMethod			related	MS:1002066	ratio calculation method
+ReHjNEBFttmSn9oMtp18yM	SRM/MRM	Method	TargetedQuantification			related	MS:1001838	SRM quantitation analysis
+RqbyRUPrNSLgOXWgUoEN75	SharedAllowed	Method	InputConstraint			related	MS:1001101	protein group or subset relationship
+R83zHwf8uCtN4Zpy6ACdE7i	SquareRootTransformation	Method	TransformationMethod	SqrtTransformation	A data transformation method in which measurements are transformed using the square root.	related	MS:1003241	square root transform
+RuT9KrEs1x3N4PPBDwAZXr	SumAggregation	Method	UserAppliedAggregation		Aggregation by summation of all input feature intensities for each target feature. All qualifying input features contribute equally with no weighting. Missing values are excluded from the sum unless a zero-fill imputation has been applied prior to aggregation.	related	MS:1001851	protein value: sum of peptide values
+RDmz9Xtkn91irNYd53HSifY	TMTMS2Quantification	Method	TMT			related	MS:1002024	MS2 tag-based feature level quantitation
+RBjwJbhflEUlZQmcOgON855	TotalIntensityNormalization	Method	NormalizationMethod		A normalization method in which measurements are normalized so that the total signal intensity (sum, mean, or median) is equal across samples.	related	MS:1001484	intensity normalization
+RKQcpZQaQZeIYuujgJKG7v	TransformationMethod	Method	ProcessingMethod		Transformation has the purpose of changing the distributional shape and variance of the structure of the data	related	MS:1003240	peak intensity transform
+Rs3f9Vs3l75NT4wfY74kF0	TransitionSpecific	Method	InputConstraint			related	MS:1000908	transition
+RFSSEDlZaczLluwKP6Exhb	UniqueOnly	Method	InputConstraint			related	MS:1001897	MaxQuant:peptide counts (unique)
+RYQBJDpl6xeE9KnFSYRBjT	VarianceStabilizingTransformation	Method	TransformationMethod	VST	A data transformation method in which measurements are transformed to reduce or eliminate dependence of the variance of the mean, thereby approdimating heteroscedasticity across the intensity range.	related	MS:1002211	Variance stabilizing normalization
+R9936WPqmn5N7jTrRdNs4Ri	AllInputs	Method	InputConstraint			novel		
+RBSjEM1lWwOxLKpcfPQpEjW	BPCAImputation	Method	LowRankImputationMethod	BayesianPCAImputation	A missing value imputation method in which missing measurements are estimated using Bayesian principal component analysis, modeling the data with a low-dimensional latent structure and incorporating uncertainty in the estimates.	novel		
+RNQbBqUSYvchnzdYCBHhcg	BatchEffectCorrectionMethod	Method	ProcessingMethod			novel	MS:1001861	quantification data processing
+Rb3b7gJYWUOTMl1rMDzhua	BestScoringOnly	Method	InputConstraint			novel		
+RBGIEoCdOMCYtsc9M6ctVWc	CanonicalCorrelationAnalysis	Method	SupervisedDimensionalityReduction			novel		
+R7Qghsxora99F90VLFTUgR6	ChemicalLabeling	Method	LabelBasedQuantification			novel	MS:1001833	quantitation analysis summary
+R9VKLvD2GwPOkNls31I4UG2	ClassicLFQAggregation	Method	UserAppliedAggregation		Label-free quantification aggregation using the original Cox et al. 2008 ratio-based approach, prior to the introduction of MaxLFQ. Protein intensities are derived from the median of all pairwise peptide intensity ratios across samples.	novel		
+RC86bS8L2IAj4U98PQobInq	ComBatBatchCorrection	Method	BatchEffectCorrectionMethod	EmpiricalBayesBatchCorrection	A batch correction method in which additive and multiplicative batch effects in data are modeled and adjusted using an empirical Bayes framework that shrinks batch-specific parameter estimates toward a pooled prior distribution.	novel		
+RCjA62LzQsab85au4YW2ECW	ComBatseqBatchCorrection	Method	BatchEffectCorrectionMethod	ComBatForCountDataBatchCorrection	A batch correction method that extends the ComBat empirical Bayes framework to count-based data using generalized linear models with appropriate distributional assumptions (negative binomial distribution).	novel		
+Ru0apyOj5CtJBy3WFDZoJl	ConfidenceWeighted	Method	WeightingScheme			novel		
+R737dvU4NUc7pPFYZEApTv8	CyclicLOESSNormalization	Method	NormalizationMethod	CyclicLocallyWeightedScatterplotSmoothingNormalization	A normalization method in which measurements are iteratively adjusted using pairwise LOESS smoothing to remove systematic intensity-dependent biases across samples.	novel		
+R7iOqViCP1mTJpz2hr76Fwh	DimensionalityReductionMethod	Method	ProcessingMethod			novel	MS:1001861	quantification data processing
+R82R1ZLuar8PW2EDctPjEj9	DimethylLabeling	Method	IsotopicLabeling			novel	MS:1001833	quantitation analysis summary
+RDHH4EuK7OI9bhNUR3i2wQk	DownshiftedNormalDistributionImputation	Method	LeftCensoredImputationMethod	LeftShiftedGaussianImputation	A missing value imputation method in which each missing measurement is replaced by a random value drawn from a normal distribution whose mean is shifted to lower values relative to the observed data distribution, typically with reduced variance, to represent low-abundance signals near the limit of detection.	novel		
+RB1LLUwIPX5PI0H8TWFfOtj	EMImputation	Method	ModelBasedImputationMethod	ExpectationMaximizationImputation	A missing value imputation method in which missing measurements are estimated iteratively using the expectation–maximization algorithm under an assumed statistical model of the data.	novel		
+RYaARIyqROG4OLXzZUZdYk	EngineInternalAggregation	Method	AggregationMethod			novel		
+RBblC3lVWl632N3EfWyCFkY	EqualWeight	Method	WeightingScheme			novel		
+RTx8oQyFLBff9KnNOhdzkK	FullyObserved	Method	InputConstraint			novel		
+RCd9yeatcQOsfcLoPKPuwbc	HighConfidenceOnly	Method	InputConstraint			novel		
+RPsSyrzoewcXCRmpaEQzjt	InputConstraint	Method	AggregationMethod			novel		
+R8XSSbJU8Z2BBlU3U2Mooaq	IntensityWeighted	Method	WeightingScheme			novel		
+Rv9rML3X0wtnKpGpb2v8sZ	IsomapReduction	Method	NonlinearDimensionalityReduction			novel		
+RDBV4B4j9V9yVpXLi0bjYua	IsotopicLabeling	Method	ChemicalLabeling			novel	MS:1001833	quantitation analysis summary
+RDK3cUCH5ILtKVnYj5R7H9e	KNNImputation	Method	NeighborBasedImputationMethod	kNNImputation; kNearestNeighborsImputation	A missing value imputation method in which each missing measurement is estimated from a weighted or unweighted aggregate (e.g., mean or median) of the corresponding measurements in the k most similar features or samples, where similarity is defined by a distance metric computed on observed data.	novel		
+R9d60PbmbxCtKVmW9uFItLB	LDAReduction	Method	SupervisedDimensionalityReduction			novel		
+RCo1xNEBgEN2XV6VJQ4eTTp	LOESSNormalization	Method	NormalizationMethod		A normalization method in which measurements are adjusted using locally weighted regression to correct intensity-dependent systematic biases.	novel		
+ROk3ThkTn2sxTudwOifmuw	LeftCensoredImputationMethod	Method	MissingValueImputationMethod			novel		
+RsjmJqp33zS1aeZDLji9Q	LimmaBatchCorrection	Method	BatchEffectCorrectionMethod	LinearModelBatchAdjustment	A batch correction method in which batch effects are modeled as covariates in a linear modeling framework and adjusted during model fitting.	novel		
+R7tZbG40j9giUyUeTG05prM	LinearDimensionalityReduction	Method	DimensionalityReductionMethod			novel		
+R88jySYa5Pm0eOVdJ1o8Ifh	LocalizedOnly	Method	InputConstraint			novel		
+R9juVfjkD4wIMlEjWCCwrzY	LocallyLinearEmbedding	Method	NonlinearDimensionalityReduction			novel		
+R7VqFjxlf5tfTUdMSei0vG6	Log10Transformation	Method	TransformationMethod	Base10LogarithmicTransformation	A data transformation method in which measurements are transformed using the logarithm with base 10.	novel	MS:1003240	peak intensity transform
+RB4UbdB3ppihM9wVEXdTIAd	Log2Transformation	Method	TransformationMethod	Base2LogarithmicTransformation	A data transformation method in which measurements are transformed using the logarithm with base 2.	novel	MS:1003240	peak intensity transform
+R7Zj8eJ7SBFRSl7o8PZObyB	LogTransformation	Method	TransformationMethod	LogarithmicTransformation	A data transformation method in which measurements are transformed using the natural logarithm with base e.	novel	MS:1003240	peak intensity transform
+R8ExNXjhAiT9WGfcs1uXJwi	LowRankImputationMethod	Method	MissingValueImputationMethod			novel		
+R95FB5KXcE8YqlGZ3MzDEaO	MADScaling	Method	ScalingMethod		A scaling method in which measurements are scaled using the median absolute deviation to achieve robust dispersion.	novel		
+RBGU1vdNH7EWr5BAmRp4V9o	MICEImputation	Method	ModelBasedImputationMethod	MultivariateImputationByChainedEquations	A missing value imputation method in which missing measurements are estimated using multivariate imputation by chained equations, iteratively modeling each feature conditional on all others.	novel		
+RkeuI3P2G7LS6Xldc5VAwu	MaxAbsoluteNormalization	Method	NormalizationMethod		A normalization method in whichmeasurements are normalized by the maximum absolute value observed for each feature or sample.	novel		
+Rifk1NLccXeD9aP1niQeyp	MeanImputation	Method	MissingValueImputationMethod	AverageImputation	A missing value imputation method in which each missing measurement is replaced by the arithmetic mean of the observed values for the same feature (e.g., protein, peptide, or ion) across a defined set of samples or conditions.	novel		
+RC5lyuLIsjdo84JI7GBlTaM	MedianImputation	Method	MissingValueImputationMethod	MiddleValueImputation	A missing value imputation method in which each missing measurement is replaced by the median of the observed values for the same feature (e.g., protein, peptide, or ion) across a defined set of samples or conditions.	novel		
+RBx3Oppmxn3O07v27WaAHaS	MedianNormalization	Method	NormalizationMethod		A normalization method in which  measurements are normalized so that the median intensity is equal across samples.	novel		
+R52OG1mpHsIeH7tjw2Fbl5	MedianPolishAggregation	Method	UserAppliedAggregation		Peptide-to-protein aggregation using Tukey's median polish algorithm. Row and column medians are iteratively removed from the peptide intensity matrix until convergence, producing protein-level summaries that are robust to outlier peptides and systematic row or column effects. Default aggregation method in MSstats.	novel		
+RBSt6ko50noh2lyL7GOjca	MinDetImputation	Method	LeftCensoredImputationMethod	MinimumDetectionImputation	A missing value imputation method in which each missing measurement is replaced by a minimal deterministic value, typically set at the lowest observed intensity or just below the detection limit, to represent signals that are present but below the limit of detection.	novel		
+Rhx9HORPF5y18KxAET8V9H	MinMaxScaling	Method	ScalingMethod		A scaling method in which measurements are linearly rescaled to a fixed range, typically between zero and one.	novel		
+R9kMv4h1ibaKgIXMu0uf2hq	MinProbImputation	Method	LeftCensoredImputationMethod	MinimumProbabilityImputation	A missing value imputation method in which each missing measurement is replaced by a random value drawn from a left-shifted probability distribution representing low-abundance signals near the limit of detection, with parameters chosen to assign minimal probability to higher intensities.	novel		
+RDNyQpPZVATaToJF0GjH9ee	MissForestImputation	Method	ModelBasedImputationMethod		A missing value imputation method in which missing measurements are predicted using an ensemble of decision trees trained iteratively on observed values.	novel		
+RBCRBdb4LcNFWZQjWB1ubJ8	MissingValueImputationMethod	Method	ProcessingMethod			novel	MS:1001861	quantification data processing
+RDDx4uKpF4p6HWPvgStoVcr	ModelBasedImputationMethod	Method	MissingValueImputationMethod			novel		
+R8AqmMbbR0BgqdUbXcvwJjW	NeighborBasedImputationMethod	Method	MissingValueImputationMethod			novel		
+REtVYHEuE7QsjnYnsb2cGa	NonlinearDimensionalityReduction	Method	DimensionalityReductionMethod			novel		
+R937WHwDjCHKVmXjYuktHjV	ObservedInAtLeastK	Method	InputConstraint			novel		
+R8RoEPISws4Xa2BWDxXqRyk	PCABasedBatchCorrection	Method	BatchEffectCorrectionMethod	PrincipalComponentRegressionBatchCorrection	A batch correction method in which principal components associated with batch-related variation are identified and removed or regressed out from data.	novel		
+R9WZ6SVW5bV8n9DFXtchiHh	PLSReduction	Method	SupervisedDimensionalityReduction			novel		
+RYlT9kewvu0fVUJL5mZhSe	PRM	Method	TargetedQuantification			novel	MS:1001838	SRM quantitation analysis
+RCVPxI7IpRfpUeLTNAfp4Z6	QRILCImputation	Method	LeftCensoredImputationMethod	quantile regression imputation of left-censored data	A missing value imputation method in which missing measurements are replaced by random values drawn from a left-censored distribution estimated by quantile regression on observed intensities, thereby modeling missingness as arising from signals below the limit of detection.	novel		
+R8lyp2R0auVWwVaeGsh5U64	QuantileDivisionNormalization	Method	NormalizationMethod	UpperQuartileNormalization	A normalization method in which measurements are normalized by values derived from sample-specific intensity quantiles.	novel		
+R9ALaZfhxzFY0Apc0ObfkFH	RUVBasedBatchCorrection	Method	BatchEffectCorrectionMethod	RUVNormalization	A batch correction method in which unwanted variation is estimated using control features, replicate samples, or residual structure and removed through factor analysis or regression modeling.	novel		
+R9OJ3XZwZouFQbrZvKOJI8O	ReferenceBasedNormalization	Method	NormalizationMethod		A normalization method in which measurements are normalized relative to a designated reference, such as a pooled or common reference sample.	novel		
+RTeAeMblTQXc4xEX2w9c4Y	ReferenceChannelNormalization	Method	NormalizationMethod		A normalization method in which measurements are normalized relative to a designated reference channel, commonly used in isobaric labeling experiments.	novel		
+RCYZfRsglQdx7L3yOalwUQO	RemoveBatchEffectBatchCorrection	Method	BatchEffectCorrectionMethod	LimmaRemoveBatchEffectBatchCorrection	A batch correction method that removes estimated batch-associated effects from a data matrix by fitting a linear model and subtracting the batch component, producing a batch-adjusted matrix.	novel		
+R915C5Tl9m3ChvFZW92UaFs	RobustZScoreStandardization	Method	ScalingMethod		A scaling method in which measurements are standardized using robust estimates of central tendency and dispersion, such as the median and median absolute deviation.	novel		
+RBLlAvw8WBU3uhBRImfUmRc	SAF	Method	SpectralCountBased			novel	MS:1002547	normalized spectral abundance factor
+R7YiNeb40E69EDy7SLQbGrV	SVDImputation	Method	LowRankImputationMethod	SingularValueDecompositionImputation	A missing value imputation method in which missing measurements are estimated using a low-rank approximation of the data matrix derived from singular value decomposition.	novel		
+R7mSAdgeVXvAipfRjUNEMkG	ScalingMethod	Method	ProcessingMethod		Scaling adjusts the magnitude or variance of features and modifies the spread (range or variance) of values typically across samples.	novel	MS:1001861	quantification data processing
+RCPyXAgnI5WhoAEwFX0CnWP	ScoreWeighted	Method	WeightingScheme			novel		
+RCFI5kwnx6UsDJ1ADszOqfA	SpectralEmbedding	Method	NonlinearDimensionalityReduction			novel		
+RossrC6igob5Xvnc5jCWvf	SupervisedDimensionalityReduction	Method	DimensionalityReductionMethod			novel		
+RBZebADtEjvtoBIeV5u8Lbr	TMTMS1Quantification	Method	TMT		Precursor-level quantification	novel	MS:1002010	TMT quantitation analysis
+RCkvYXhpkz3t3gt6M2mvt0R	TMTMS3Quantification	Method	TMT		A method for reducing ratio compression	novel	MS:1002010	TMT quantitation analysis
+RC1hNSIIj4XDauLFdDFtskV	TopN	Method	InputConstraint			novel		
+R7hfEqMI8bmmgJbQqdTrBx2	TopNAggregation	Method	UserAppliedAggregation		Aggregation using only the N most intense input features per target feature. Features are ranked by intensity and only the top N are included in the reduction step. The reduction operator (mean, median, or sum) applied to the selected features must be specified. N is a required parameter.	novel		
+RDJ2HH6y6f1TcNIRD06STjA	TransitionWeighted	Method	WeightingScheme			novel		
+R8nJPR6uxLs7JGQaOw2Zl9Q	TruncatedNormalDistributionImputation	Method	LeftCensoredImputationMethod	truncated Gaussian imputation	A missing value imputation method in which each missing measurement is replaced by a random value drawn from a normal distribution that is truncated to a specified range, typically constrained to low-intensity values to model left-censored measurements near the limit of detection.	novel		
+R9fsYESuVBnxldNZ18wvyxx	TruncatedSVD	Method	LinearDimensionalityReduction			novel		
+RDNemzRWp4pgLo2tDfMQafI	UMAPReduction	Method	NonlinearDimensionalityReduction			novel		
+RsPBXts1qJYe8oioXbX7wQ	UnitVectorScaling	Method	ScalingMethod	L2scaling	A scaling method in which measurements are scaled so that each sample vector has unit length.	novel		
+R8GPkqWb4mKdi2lP9fV0Tzv	UpperQuartileNormalization	Method	NormalizationMethod		A normalization method in which measurements are normalized based on the upper quartile of the intensity distribution for each sample.	novel		
+RjzjrbmHumr3hEDZo29UpZ	UserAppliedAggregation	Method	AggregationMethod			novel		
+RC7yVqTdjZYBr4Xrfg6SoOw	VarianceWeighted	Method	WeightingScheme			novel		
+R9CwA52IiVOLlWkYofLprAf	WeightingScheme	Method	AggregationMethod			novel		
+RDkzY8yorMpoUXFOcZUxqtG	ZScoreStandardization	Method	ScalingMethod		A scaling method in which measurements are centered and scaled to have zero mean and unit variance.	novel		
+R8DTwGFPd9JTWa1t0PU9koS	ZeroImputation	Method	MissingValueImputationMethod	ZeroFillingImputation	A missing value imputation method in which each missing measurement is replaced with a value of zero.	novel		
+RhR9aUjQUGGqEZ3EYShdBp	iBAQ	Method	UserAppliedAggregation		Intensity-based absolute quantification. The sum of peptide intensities for a protein is divided by the number of theoretically observable tryptic peptides (peptides between 6 and 30 amino acids). Provides an approximation of molar abundance enabling comparison across proteins within a sample.	novel	MS:1001805	quantification datatype
+RCInhIReQ016dv1srfdsz7M	tSNEReduction	Method	NonlinearDimensionalityReduction			novel		
+R7241TmEFpUZiDHk9QHGrol	QuantifiedEntity	QuantifiedEntity				related	MS:1001806	quantification object attribute
+RftxmnjLspqfTwfGFqTys	QuantifiedFragment	QuantifiedEntity	QuantifiedEntity			related	MS:1002735	feature-level quantification datatype
+R7LqQ7ZQ46mjGpX0KuRzutN	QuantifiedPSM	QuantifiedEntity	QuantifiedEntity			related	MS:1002736	PSM-level quantification datatype
+RDR5ujg55sNabk3puyYV7e6	QuantifiedPeptide	QuantifiedEntity	QuantifiedEntity			related	MS:1002737	peptide-level quantification datatype
+R87olDahFIwMxg8VgGQJIVc	QuantifiedPeptidoform	QuantifiedEntity	QuantifiedEntity			related	MS:1003050	peptidoform attribute
+RBjUwlHxeiRWod0VRHbSG7Y	QuantifiedProtein	QuantifiedEntity	QuantifiedEntity			related	MS:1002738	protein-level quantification datatype
+R9dAjhZdzIEwxd6Y2smPUQD	QuantifiedProteinGroup	QuantifiedEntity	QuantifiedEntity			related	MS:1002739	protein group-level quantification datatype
+R7hja8EsqUilxdGXBEU2Ayg	QuantifiedModification	QuantifiedEntity	QuantifiedEntity			novel	MS:1001129	quantification information
+RZvVyulJvxxKU7BvmNXBSZ	IntensityUnit	Result	QuantificationUnit			equivalent	MS:1000043	intensity unit
+RBAE9y4uMhxBdJgrofGrXAD	PPM	Result	AbundanceUnit			equivalent	UO:0000169	parts per million
+Rv2n2X5tolfXmN19EKZaMN	PValue	Result	SignificanceScore			equivalent	MS:1002072	p-value
+R24aI2OSTxejf9XMpfUVVX	RatioUnit	Result	QuantificationUnit			equivalent	UO:0000190	ratio
+RDz2kUMpMhGMC7YgJOpoxPb	CoefficientOfVariation	Result	StatisticalResults			related	MS:1001883	coefficient of variation
+R7svYSNUUNvt469p3pNQK8D	ConcentrationUnit	Result	QuantificationUnit			related		
+R8cxI8PO2WZhBHIBSPIgJvq	CopyNumber	Result	AbundanceUnit			related	MS:1002513	molecules per cell
+RDU9jhqsQrezmUN5KdXtPeN	FDRAdjusted	Result	AdjustedPValue			related	MS:1002350	PSM-level global FDR
+R7RpVb8IDx294O9VqJF3UGf	FoldChange	Result	RatioUnit; EffectSize			related	MS:1001853	max fold change
+RUZ1LPoWPTIzLKdCqdLT3s	PPB	Result	AbundanceUnit			related	UO:0000169	parts per million
+R9x7E4iuLxGab5Nzzmxcasn	PosteriorErrorProbability	Result	SignificanceScore			related	MS:1003336	posterior error probability from identification based on multiple spectra
+RB5xxq7uSAybLlYKmX9rgo1	QValue	Result	SignificanceScore			related	MS:1002354	PSM-level q-value
+RDZfBPMkc5FZhjm00YaTcaa	QuantificationResult	Result	Result			related	MS:1001805	quantification datatype
+RBVFPVt9efCKZdZTybryFOk	QuantificationUnit	Result	Result			related	UO:0000000	unit
+R7Vl8xTw53KLRaBnjPKnMlw	Result	Result				related	MS:1001129	quantification information
+RDNbPsHnwt8ix8h0RQXvS0a	StatisticalResults	Result	Result			related	MS:1001805	quantification datatype
+RClpA2xYPKMKdUtpNXDt6zQ	TStatistic	Result	TestStatistic			related	MS:1002070	t-test
+RCIXYDZ0pYu01mhmqQhNJLR	AbundanceUnit	Result	QuantificationUnit			novel	UO:0000000	unit
+RRuNE19l1WhjHRcw3RNuD8	AdjustedPValue	Result	SignificanceScore			novel	MS:1002072	p-value
+RCUMbS460dfhwU7LEQAvfkk	BenjaminiHochbergAdjusted	Result	AdjustedPValue			novel	MS:1002072	p-value
+RDGW6YBUWqpqLKVvsdPFOqM	BonferroniAdjusted	Result	AdjustedPValue			novel	MS:1002072	p-value
+RDw16gwrfYEWjKdALzWr4LX	ChiSquare	Result	TestStatistic			novel	MS:1001805	quantification datatype
+RChmj6SX3CVBrzyCKZ49oop	ConfidenceInterval	Result	StatisticalResults			novel	MS:1001805	quantification datatype
+R8vAu3qO7szTNtlvTzuZCsj	EffectSize	Result	StatisticalResults			novel	MS:1001805	quantification datatype
+RDWiRiChNQ67KDXUR5TAVfV	FStatistic	Result	TestStatistic			novel	MS:1002071	ANOVA-test
+R7zMdyl27wL0bSpIkiySumC	Log10FoldChange	Result	EffectSize			novel	MS:1001853	max fold change
+RCFfgfng5QonoJuYjVhx1vP	Log2FoldChange	Result	EffectSize			novel	MS:1001853	max fold change
+R7x6nANYB8r2a3Mf3x8Vevu	SignificanceScore	Result	StatisticalResults			novel	MS:1001805	quantification datatype
+RYnqP8uOkWfXXY0bZpdDRv	TestStatistic	Result	StatisticalResults			novel	MS:1001805	quantification datatype
+RB5ByaGmnLcYn4SE5q2vU0I	ZScore	Result	TestStatistic			novel	MS:1001805	quantification datatype
+Rgs1QqixrTkyi169QxqX5V	DIA-NN	Software	Implementation			equivalent	MS:1003253	DIA-NN
+RBIxbXW4CMztkL5B3WY58qI	FragPipe	Software	Implementation			equivalent	MS:1003429	FragPipe
+R7VVs6mzbPxwj4GKhArJvxw	MaxQuant	Software	Implementation			equivalent	MS:1001583	MaxQuant
+R73amC8g5dw5T4WyFGBqUjh	OpenMS	Software	Implementation			equivalent	MS:1003430	OpenMS
+RBgYC37paUBVu81zzsv2Enf	ProcessingSoftware	Software	Category		A software that has the function of transforming, normalizing, batch correcting, scaling, filtering, aligning, or otherwise modifying raw or intermediate measurement data.	equivalent	MS:1001457	data processing software
+RDCbnwQNXR3yXrZ8sA7FDcx	Proteome Discoverer	Software	Implementation			equivalent	MS:1000650	Proteome Discoverer
+RCWJrX5WdVTsBRIDFfliV7y	Skyline	Software	Implementation			equivalent	MS:1000922	Skyline
+RDEsM83HocrSMMUti9PgUNF	Spectronaut	Software	Implementation			equivalent	MS:1001327	Spectronaut
+RuD0GvTUqLQJbcjw2FW0Qs	Category	Software	Software			broader	MS:1000531	software
+RBT1N8PqVM46YBHAe8Ab50y	Implementation	Software	Software			broader	MS:1000531	software
+RDTl95Q0VaXOjpPpveMLiuQ	Software	Software				broader	MS:1000531	software
+RDGsIYRHr6OIGISFIyrC5ZE	QuantificationSoftware	Software	Category	quantitation software	A software that has the function of determining numerical abundance or concentration values from experimental measurement data.	related	MS:1001139	quantitation software name
+RDfluVpS5yiNjgNKIYAdjNv	FlashLFQ	Software	Implementation			novel	MS:1001456	analysis software
+RBqoirZKZcZUSA7H1w7UDiX	IdentificationSoftware	Software	Category		A software that has the function of assigning biological, chemical, or molecular identities to measurement features or signals.	novel	MS:1001456	analysis software
+R8hRa8m4ZkI2eh49J0dEgXZ	MS2Rescore	Software	Implementation			novel	MS:1001456	analysis software
+RBY7MJz1993uohTZEaFGg6I	MSAnnika	Software	Implementation			novel	MS:1001456	analysis software
+RBAC4MCaFlz90Vt7Pixvxjp	StatisticalSoftware	Software	Category		A software that has the function of performing statistical analysis, including estimation, hypothesis testing, or modeling on data.	novel	MS:1001456	analysis software
+R7JNpauN8DLQ8ig6GefpEhk	VisualizationSoftware	Software	Category		A software that has the function of generating graphical or visual representations of data for interpretation or communication.	novel	MS:1001456	analysis software

@@ -1,4 +1,4 @@
-"""Parts, criteria and feature rows read from ``partlist.yaml``."""
+"""Parts, criteria and feature rows read from the manifest and its part files."""
 
 from __future__ import annotations
 
@@ -17,9 +17,15 @@ from qpda_partlist_review.fields import (
     texts,
     unique,
 )
+from qpda_partlist_review.vocabulary import (
+    TermReference,
+    Vocabulary,
+    load_vocabularies,
+    term_references,
+)
 
-PARTLIST_FILE = "partlist.yaml"
-"""Name of the part list at the repository root."""
+PARTLIST_FILE = "config/partlist.yaml"
+"""Part-list manifest, relative to the repository root."""
 
 STATUSES = ("agreed", "candidate")
 """Allowed criterion statuses."""
@@ -42,6 +48,9 @@ class Feature:
 
     label: str
     prepaired_row: str | None
+    id: str | None = None
+    description: str | None = None
+    psi_terms: tuple[TermReference, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -80,6 +89,7 @@ class Partlist:
 
     standards_source: StandardsSource
     parts: tuple[Part, ...]
+    vocabularies: tuple[Vocabulary, ...] = ()
 
     def part_ids(self) -> tuple[str, ...]:
         """Return the part ids in part-list order."""
@@ -99,7 +109,7 @@ class Partlist:
 
 
 def find_root(start: Path) -> Path:
-    """Return the nearest directory at or above ``start`` that contains ``partlist.yaml``.
+    """Return the nearest directory at or above ``start`` that contains the manifest.
 
     Raises:
         QpdaError: If no such directory exists.
@@ -112,7 +122,7 @@ def find_root(start: Path) -> Path:
 
 
 def load_partlist(root: Path) -> Partlist:
-    """Read and validate ``partlist.yaml`` under ``root``.
+    """Read and validate the manifest and its ordered part files under ``root``.
 
     Args:
         root: Repository root.
@@ -124,7 +134,8 @@ def load_partlist(root: Path) -> Partlist:
         QpdaError: If the file is missing or invalid.
     """
     where = PARTLIST_FILE
-    data = mapping(read_yaml(root / PARTLIST_FILE), where)
+    manifest = root / PARTLIST_FILE
+    data = mapping(read_yaml(manifest), where)
     if integer(data, "schema", where) != 1:
         raise QpdaError(f"{where}: unsupported schema {data['schema']!r}; expected 1")
     source = mapping(data.get("standards_source"), f"{where}.standards_source")
@@ -134,22 +145,32 @@ def load_partlist(root: Path) -> Partlist:
         licence=text(source, "licence", f"{where}.standards_source"),
         files=texts(source, "files", f"{where}.standards_source"),
     )
-    parts = tuple(_part(item, label) for item, label in mappings(data, "parts", where))
+    paths = [manifest.parent / name for name in texts(data, "parts", where)]
+    vocabularies = load_vocabularies(data, manifest)
+    parts = tuple(
+        _part(mapping(read_yaml(path), str(path)), str(path), vocabularies) for path in paths
+    )
     unique([part.id for part in parts], "part id", where)
     unique([c.id for part in parts for c in part.criteria], "criterion id", where)
-    return Partlist(standards_source=standards_source, parts=parts)
+    return Partlist(
+        standards_source=standards_source, parts=parts, vocabularies=tuple(vocabularies.values())
+    )
 
 
-def _part(data: dict[str, object], where: str) -> Part:
+def _part(data: dict[str, object], where: str, vocabularies: dict[str, Vocabulary]) -> Part:
     criteria = tuple(_criterion(item, label) for item, label in mappings(data, "criteria", where))
     features = tuple(
         Feature(
             label=text(item, "label", label),
             prepaired_row=optional_text(item, "prepaired_row", label),
+            id=optional_text(item, "id", label),
+            description=optional_text(item, "description", label),
+            psi_terms=term_references(item, label, vocabularies),
         )
         for item, label in mappings(data, "features", where, optional=True)
     )
     unique([feature.label for feature in features], "feature label", where)
+    unique([feature.id for feature in features if feature.id is not None], "feature id", where)
     return Part(
         id=text(data, "id", where),
         title=text(data, "title", where),

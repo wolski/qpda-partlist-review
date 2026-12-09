@@ -1,84 +1,250 @@
-# Parts
+# Part list
 
-Rendered from `partlist.yaml` by `qpda sync`; edit `partlist.yaml`, not this file.
-
-- criteria per part: criteria.md
-- feature rows per part: features.md
-- standards: rOpenSci statistical standards, https://github.com/ropensci/statistical-software-review-book at `13acd72dde7d7c020c8f8e40f4f58b51c410405d`, CC0-1.0
+<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->
 
 ## IO
 
 - id: `io`
 - covers: Reading quantification tables (precursor, peptide, protein) from quantification software and writing results.
-- criteria: IO-STD-INPUT, IO-STD-OUTPUT, IO-PRV-SOURCE
-- features: 7
+
+### Criteria
+
+- IO-STD-INPUT (STD, agreed): Inputs are checked for length and type, with diagnostic messages, and feature or sample identifiers are checked for uniqueness. Standards: G2.0, G2.1, G2.9, EA2.1.
+- IO-STD-OUTPUT (STD, agreed): The types and structure of returned or written results are documented and tested. Standards: EA4.0, EA6.0, G4.0.
+- IO-PRV-SOURCE (PRV, agreed): The source software, its version and the input files are recorded with the imported data. Standards: none.
+
+### Feature rows
+
+- reads DIA-NN output
+    - Scope. Imports quantification tables produced by DIA-NN.
+- reads MaxQuant output
+    - Scope. Imports quantification tables produced by MaxQuant.
+- reads FragPipe output
+    - Scope. Imports quantification tables produced by FragPipe.
+- reads Spectronaut output
+    - Scope. Imports quantification tables produced by Spectronaut.
+- reads AlphaDIA output
+    - Scope. Imports quantification tables produced by AlphaDIA.
+- reads a generic long or wide table
+    - Scope. Imports a user-supplied long or wide quantification table through a documented entry point.
+- writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
+    - Scope. Writes measurements and their sample and feature metadata to a container usable for downstream analysis.
 
 ## Filtering
 
 - id: `filtering`
 - covers: Removing precursors, peptides, proteins or samples by score, detection count or other rules before analysis.
-- criteria: FLT-STD-DOC, FLT-UNB-LABELS, FLT-PRV-RECORD, FLT-STD-TEST
-- features: 4
+
+### Criteria
+
+- FLT-STD-DOC (STD, agreed): Each filter is documented with its rule and, where it implements a published method, a primary reference. Standards: G1.0, G1.3.
+- FLT-UNB-LABELS (UNB, agreed): Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering). Standards: none.
+- FLT-PRV-RECORD (PRV, agreed): Every removed value, feature or sample is recorded with the rule that removed it and can be recovered. Standards: none.
+- FLT-STD-TEST (STD, agreed): Filters are tested against known results and edge cases (empty input, all-missing rows). Standards: G5.4, G5.8a, G5.8c.
+
+### Feature rows
+
+- filter by q-value or score
+    - Scope. Removes identifications or values that fail a q-value or score threshold.
+- filter by number of peptides per protein
+    - Scope. Drops proteins with fewer than a specified number of supporting peptides.
+- filter by detection count across all samples
+    - Scope. Keeps features that meet a detection count across all samples.
+- filter by detection count per group
+    - Scope. Keeps features according to a detection count calculated within experimental groups.
 
 ## Normalisation
 
 - id: `normalisation`
 - covers: Making intensities comparable across samples.
-- criteria: NRM-STD-DOC, NRM-UNB-LABELS, NRM-PRV-RAW, NRM-STD-TEST
-- features: 5
-- PrePAIReD rows: Normalisation method choice
+
+### Criteria
+
+- NRM-STD-DOC (STD, agreed): Each method is documented with a primary reference and its assumptions. Standards: G1.0, G1.3.
+- NRM-UNB-LABELS (UNB, agreed): Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test. Standards: none.
+- NRM-PRV-RAW (PRV, agreed): Unnormalised values are kept alongside normalised ones. Standards: none.
+- NRM-STD-TEST (STD, agreed): Methods are tested for correctness against known results, with a fixed seed where random. Standards: G5.4, G5.5.
+
+### Feature rows
+
+- choice among several normalisation methods
+    - Scope. Lets users select among multiple intensity normalisation methods.
+- median or mean centring
+    - Scope. Aligns sample intensities by centring on a sample median or mean.
+    - PSI draft terms. MedianNormalization (narrower, psi-quant-overlap/RBx3Oppmxn3O07v27WaAHaS)
+- quantile normalisation
+    - Scope. Aligns empirical intensity distributions across samples by quantile.
+    - PSI draft terms. QuantileNormalization (exact, psi-quant-overlap/R7zVPf1XaKHnmRHIF9FnYL2)
+- variance-stabilising normalisation
+    - Scope. Applies a normalisation transformation intended to reduce the dependence of variance on mean intensity.
+- robust scaling (e.g. z-score with robust estimators)
+    - Scope. Scales intensities using robust estimates of location or spread.
 
 ## Missing values
 
 - id: `missing_values`
 - covers: Handling values that are not observed, by imputing a matrix or within the statistical model.
-- criteria: MIS-STD-CHECKS, MIS-STD-OPTIONS, MIS-UNB-LABELS, MIS-PRV-MARK, MIS-STD-TEST
-- features: 6
-- PrePAIReD rows: Imputation; Per-value missingness-type-specific imputation; Hierarchical / within-batch imputation
+
+### Criteria
+
+- MIS-STD-CHECKS (STD, agreed): Functions check for missing and undefined values and never assume their absence. Standards: G2.13, G2.15, G2.16.
+- MIS-STD-OPTIONS (STD, agreed): Users can choose how missing values are handled (error, ignore with a warning, or impute). Standards: G2.14, G2.14a, G2.14b, G2.14c.
+- MIS-UNB-LABELS (UNB, agreed): Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated). Standards: none.
+- MIS-PRV-MARK (PRV, agreed): Each value in the output is marked as observed or imputed. Standards: none.
+- MIS-STD-TEST (STD, agreed): Imputation is tested against known values and edge cases (all-missing rows or groups). Standards: G5.4, G5.8c.
+
+### Feature rows
+
+- matrix imputation
+    - Scope. Fills missing entries in a quantification matrix.
+- left-censored imputation (e.g. down-shifted normal, minimum)
+    - Scope. Replaces missing values using a method for low-abundance or below-detection measurements.
+    - PSI draft terms. LeftCensoredImputationMethod (exact, psi-quant-overlap/ROk3ThkTn2sxTudwOifmuw)
+- kNN or random-forest imputation
+    - Scope. Estimates missing intensities using nearest neighbours or random forests.
+    - PSI draft terms. KNNImputation (narrower, psi-quant-overlap/RDK3cUCH5ILtKVnYj5R7H9e)
+- missingness-mechanism-specific imputation, chosen per value or per protein
+    - Scope. Chooses an imputation method per value or protein using its inferred missingness mechanism.
+- hierarchical or within-batch imputation
+    - Scope. Uses a batch hierarchy or restricts imputation to observations within the same batch.
+- model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)
+    - Scope. Accounts for unobserved values within the statistical model without first filling the quantification matrix.
 
 ## Technical-effect correction
 
 - id: `technical_effects`
 - covers: Batch, run-order drift and other technical effects, as a corrected matrix or as a model term.
-- criteria: TEC-STD-DOC, TEC-UNB-BIOLOGY, TEC-PRV-RAW, TEC-STD-TEST
-- features: 3
-- PrePAIReD rows: Matrix-level technical-effect correction
+
+### Criteria
+
+- TEC-STD-DOC (STD, agreed): Each method is documented with a primary reference and its assumptions. Standards: G1.0, G1.3.
+- TEC-UNB-BIOLOGY (UNB, agreed): Correction protects biological differences, and where a corrected matrix feeds a test, the degrees of freedom used by the correction are accounted for (or batch is a model term instead). Standards: none.
+- TEC-PRV-RAW (PRV, agreed): Uncorrected values are kept alongside corrected ones. Standards: none.
+- TEC-STD-TEST (STD, agreed): Correction is tested against data with a known technical effect. Standards: G5.4, G5.6.
+
+### Feature rows
+
+- technical effects handled as a corrected matrix
+    - Scope. Produces an intensity matrix with estimated technical effects removed.
+    - PSI draft terms. ComBatBatchCorrection (narrower, psi-quant-overlap/RC86bS8L2IAj4U98PQobInq), RemoveBatchEffectBatchCorrection (narrower, psi-quant-overlap/RCYZfRsglQdx7L3yOalwUQO)
+- technical effects handled as a model term
+    - Scope. Accounts for a technical factor as a covariate or blocking term in the model used for inference.
+- run-order drift correction
+    - Scope. Uses acquisition order or time to estimate and correct systematic signal drift.
 
 ## Summarisation
 
 - id: `summarisation`
 - covers: Rolling precursor or peptide values up to proteins.
-- criteria: SUM-STD-DOC, SUM-UNB-LABELS, SUM-PRV-LINK, SUM-STD-TEST
-- features: 5
+
+### Criteria
+
+- SUM-STD-DOC (STD, agreed): Each method is documented with a primary reference and its assumptions. Standards: G1.0, G1.3.
+- SUM-UNB-LABELS (UNB, agreed): Summarisation does not use group labels. Standards: none.
+- SUM-PRV-LINK (PRV, agreed): Each protein value keeps the link to the precursors or peptides that produced it. Standards: none.
+- SUM-STD-TEST (STD, agreed): Methods are tested against known results and edge cases (single peptide, all missing). Standards: G5.4, G5.8a, G5.8c.
+
+### Feature rows
+
+- sum or top-N
+    - Scope. Summarises input intensities by summing them or aggregating the N highest-intensity inputs.
+    - PSI draft terms. TopNAggregation (narrower, psi-quant-overlap/R7hfEqMI8bmmgJbQqdTrBx2)
+- median polish or Tukey's median polish
+    - Scope. Uses Tukey’s median polish to summarise peptide-level measurements into protein abundances.
+    - PSI draft terms. MedianPolishAggregation (exact, psi-quant-overlap/R52OG1mpHsIeH7tjw2Fbl5)
+- MaxLFQ
+    - Scope. Summarises peptide intensities into protein abundances using MaxLFQ.
+    - PSI draft terms. MaxLFQ (exact, psi-quant-overlap/R8Y2pCA0SWM8tL7WuES2vzl)
+- robust linear model per protein
+    - Scope. Fits a robust linear model per protein to summarise its peptide measurements.
+- peptide-level model without summarisation
+    - Scope. Fits a model to peptide-level measurements directly, without first rolling them up to protein intensities.
 
 ## Differential expression
 
 - id: `differential_expression`
 - covers: Testing differences between conditions and reporting effect sizes and their uncertainty.
-- criteria: DEA-STD-SPEC, DEA-STD-OUTPUT, DEA-UNB-MULTIPLE, DEA-PRV-INPUT, DEA-STD-TEST, DEA-UNC-REPORT
-- features: 5
-- PrePAIReD rows: Differential-expression testing
+
+### Criteria
+
+- DEA-STD-SPEC (STD, agreed): The model specification and its assumptions are documented and returned with the results. Standards: RE1.0, RE1.4, RE4.4.
+- DEA-STD-OUTPUT (STD, agreed): Results include coefficients, their standard errors or confidence intervals, and the number of observations per feature. Standards: RE4.2, RE4.3, RE4.5.
+- DEA-UNB-MULTIPLE (UNB, agreed): Multiple testing is controlled and documented, and the influence of imputed values on test statistics is documented. Standards: none.
+- DEA-PRV-INPUT (PRV, agreed): Each result links to the model, the contrast and the input values that produced it. Standards: none.
+- DEA-STD-TEST (STD, agreed): Models are tested with exact or simulated relationships and parameter recovery. Standards: RE7.0, RE7.1, G5.6.
+- DEA-UNC-REPORT (UNC, candidate): Reported uncertainty (standard errors, degrees of freedom, confidence intervals) is calibrated and documented, not only p-values. Standards: none.
+
+### Feature rows
+
+- differential-expression testing
+    - Scope. Tests abundance differences between experimental conditions or contrasts.
+- moderated t-test (limma or equivalent)
+    - Scope. Tests a contrast with a t-statistic whose residual variance estimate is moderated across features.
+- linear or mixed-effects models
+    - Scope. Fits a linear or mixed-effects model to estimate abundance changes.
+- peptide-level models
+    - Scope. Estimates differential abundance using a model of peptide-level measurements.
+- Bayesian models
+    - Scope. Uses a Bayesian statistical model for differential-abundance inference.
 
 ## Transparency
 
 - id: `transparency`
 - covers: What a user can see and trace about the processing of their data.
-- criteria: TRN-PRV-VALUE, TRN-PRV-STEP, TRN-STD-REPRO
-- features: 3
-- PrePAIReD rows: Per-value filtering and imputation provenance; Automated per-step visual QC
+
+### Criteria
+
+- TRN-PRV-VALUE (PRV, agreed): The output records each value's history (observed, filtered, imputed). Standards: none.
+- TRN-PRV-STEP (PRV, agreed): Each processing step and its parameters are recorded with the output. Standards: none.
+- TRN-STD-REPRO (STD, agreed): Code needed to reproduce the results claimed in the tool's publications is available. Standards: G1.5.
+
+### Feature rows
+
+- per-value filtering and imputation provenance
+    - Scope. Records which individual values were removed or imputed during processing.
+- automated per-step visual QC
+    - Scope. Automatically generates visual quality checks for individual processing steps.
+- analysis report (HTML or PDF)
+    - Scope. Produces a human-readable analysis report in HTML or PDF.
 
 ## Workflow
 
 - id: `workflow`
 - covers: Running a full analysis from inputs to results.
-- criteria: WRK-REP-RECORD, WRK-REP-RERUN, WRK-STD-EXTTEST
-- features: 5
-- PrePAIReD rows: Containerised; non-interactive workflow execution; Pre-execution parameter validation; Arbitrary module order / restart from any step
+
+### Criteria
+
+- WRK-REP-RECORD (REP, candidate): Tool version, parameters and random seeds are recorded with the results. Standards: none.
+- WRK-REP-RERUN (REP, candidate): Rerunning with the same inputs and parameters gives identical results, shown by a test or documented procedure. Standards: G5.5.
+- WRK-STD-EXTTEST (STD, agreed): End-to-end tests run the workflow on example data. Standards: G5.10, G5.12.
+
+### Feature rows
+
+- full run without interaction, from a configuration file
+    - Scope. Runs the full analysis non-interactively from a configuration file.
+- container image (Docker, Apptainer)
+    - Scope. Provides a container image for running the analysis with Docker or Apptainer.
+- pre-execution parameter validation
+    - Scope. Checks analysis parameters before processing begins.
+- re-entry or restart from any step
+    - Scope. Restarts or re-enters the workflow from an intermediate step.
+- workflow manager integration (Nextflow, Snakemake)
+    - Scope. Provides integration with a workflow manager such as Nextflow or Snakemake.
 
 ## UI
 
 - id: `ui`
 - covers: Interactive use, graphical or web.
-- criteria: UI-REP-EXPORT
-- features: 3
-- PrePAIReD rows: Graphical configuration
+
+### Criteria
+
+- UI-REP-EXPORT (REP, candidate): Settings chosen in the interface are recorded with the results and can be rerun without the interface. Standards: none.
+
+### Feature rows
+
+- graphical configuration
+    - Scope. Lets users configure analysis settings through a graphical interface.
+- web application
+    - Scope. Provides a browser-based interface to the analysis tool.
+- interactive result exploration
+    - Scope. Lets users interactively inspect analysis results.

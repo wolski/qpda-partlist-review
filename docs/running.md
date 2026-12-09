@@ -10,7 +10,7 @@ Every run leaves three files: the report, the session file that records what the
 uv sync --group dev --group workflow --group docs
 ```
 
-`qpda` is this repository's command line. `workflow.smk` runs the whole grid with Snakemake: every part of every tool by every model in [config.yaml](../config.yaml), then the adversary reviews, the tool profiles, the comparison and the site.
+`qpda` is this repository's command line. `workflow.smk` runs the whole grid with Snakemake: every part of every tool by every model in [review-grid.yaml](../config/review-grid.yaml), then the adversary reviews, the tool profiles, the comparison and the site.
 
 ## One review
 
@@ -22,13 +22,15 @@ uv sync --group dev --group workflow --group docs
 
 `qpda run` creates the run directory, starts the harness, checks the report, redacts local paths and copies the report, the session and `run.json` to `reviews/<tool>/<part>/<harness>-<model>/`.
 
-A fresh report is rejected, and not copied, unless it answers every criterion and every feature row of the part, the components were checked out at the pinned commit, and every feature link starts with `<repository>/blob/<commit>/`.
+A fresh report must answer every criterion and feature row for the part. It must list each component configured for that part in the [tool entry](tool-entry.md) once, with its repository, version and resolved commit. The runner resolves tags through Git and checks that each feature link starts with `<repository>/blob/<commit>/` for a validated component before saving the report.
 
 ## Adversary reviews
 
 An adversary review tries to refute one report. It reads the report and its session file, opens every cited line in its own clone, and marks each verdict as confirmed or disputed and each found feature as confirmed or a false claim.
 
-A report is never checked by the model that wrote it. In the grid, the models in `config.yaml` form a ring and each model's reports are checked by the next one.
+The runner checks that a fresh adversary report identifies the review it received, agrees with the measured prompt check, and has one check per verdict and per found or proposed feature. The comparison shows unchecked items in archived reports.
+
+A report is never checked by the model that wrote it. In the grid, the models in `config/review-grid.yaml` form a ring and each model's reports are checked by the next one.
 
 ```bash
 .venv/bin/qpda run <tool> <part> --kind adversary \
@@ -47,13 +49,15 @@ The result lands in `adversary/<harness>-<model>/` below the checked run.
 
 | Setting | Where | What it does |
 | --- | --- | --- |
-| `models` | `config.yaml` | The reviewing models, in the order of the ring |
+| `models` | `config/review-grid.yaml` | The reviewing models, in the order of the ring |
 | `local: true` | per model | Marks models served from one shared GPU; `--resources local_gpu=1` runs them one at a time |
 | `effort` | per Claude Code model | Effort level passed to Claude Code; recorded in `run.json` |
-| `timeout_min` | `config.yaml` | Stops a hung run and counts it as failed |
+| `timeout_min` | `config/review-grid.yaml` | Stops a hung run and counts it as failed |
 | `--resources codex=2` | command line | Limits how many Codex runs are active at once |
 
 Finished reviews are kept. Editing a tool entry, the part list or a prompt does not rerun them; use `-f <report>` or `-R review` to rerun on purpose. Logs are in `logs/<rule>/`, and a failed run keeps its run directory, which the log names.
+
+When using Snakemake metadata from before the move into `config/`, add `--rerun-triggers code mtime params software-env`. This skips input-path changes so the manifest move alone does not reschedule completed reviews.
 
 Commit before starting a grid. `run.json` records the commit and whether the working tree had uncommitted changes, and that is the only link between a report and the version of the skill that wrote it.
 
@@ -118,20 +122,20 @@ Codex runs with `HOME` set to a directory that holds only `.codex/auth.json`, a 
 
 Redaction replaces the run directory, the home directory and the local folder of this repository with `<run-dir>`, `<home>` and `<repository>`. For Codex it also replaces the account and user ids in the session metadata.
 
-`qpda assemble` writes `comparison.md` from all reports.
+`qpda assemble` gathers results from all reports into `docs/site-src/index.md`, the Markdown source for the Comparison homepage.
 
 ## The site
 
 ```bash
-make docs                                                     # stage build/site-src/, build public/
+make docs                                                     # stage docs/site-src/, build docs/site/
 make docs-serve                                               # look at it on localhost:8102
 QPDA_DEPLOY_TARGET=user@web-host.example.org:/srv/www/site/ .venv/bin/qpda deploy
 ```
 
-`qpda site` collects the comparison, the pages of `docs/` and every report with its session file and `run.json` in `build/site-src/`. [Zensical](https://zensical.org) builds `public/` from there, configured by `mkdocs.yml`.
+`qpda site` collects the comparison, the guides and every report with its session file and `run.json` in `docs/site-src/`. Zensical reads the configuration in `docs/mkdocs.yml` and renders that Markdown into `docs/site/`. Both output directories are generated. [Zensical configuration](https://zensical.org/docs/setup/basics/)
 
 The build is not strict: report text is written by models, and the builder reads some of it, such as `[3-6]` in a search pattern, as a broken link. The links of the hand-written pages are checked by a test instead.
 
 On the site a report page shows its results first and the prompt and command log last. The files under `reviews/` stay exactly as the agents wrote them. Text in a report that a browser would read as an HTML tag is escaped, so placeholders such as `<run-dir>` stay visible and a report cannot inject markup.
 
-`qpda deploy` copies `public/` to a web folder with rsync over SSH and then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository. The grid builds the site as its last step but does not deploy it.
+`qpda deploy` copies `docs/site/` to a web folder with rsync over SSH and then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository. The grid builds the site as its last step but does not deploy it.

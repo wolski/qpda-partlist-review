@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "deprot",
-  "measured_on": "2026-12-08",
+  "measured_on": "2026-12-09",
   "components": [
     {
       "name": "DEprot",
@@ -12,7 +12,24 @@
       "commits": 457,
       "contributors": 4,
       "tags": 13,
-      "source": "git clone --filter=blob:none https://github.com/sebastian-gregoricchio/DEprot; git log aadef39325590ac0bb627adf658de331054ec857; git tag --merged aadef39325590ac0bb627adf658de331054ec857"
+      "stats": {
+        "revision": "aadef39325590ac0bb627adf658de331054ec857",
+        "first_revision": "0b68661731fe34303151e8ca135248cb95b44566",
+        "last_revision": "aadef39325590ac0bb627adf658de331054ec857",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 18212,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": 86.22,
+        "coverage_source": "https://github.com/sebastian-gregoricchio/DEprot/actions/runs/47526635251/job/145694530160"
+      },
+      "source": "git clone --filter=blob:none https://github.com/sebastian-gregoricchio/DEprot; git log aadef39325590ac0bb627adf658de331054ec857; git tag --merged aadef39325590ac0bb627adf658de331054ec857; inspect the tracked files at the pinned revision"
     }
   ],
   "papers": [

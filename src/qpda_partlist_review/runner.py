@@ -31,13 +31,17 @@ from qpda_partlist_review.redact import codex_replacements, default_replacements
 from qpda_partlist_review.reports import (
     ADVERSARY_FILE,
     REPORT_FILE,
+    SHA,
+    Review,
+    ReviewedComponent,
+    check_adversary_complete,
     check_complete,
     load_adversary,
     load_review,
 )
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, RunInfo, write_run_info
 from qpda_partlist_review.sessions import claude_project_name, codex_session_cwd
-from qpda_partlist_review.tools import load_tool
+from qpda_partlist_review.tools import Component, load_tool
 
 type Harness = Literal["claude-code", "pi", "codex"]
 """Supported harnesses."""
@@ -47,9 +51,6 @@ HARNESSES: tuple[Harness, ...] = ("claude-code", "pi", "codex")
 
 SKILL_NAMES: dict[PromptKind, str] = {"review": "qpda-review", "adversary": "qpda-adversary-review"}
 """Skill folder under ``skills/`` per kind of run."""
-
-REPORT_NAMES: dict[PromptKind, str] = {"review": REPORT_FILE, "adversary": ADVERSARY_FILE}
-"""File the harness writes per kind of run."""
 
 REVIEWS_DIR = "reviews"
 """Folder of committed runs, relative to the repository root."""
@@ -590,8 +591,7 @@ def run(
     base = Path(tempfile.gettempdir()) if workdir_base is None else workdir_base
     run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
     run_dir.mkdir(parents=True)
-    if report is not None:
-        _prepare_adversary_input(root, tool, part, report, run_dir)
+    checked = _prepare_adversary_input(root, tool, part, report, run_dir) if report else None
     agent_dir = pi_agent_dir_default() if pi_agent_dir is None else pi_agent_dir
     home = codex_home_default() if codex_home is None else codex_home
     command = _command(root, harness, kind, model, prompt, run_dir, agent_dir, effort)
@@ -603,7 +603,7 @@ def run(
     started = time.time()
     _execute(command, run_dir, environment, timeout_s)
     duration = time.time() - started
-    _collect(root, tool, part, harness, kind, run_dir, destination, home, started)
+    _collect(root, tool, part, harness, checked, run_dir, destination, home, started)
     cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
     info = RunInfo(
         harness=harness,
@@ -640,7 +640,9 @@ def _command(
     return codex_command(model, prompt)
 
 
-def _prepare_adversary_input(root: Path, tool: str, part: str, report: Path, run_dir: Path) -> None:
+def _prepare_adversary_input(
+    root: Path, tool: str, part: str, report: Path, run_dir: Path
+) -> tuple[Review, bool]:
     review = load_review(report, load_partlist(root))
     if (review.tool, review.part) != (tool, part):
         raise QpdaError(f"{report}: reviews {review.tool}/{review.part}, not {tool}/{part}")
@@ -651,8 +653,9 @@ def _prepare_adversary_input(root: Path, tool: str, part: str, report: Path, run
     input_dir.mkdir()
     shutil.copyfile(report, input_dir / REPORT_FILE)
     shutil.copyfile(session, input_dir / SESSION_FILE)
-    summary = check_prompt(root, report.parent).summary()
-    (input_dir / "prompt_check.txt").write_text(summary, encoding="utf-8")
+    prompt_check = check_prompt(root, report.parent)
+    (input_dir / "prompt_check.txt").write_text(prompt_check.summary(), encoding="utf-8")
+    return review, prompt_check.passed
 
 
 def _execute(
@@ -683,25 +686,31 @@ def _collect(
     tool: str,
     part: str,
     harness: Harness,
-    kind: PromptKind,
+    checked: tuple[Review, bool] | None,
     run_dir: Path,
     destination: Path,
     codex_home: Path,
     started: float,
 ) -> None:
-    name = REPORT_NAMES[kind]
+    name = REPORT_FILE if checked is None else ADVERSARY_FILE
     produced = run_dir / name
     if not produced.is_file():
         raise QpdaError(f"{run_dir}: the harness wrote no {name}; see {run_dir / HARNESS_LOG}")
     partlist = load_partlist(root)
     written = (
-        load_review(produced, partlist) if kind == "review" else load_adversary(produced, partlist)
+        load_review(produced, partlist) if checked is None else load_adversary(produced, partlist)
     )
     if (written.tool, written.part) != (tool, part):
         raise QpdaError(f"{produced}: reports on {written.tool}/{written.part}, not {tool}/{part}")
-    if kind == "review":
-        pinned = {c.name: c.version for c in load_tool(root, tool).components}
-        check_complete(load_review(produced, partlist), partlist.part(part), pinned, str(produced))
+    if isinstance(written, Review):
+        pins = tuple(
+            ReviewedComponent(c.name, c.repository, c.version, _resolve_commit(c))
+            for c in load_tool(root, tool).components_for(part)
+        )
+        check_complete(written, partlist.part(part), pins, str(produced))
+    else:
+        assert checked is not None
+        check_adversary_complete(written, *checked, str(produced))
     replacements = default_replacements(run_dir, repository=root)
     if harness == "claude-code":
         session = find_claude_session(run_dir, claude_config_dir())
@@ -714,3 +723,34 @@ def _collect(
     for source, target in ((produced, destination / name), (session, destination / SESSION_FILE)):
         shutil.copyfile(source, target)
         redact_file(target, replacements)
+
+
+def _resolve_commit(component: Component) -> str:
+    if SHA.fullmatch(component.version):
+        return component.version
+    tag = f"refs/tags/{component.version}"
+    peeled = f"{tag}^{{}}"
+    try:
+        completed = subprocess.run(
+            ["git", "ls-remote", "--exit-code", "--tags", "--", component.repository, tag, peeled],
+            capture_output=True,
+            text=True,
+            check=True,
+            stdin=subprocess.DEVNULL,
+            timeout=30,
+            env=os.environ | {"GIT_TERMINAL_PROMPT": "0"},
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise QpdaError(
+            f"could not resolve tag {component.version!r} for {component.name}"
+        ) from error
+    refs = {
+        name: commit
+        for commit, name in (
+            line.split("\t", maxsplit=1) for line in completed.stdout.splitlines() if "\t" in line
+        )
+    }
+    commit = refs.get(peeled) or refs.get(tag)
+    if commit is None or not SHA.fullmatch(commit):
+        raise QpdaError(f"tag {component.version!r} for {component.name} did not resolve to a SHA")
+    return commit

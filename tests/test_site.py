@@ -6,8 +6,11 @@ import re
 import shutil
 from pathlib import Path
 
+from qpda_partlist_review.catalog import CATALOG_PAGE
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.site import (
+    OVERVIEW_PAGE,
+    TOOL_CONFIGURATIONS_PAGE,
     escape_tags,
     report_page,
     results_first,
@@ -25,21 +28,79 @@ def test_site_has_the_comparison_docs_reports_and_downloads(repo: Path) -> None:
     (repo / "docs" / "assets" / "site.css").write_text("body {}\n", encoding="utf-8")
     for name in ("partlist.md", "criteria.md", "running.md"):
         (repo / "docs" / name).write_text("# Page\n", encoding="utf-8")
-    (repo / "config.yaml").write_text("models: []\n", encoding="utf-8")
+    (repo / "config/review-grid.yaml").write_text("models: []\n", encoding="utf-8")
     site = stage_site(repo)
-    assert site == repo / "build" / "site-src"
+    assert site == repo / "docs" / "site-src"
     index = (site / "index.md").read_text(encoding="utf-8")
     assert index.startswith('---\ntitle: "QPDA tools compared part by part"\nhide:\n  - navigation')
     assert "\n# QPDA tools compared part by part\n" in index
     assert (site / "docs" / "partlist.md").is_file()
+    assert 'id="parts-catalog-data"' in (site / CATALOG_PAGE).read_text(encoding="utf-8")
     assert (site / "docs" / "assets" / "site.css").is_file()
-    assert (site / "partlist.yaml").is_file()
-    assert (site / "config.yaml").is_file()
+    assert (site / "config/review-grid.yaml").is_file()
+    assert (site / "tools/alpha.yaml").read_bytes() == (repo / "tools/alpha.yaml").read_bytes()
+    assert load_partlist(site) == load_partlist(repo)
     for run in (ALPHA_RUN, BETA_RUN, CODEX_RUN):
         assert (site / run / "report.md").is_file()
         assert (site / run / "session.jsonl").is_file()
     assert (site / CODEX_RUN / "run.json").is_file()
     assert (site / ALPHA_ADVERSARY_RUN / "adversary.md").is_file()
+
+
+def test_overview_shows_checkmarks_out_of_possible_votes_in_each_tab(repo: Path) -> None:
+    replace_in(repo / BETA_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
+    site = stage_site(repo)
+    overview = (site / OVERVIEW_PAGE).read_text(encoding="utf-8")
+    assert overview.startswith("# Overview\n")
+    assert "✓ ✓ ✗ for one criterion gives 2/3" in overview
+    assert re.findall(r'^=== "(.+)"$', overview, re.MULTILINE) == [
+        "All models",
+        "claude-opus-4-1",
+        "claude-sonnet-4-5",
+        "gpt-6.2-sol",
+    ]
+    assert (
+        '=== "All models"\n\n'
+        "    | Part | Criteria | alpha | beta |\n"
+        "    | --- | --- | --- | --- |\n"
+        "    | **Total** | 4 | 3/8 | 0/4 |\n"
+        "    | Normalisation | 3 | 3/6 | 0/3 |\n"
+        "    | UI | 1 | — | — |"
+    ) in overview
+    _, opus, sonnet, gpt = re.split(r'^=== ".+"\n\n', overview, flags=re.MULTILINE)[1:]
+    assert "| **Total** | 4 | 1/4 | — |" in opus
+    assert "| **Total** | 4 | 2/4 | — |" in gpt
+    assert "| **Total** | 4 | — | 0/4 |" in sonnet
+    assert "| Normalisation | 3 | — | 0/3 |" in sonnet
+    comparison = (site / "index.md").read_text(encoding="utf-8")
+    assert '=== "Overview"' not in comparison
+    assert "| Part | Criteria | alpha | beta |" not in comparison
+
+
+def test_tool_configurations_have_one_alphabetical_tab_per_active_tool(repo: Path) -> None:
+    path = repo / "tools/alpha.yaml"
+    replace_in(path, "title: Alpha suite", "title: zeta suite")
+    replace_in(path, "papers:", "    parts: [ui]\npapers:")
+    site = stage_site(repo)
+    text = (site / TOOL_CONFIGURATIONS_PAGE).read_text(encoding="utf-8")
+    assert re.findall(r'^=== "(.+)"$', text, re.MULTILINE) == ["Beta", "zeta suite"]
+    tab = text.split('=== "zeta suite"\n\n')[1]
+    assert tab.startswith("    [tools/alpha.yaml](tools/alpha.yaml)")
+    assert "| [alphalib](https://example.org/alpha/alphalib) | `v1.2.0` | All parts |" in tab
+    assert (
+        "| [alphaapp](https://example.org/alpha/alphaapp) | "
+        "`0123456789abcdef0123456789abcdef01234567` | UI |" in tab
+    )
+
+
+def test_site_retains_archived_tool_reports(repo: Path) -> None:
+    archived = repo / "tools/archived"
+    archived.mkdir()
+    (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
+    site = stage_site(repo)
+    text = (site / TOOL_CONFIGURATIONS_PAGE).read_text(encoding="utf-8")
+    assert '=== "Beta"' not in text
+    assert (site / BETA_RUN / "report.md").is_file()
 
 
 def test_report_page_has_a_title_and_a_line_about_the_run(repo: Path) -> None:
@@ -86,10 +147,15 @@ def test_results_first_reorders_sections_and_lowers_headings() -> None:
 
 def test_relative_links_of_staged_pages_resolve(repo: Path) -> None:
     (repo / "docs").mkdir()
-    for name in ("criteria.md", "running.md"):
+    for name in ("criteria.md", "running.md", "tool-entry.md"):
         (repo / "docs" / name).write_text("# Page\n", encoding="utf-8")
     site = stage_site(repo)
-    pages = [site / "index.md", *site.rglob("report.md"), *site.rglob("adversary.md")]
+    pages = [
+        site / "index.md",
+        site / TOOL_CONFIGURATIONS_PAGE,
+        *site.rglob("report.md"),
+        *site.rglob("adversary.md"),
+    ]
     for page in pages:
         for target in LINK.findall(page.read_text(encoding="utf-8")):
             if not target.startswith(("http://", "https://")):

@@ -34,7 +34,7 @@ From the prompt: the tool id, the part id, and one or more components as `- <nam
    - tag or branch: `git clone --depth 1 --branch <version> <repository> src/<name>`
    - commit SHA: `git init -q src/<name> && git -C src/<name> fetch -q --depth 1 <repository> <sha> && git -C src/<name> checkout -q --detach FETCH_HEAD`
    - record `git -C src/<name> rev-parse HEAD` for the report
-2. **Load the part.** In `references/partlist.yaml`, find the part by id: what it `covers`, its `criteria` (id, family, status, statement, standards) and its `features` (row labels). `references/criteria.md` and `references/features.md` are the same content as prose.
+2. **Load the part.** Find the part by id in [the part list](references/partlist.md). Read its scope, criteria (id, family, status, statement, standards), and feature rows with their descriptions and PSI terms where supplied. Use the exact feature labels in the report.
 3. **Map the part in the tool.** Search every component: the documentation (README, vignettes, `docs/`, `man/`, docstrings), the functions that implement the part, and the tests that exercise them. Note the user-facing entry points (exported function, CLI option, GUI action).
 4. **Decide whether the tool offers the part.** If neither documentation nor code offers it, every criterion is `"not claimed"` and every feature row `"not found"`; write a short report saying where you looked.
 5. **Fill the feature table.** For each feature row of the part, in part-list order:

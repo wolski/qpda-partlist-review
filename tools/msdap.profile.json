@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "msdap",
-  "measured_on": "2026-12-08",
+  "measured_on": "2026-12-09",
   "components": [
     {
       "name": "msdap",
@@ -12,7 +12,20 @@
       "commits": 60,
       "contributors": 3,
       "tags": 31,
-      "source": "git clone --filter=blob:none https://github.com/ftwkoopmans/msdap; git log 8af39053b3b0df82601ee63d75eda275b7cedf6a; git tag --merged 8af39053b3b0df82601ee63d75eda275b7cedf6a"
+      "stats": {
+        "revision": "8af39053b3b0df82601ee63d75eda275b7cedf6a",
+        "first_revision": "4dbf7450a4107d9c355c9ee69e487ffe7cdf234c",
+        "last_revision": "8af39053b3b0df82601ee63d75eda275b7cedf6a",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 8373,
+        "ci_paths": [],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ftwkoopmans/msdap; git log 8af39053b3b0df82601ee63d75eda275b7cedf6a; git tag --merged 8af39053b3b0df82601ee63d75eda275b7cedf6a; inspect the tracked files at the pinned revision"
     }
   ],
   "papers": [

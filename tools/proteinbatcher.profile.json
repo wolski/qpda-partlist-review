@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "proteinbatcher",
+  "measured_on": "2026-12-09",
+  "components": [
+    {
+      "name": "ProteinBatcher",
+      "repository": "https://github.com/bioc/ProteinBatcher",
+      "version": "ffbf19397bf870f036fd6920889c236a320c6e35",
+      "first_commit": "2026-04-02",
+      "last_commit": "2026-11-23",
+      "commits": 23,
+      "contributors": 3,
+      "tags": 0,
+      "stats": {
+        "revision": "ffbf19397bf870f036fd6920889c236a320c6e35",
+        "first_revision": "1dab345d777e39e099a299c8b7fcc4a963ef62eb",
+        "last_revision": "ffbf19397bf870f036fd6920889c236a320c6e35",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 1083,
+        "ci_paths": [],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/ProteinBatcher; git log ffbf19397bf870f036fd6920889c236a320c6e35; git tag --merged ffbf19397bf870f036fd6920889c236a320c6e35; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.18129/B9.bioc.ProteinBatcher",
+      "cited_by_count": 0,
+      "source": "https://api.openalex.org/works/doi:10.18129/B9.bioc.ProteinBatcher"
+    }
+  ]
+}

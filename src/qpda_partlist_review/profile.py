@@ -8,16 +8,21 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
+import os
+import re
+import shutil
 import subprocess
 import tempfile
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.fields import integer, mapping, mappings, text
+from qpda_partlist_review.fields import flag, integer, mapping, mappings, optional_text, text, texts
 from qpda_partlist_review.tools import TOOLS_DIR, load_tool
 
 OPENALEX_WORKS = "https://api.openalex.org/works/doi:"
@@ -25,6 +30,75 @@ OPENALEX_WORKS = "https://api.openalex.org/works/doi:"
 
 USER_AGENT = "qpda-partlist-review"
 """User agent sent with HTTP requests."""
+
+ATTRIBUTION_TRAILERS = (
+    "%(trailers:key=Assisted-by,key=AI-assisted-by,key=Generated-by,key=Co-authored-by)"
+)
+AI_ATTRIBUTION = re.compile(
+    r"^AI-assisted-by:|\b(?:AI (?:coding agent|assistant)|Codex|ChatGPT|OpenAI|Claude Code|Claude (?:Opus|Sonnet|Haiku)|"
+    r"Anthropic|Copilot|Gemini|Cursor Bot)\b|cursoragent@|cursor\.com|@anthropic\.com",
+    re.IGNORECASE | re.MULTILINE,
+)
+SOURCE_SUFFIXES = frozenset(
+    [
+        ".r",
+        ".py",
+        ".c",
+        ".h",
+        ".cc",
+        ".cpp",
+        ".hpp",
+        ".js",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".sh",
+        ".rs",
+        ".java",
+    ]
+)
+EXCLUDED_DIRS = frozenset(
+    [
+        "benchmarks",
+        "build",
+        "data",
+        "dist",
+        "docs",
+        "examples",
+        "fixtures",
+        "node_modules",
+        "test",
+        "tests",
+        "vendor",
+        "vendored",
+        "vignettes",
+    ]
+)
+COVERAGE_COMMAND = re.compile(
+    rb"codecov|coveralls|covr\b|pytest[^\n]*--cov|coverage\s+(?:run|report|xml)|lcov",
+    re.IGNORECASE,
+)
+LOG_COVERAGE = re.compile(
+    r"(?:\bCoverage:\s*|\bTOTAL\s+[^\r\n%]*?\s)(\d+(?:\.\d+)?)%\s*$",
+    re.MULTILINE,
+)
+
+
+@dataclass(frozen=True)
+class RepositoryStats:
+    """Evidence measured from the pinned revision and its reachable history."""
+
+    revision: str
+    first_revision: str
+    last_revision: str
+    first_ai_date: str | None
+    first_ai_revision: str | None
+    ai_commits: int
+    source_lines: int
+    ci_paths: tuple[str, ...]
+    coverage_configured: bool
+    coverage_percent: float | None = None
+    coverage_source: str | None = None
 
 
 @dataclass(frozen=True)
@@ -37,6 +111,7 @@ class GitHistory:
         commits: Number of commits reachable from the version.
         contributors: Number of distinct author e-mail addresses among those commits.
         tags: Number of tags reachable from the version.
+        stats: Additional evidence, absent in profiles generated before it was collected.
     """
 
     first_commit: str
@@ -44,6 +119,7 @@ class GitHistory:
     commits: int
     contributors: int
     tags: int
+    stats: RepositoryStats | None = None
 
 
 @dataclass(frozen=True)
@@ -117,21 +193,206 @@ def git_history(repository: str, version: str) -> GitHistory:
         QpdaError: If cloning or a git command fails.
     """
     with tempfile.TemporaryDirectory(prefix="qpda-profile-") as tmp:
-        clone = str(Path(tmp) / "repo")
-        _git("clone", "--quiet", "--filter=blob:none", "--no-checkout", "--", repository, clone)
-        log = _git("-C", clone, "log", "--format=%as %aE", "--end-of-options", version)
-        tags = _git("-C", clone, "tag", f"--merged={version}")
-    entries = [line.split(" ", 1) for line in log.splitlines() if line]
-    dates = [entry[0] for entry in entries]
-    if not dates:
-        raise QpdaError(f"{repository} at {version}: no commits")
-    return GitHistory(
-        first_commit=min(dates),
-        last_commit=max(dates),
-        commits=len(dates),
-        contributors=len({entry[1].lower() for entry in entries if len(entry) == 2}),
-        tags=len([line for line in tags.splitlines() if line]),
+        return _measure_repository(repository, version, Path(tmp) / "repo")
+
+
+def _measure_repository(repository: str, version: str, clone: Path) -> GitHistory:
+    target = str(clone)
+    _git("clone", "--quiet", "--filter=blob:none", "--no-checkout", "--", repository, target)
+    log = _git(
+        "-C",
+        target,
+        "log",
+        "-z",
+        f"--format=%H%x00%as%x00%aE%x00{ATTRIBUTION_TRAILERS}",
+        "--end-of-options",
+        version,
     )
+    fields = log.split("\0")[:-1]
+    commits = list(zip(fields[::4], fields[1::4], fields[2::4], fields[3::4], strict=True))
+    if not commits:
+        raise QpdaError(f"{repository} at {version}: no commits")
+    first = min(commits, key=lambda commit: commit[1])
+    last = max(commits, key=lambda commit: commit[1])
+    attributed = [commit for commit in commits if AI_ATTRIBUTION.search(commit[3])]
+    first_ai = min(attributed, key=lambda commit: commit[1], default=None)
+    revision = _git(
+        "-C", target, "rev-parse", "--verify", "--end-of-options", f"{version}^{{commit}}"
+    ).strip()
+    tags = _git("-C", target, "tag", f"--merged={revision}")
+    _git(
+        "-C",
+        target,
+        "-c",
+        "core.hooksPath=" + os.devnull,
+        "checkout",
+        "--quiet",
+        "--detach",
+        revision,
+    )
+    files = tuple(Path(path) for path in _git("-C", target, "ls-files", "-z").split("\0") if path)
+    ci_paths = tuple(path for path in files if _is_ci_file(path))
+    coverage_configs = tuple(
+        path.as_posix()
+        for path in ci_paths
+        if _regular(clone / path) and COVERAGE_COMMAND.search((clone / path).read_bytes())
+    )
+    coverage, source = _coverage(clone, files, repository, revision, coverage_configs)
+    return GitHistory(
+        first_commit=first[1],
+        last_commit=last[1],
+        commits=len(commits),
+        contributors=len({commit[2].lower() for commit in commits}),
+        tags=len(tags.splitlines()),
+        stats=RepositoryStats(
+            revision=revision,
+            first_revision=first[0],
+            last_revision=last[0],
+            first_ai_date=first_ai[1] if first_ai else None,
+            first_ai_revision=first_ai[0] if first_ai else None,
+            ai_commits=len(attributed),
+            source_lines=sum(
+                _source_lines(clone / path) for path in files if _is_source_file(path)
+            ),
+            ci_paths=tuple(path.as_posix() for path in ci_paths),
+            coverage_configured=bool(coverage_configs),
+            coverage_percent=coverage,
+            coverage_source=source,
+        ),
+    )
+
+
+def _is_ci_file(path: Path) -> bool:
+    return (
+        path.parent.as_posix() in (".github/workflows", ".buildkite", ".gitlab/ci")
+        and path.suffix in (".yml", ".yaml")
+    ) or path.as_posix() in {
+        ".gitlab-ci.yml",
+        ".travis.yml",
+        ".circleci/config.yml",
+        "appveyor.yml",
+        ".appveyor.yml",
+        "azure-pipelines.yml",
+        "bitbucket-pipelines.yml",
+        "Jenkinsfile",
+    }
+
+
+def _is_source_file(path: Path) -> bool:
+    return (
+        path.suffix.lower() in SOURCE_SUFFIXES
+        and EXCLUDED_DIRS.isdisjoint(part.lower() for part in path.parts[:-1])
+        and all(not part.startswith(".") for part in path.parts)
+        and not path.stem.lower().startswith(("test_", "test-"))
+        and not path.stem.lower().endswith(("_test", ".test", ".spec", ".min"))
+    )
+
+
+def _regular(path: Path) -> bool:
+    return not path.is_symlink() and path.is_file()
+
+
+def _source_lines(path: Path) -> int:
+    if not _regular(path):
+        return 0
+    comment = b"#" if path.suffix.lower() in (".r", ".py", ".sh") else b"//"
+    with path.open("rb") as source:
+        return sum(bool(line.strip()) and not line.lstrip().startswith(comment) for line in source)
+
+
+def _coverage(
+    clone: Path,
+    files: tuple[Path, ...],
+    repository: str,
+    revision: str,
+    configs: tuple[str, ...],
+) -> tuple[float | None, str | None]:
+    for path in files:
+        if path.as_posix() not in ("coverage.xml", "cobertura.xml", "coverage/coverage.xml"):
+            continue
+        if not _regular(clone / path):
+            continue
+        try:
+            report = ET.parse(clone / path).getroot()
+            percent = _percentage(float(report.attrib["line-rate"]) * 100)
+        except (ET.ParseError, KeyError, ValueError):
+            continue
+        if report.tag == "coverage" and percent is not None:
+            return percent, path.as_posix()
+    url = urllib.parse.urlsplit(repository)
+    if url.hostname == "github.com" and configs:
+        slug = url.path.strip("/").removesuffix(".git")
+        source = f"https://api.codecov.io/api/v2/github/{slug}/totals/?sha={revision}"
+        try:
+            result = mapping(fetch_json(source), source)
+            totals = mapping(result.get("totals"), source)
+            percent = _percentage(totals.get("coverage"))
+            if percent is not None:
+                return percent, f"https://app.codecov.io/gh/{slug}/commit/{revision}"
+        except QpdaError:
+            pass
+        workflow_paths = tuple(
+            config for config in configs if config.startswith(".github/workflows/")
+        )
+        return _workflow_coverage(slug, revision, workflow_paths)
+    return None, None
+
+
+def _workflow_coverage(
+    slug: str, revision: str, workflow_paths: tuple[str, ...]
+) -> tuple[float | None, str | None]:
+    gh = shutil.which("gh")
+    if gh is None or not workflow_paths:
+        return None, None
+    api = f"repos/{slug}/actions"
+    try:
+        runs_endpoint = f"{api}/runs?head_sha={revision}&status=success&per_page=30"
+        runs = mappings(mapping(json.loads(_gh(gh, runs_endpoint)), api), "workflow_runs", api)
+        for run, where in runs:
+            if run.get("head_sha") != revision or run.get("path") not in workflow_paths:
+                continue
+            run_id = integer(run, "id", where)
+            jobs_endpoint = f"{api}/runs/{run_id}/jobs?per_page=50"
+            jobs = mappings(mapping(json.loads(_gh(gh, jobs_endpoint)), api), "jobs", api)
+            for job, where in jobs:
+                if job.get("conclusion") != "success":
+                    continue
+                steps = mappings(job, "steps", where, optional=True)
+                if not any(
+                    "coverage" in text(step, "name", label).lower()
+                    and step.get("conclusion") == "success"
+                    for step, label in steps
+                ):
+                    continue
+                job_id = integer(job, "id", where)
+                log = _gh(gh, f"{api}/jobs/{job_id}/logs")
+                match = LOG_COVERAGE.search(log)
+                if match and (percent := _percentage(match[1])) is not None:
+                    return percent, f"https://github.com/{slug}/actions/runs/{run_id}/job/{job_id}"
+    except (OSError, subprocess.SubprocessError, QpdaError, ValueError):
+        pass
+    return None, None
+
+
+def _gh(executable: str, endpoint: str) -> str:
+    return subprocess.check_output(
+        [executable, "api", endpoint],
+        text=True,
+        errors="replace",
+        stderr=subprocess.DEVNULL,
+        timeout=15,
+    )
+
+
+def _percentage(value: object) -> float | None:
+    if isinstance(value, (int, float, str)) and not isinstance(value, bool):
+        try:
+            number = float(value)
+        except (ValueError, OverflowError):
+            return None
+        if math.isfinite(number) and 0 <= number <= 100:
+            return number
+    return None
 
 
 def profile_path(root: Path, tool_id: str) -> Path:
@@ -147,8 +408,8 @@ def profile_tool(
 ) -> Path:
     """Measure a tool and write ``tools/<tool>.profile.json``.
 
-    Each component's history is measured at its pinned version; each paper's citation count
-    comes from OpenAlex. Every value records its source, and the file records the date.
+    Each component's history and repository statistics are measured at its pinned version.
+    Paper citation counts come from OpenAlex. The profile records sources and the date.
 
     Args:
         root: Repository root.
@@ -171,7 +432,8 @@ def profile_tool(
             history=git(component.repository, component.version),
             source=(
                 f"git clone --filter=blob:none {component.repository}; "
-                f"git log {component.version}; git tag --merged {component.version}"
+                f"git log {component.version}; git tag --merged {component.version}; "
+                "inspect the tracked files at the pinned revision"
             ),
         )
         for component in entry.components
@@ -218,6 +480,7 @@ def load_profile(root: Path, tool_id: str) -> ToolProfile | None:
                     commits=integer(item, "commits", label),
                     contributors=integer(item, "contributors", label),
                     tags=integer(item, "tags", label),
+                    stats=_read_stats(item.get("stats"), f"{label}.stats"),
                 ),
                 source=text(item, "source", label),
             )
@@ -231,6 +494,25 @@ def load_profile(root: Path, tool_id: str) -> ToolProfile | None:
             )
             for item, label in mappings(data, "papers", where)
         ),
+    )
+
+
+def _read_stats(value: object, where: str) -> RepositoryStats | None:
+    if value is None:
+        return None
+    data = mapping(value, where)
+    return RepositoryStats(
+        revision=text(data, "revision", where),
+        first_revision=text(data, "first_revision", where),
+        last_revision=text(data, "last_revision", where),
+        first_ai_date=optional_text(data, "first_ai_date", where),
+        first_ai_revision=optional_text(data, "first_ai_revision", where),
+        ai_commits=integer(data, "ai_commits", where),
+        source_lines=integer(data, "source_lines", where),
+        ci_paths=texts(data, "ci_paths", where),
+        coverage_configured=flag(data, "coverage_configured", where),
+        coverage_percent=_percentage(data.get("coverage_percent")),
+        coverage_source=optional_text(data, "coverage_source", where),
     )
 
 
@@ -255,6 +537,7 @@ def _profile_json(profile: ToolProfile) -> dict[str, object]:
                 "commits": component.history.commits,
                 "contributors": component.history.contributors,
                 "tags": component.history.tags,
+                "stats": asdict(component.history.stats) if component.history.stats else None,
                 "source": component.source,
             }
             for component in profile.components
@@ -268,7 +551,14 @@ def _profile_json(profile: ToolProfile) -> dict[str, object]:
 
 def _git(*arguments: str) -> str:
     command = ["git", *arguments]
-    completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    completed = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"},
+        check=False,
+    )
     if completed.returncode != 0:
         raise QpdaError(f"{' '.join(command)} failed: {completed.stderr.strip()}")
     return completed.stdout

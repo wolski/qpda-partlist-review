@@ -1,0 +1,50 @@
+id: normalisation
+title: Normalisation
+covers: Making intensities comparable across samples.
+prepaired_rows: [Normalisation method choice]
+criteria:
+  - id: NRM-STD-DOC
+    family: STD
+    status: agreed
+    statement: Each method is documented with a primary reference and its assumptions.
+    standards: [G1.0, G1.3]
+  - id: NRM-UNB-LABELS
+    family: UNB
+    status: agreed
+    statement: Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test.
+    standards: []
+  - id: NRM-PRV-RAW
+    family: PRV
+    status: agreed
+    statement: Unnormalised values are kept alongside normalised ones.
+    standards: []
+  - id: NRM-STD-TEST
+    family: STD
+    status: agreed
+    statement: Methods are tested for correctness against known results, with a fixed seed where random.
+    standards: [G5.4, G5.5]
+features:
+  - id: normalisation_choice
+    label: choice among several normalisation methods
+    description: Lets users select among multiple intensity normalisation methods.
+    prepaired_row: Normalisation method choice
+  - id: median_or_mean_centring
+    label: median or mean centring
+    description: Aligns sample intensities by centring on a sample median or mean.
+    psi_terms:
+      - snapshot: psi-quant-overlap
+        term_id: RBx3Oppmxn3O07v27WaAHaS
+        relation: narrower
+  - id: quantile_normalisation
+    label: quantile normalisation
+    description: Aligns empirical intensity distributions across samples by quantile.
+    psi_terms:
+      - snapshot: psi-quant-overlap
+        term_id: R7zVPf1XaKHnmRHIF9FnYL2
+        relation: exact
+  - id: variance_stabilising_normalisation
+    label: variance-stabilising normalisation
+    description: Applies a normalisation transformation intended to reduce the dependence of variance on mean intensity.
+  - id: robust_scaling
+    label: robust scaling (e.g. z-score with robust estimators)
+    description: Scales intensities using robust estimates of location or spread.

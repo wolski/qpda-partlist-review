@@ -54,3 +54,4 @@ The closest `AGENTS.md` wins. Explicit user instructions override this file.
 2. Add or update focused tests with each behavioral change.
 3. Run the smallest relevant check while iterating.
 4. Run `make check` before handoff and report its actual result.
+5. Add the `Assisted-by: AI coding agent` trailer to each commit that includes AI-assisted work.

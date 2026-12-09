@@ -52,7 +52,7 @@ def render_prompt(root: Path, kind: PromptKind, tool: str, part: str) -> str:
 
     The text is compared byte for byte (up to leading and trailing whitespace) with the first
     user message of the run's session, so it depends only on the template and the tool entry.
-    Every part gets all components of the tool: the review itself finds which implement it.
+    The tool entry determines which components each part receives.
 
     Args:
         root: Repository root.
@@ -70,7 +70,7 @@ def render_prompt(root: Path, kind: PromptKind, tool: str, part: str) -> str:
     if not template_path.is_file():
         raise QpdaError(f"{template_path}: file not found")
     load_partlist(root).part(part)
-    components = load_tool(root, tool).components
+    components = load_tool(root, tool).components_for(part)
     template = template_path.read_text(encoding="utf-8")
     return (
         template.replace("{tool}", tool)

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "normalyzerde",
-  "measured_on": "2026-12-08",
+  "measured_on": "2026-12-09",
   "components": [
     {
       "name": "NormalyzerDE",
@@ -12,7 +12,24 @@
       "commits": 548,
       "contributors": 12,
       "tags": 13,
-      "source": "git clone --filter=blob:none https://github.com/ComputationalProteomics/NormalyzerDE; git log 172959e0bd190b656dd78f94e7cf3799df61f06d; git tag --merged 172959e0bd190b656dd78f94e7cf3799df61f06d"
+      "stats": {
+        "revision": "172959e0bd190b656dd78f94e7cf3799df61f06d",
+        "first_revision": "e82a7b20890c81e997e998d26359868551c8ae54",
+        "last_revision": "172959e0bd190b656dd78f94e7cf3799df61f06d",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 3226,
+        "ci_paths": [
+          ".github/workflows/check-bioc.yml",
+          ".github/workflows/pkgdown.yaml",
+          ".travis.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ComputationalProteomics/NormalyzerDE; git log 172959e0bd190b656dd78f94e7cf3799df61f06d; git tag --merged 172959e0bd190b656dd78f94e7cf3799df61f06d; inspect the tracked files at the pinned revision"
     }
   ],
   "papers": [

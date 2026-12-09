@@ -34,11 +34,24 @@ def test_tool_ids_lists_entries(repo: Path) -> None:
         ("schema: 1", "schema: 3", "unsupported schema 3"),
         ("version: v1.2.0", "version: 1.10", "expected a string, got 1.1; quote it in YAML"),
         ("  - name: alphaapp", "  - name: alphalib", "duplicate component 'alphalib'"),
+        ("papers:", "    parts: [missing]\npapers:", 'parts: "missing" is not one of'),
+        ("papers:", "    parts: []\npapers:", "expected at least one part id"),
+        ("papers:", "    parts: [ui, ui]\npapers:", "duplicate part id 'ui'"),
     ],
 )
 def test_invalid_tool_entry_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
     replace_in(repo / "tools" / "alpha.yaml", old, new)
     with pytest.raises(QpdaError, match=message):
+        load_tool(repo, "alpha")
+
+
+def test_tool_must_cover_every_part(repo: Path) -> None:
+    path = repo / "tools/alpha.yaml"
+    entry = path.read_text(encoding="utf-8").replace(
+        "    language: R", "    language: R\n    parts: [ui]"
+    )
+    path.write_text(entry, encoding="utf-8")
+    with pytest.raises(QpdaError, match="no component configured for normalisation"):
         load_tool(repo, "alpha")
 
 

@@ -1,5 +1,4 @@
-"""Targets and run arguments for workflow.smk, derived from partlist.yaml, tools/*.yaml and
-config.yaml."""
+"""Targets and run arguments for workflow.smk, derived from config/ and tools/*.yaml."""
 
 from __future__ import annotations
 
@@ -12,7 +11,7 @@ from qpda_partlist_review.api import load_partlist, model_slug
 
 @dataclass(frozen=True)
 class Reviewer:
-    """One harness and model from config.yaml."""
+    """One harness and model from the review grid."""
 
     harness: str
     model: str
@@ -43,7 +42,7 @@ def reviewer(config: dict[str, Any], label: str) -> Reviewer:
     for candidate in reviewers(config):
         if candidate.label == label:
             return candidate
-    raise ValueError(f"no model in config.yaml has the run label {label!r}")
+    raise ValueError(f"no model in config/review-grid.yaml has the run label {label!r}")
 
 
 def adversary_of(config: dict[str, Any], label: str) -> Reviewer:
@@ -54,7 +53,7 @@ def adversary_of(config: dict[str, Any], label: str) -> Reviewer:
 
 
 def tool_ids(root: Path, config: dict[str, Any]) -> list[str]:
-    """Return the tools to review: every tools/*.yaml, or the list in config.yaml."""
+    """Return the tools to review: every tools/*.yaml, or the list in the review grid."""
     if config["tools"] == "all":
         return sorted(path.stem for path in (root / "tools").glob("*.yaml"))
     return list(config["tools"])

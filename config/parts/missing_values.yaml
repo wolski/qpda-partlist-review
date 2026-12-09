@@ -1,0 +1,60 @@
+id: missing_values
+title: Missing values
+covers: Handling values that are not observed, by imputing a matrix or within the statistical model.
+prepaired_rows: [Imputation, Per-value missingness-type-specific imputation, Hierarchical / within-batch imputation]
+criteria:
+  - id: MIS-STD-CHECKS
+    family: STD
+    status: agreed
+    statement: Functions check for missing and undefined values and never assume their absence.
+    standards: [G2.13, G2.15, G2.16]
+  - id: MIS-STD-OPTIONS
+    family: STD
+    status: agreed
+    statement: Users can choose how missing values are handled (error, ignore with a warning, or impute).
+    standards: [G2.14, G2.14a, G2.14b, G2.14c]
+  - id: MIS-UNB-LABELS
+    family: UNB
+    status: agreed
+    statement: Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated).
+    standards: []
+  - id: MIS-PRV-MARK
+    family: PRV
+    status: agreed
+    statement: Each value in the output is marked as observed or imputed.
+    standards: []
+  - id: MIS-STD-TEST
+    family: STD
+    status: agreed
+    statement: Imputation is tested against known values and edge cases (all-missing rows or groups).
+    standards: [G5.4, G5.8c]
+features:
+  - id: matrix_imputation
+    label: matrix imputation
+    description: Fills missing entries in a quantification matrix.
+    prepaired_row: Imputation
+  - id: left_censored_imputation
+    label: left-censored imputation (e.g. down-shifted normal, minimum)
+    description: Replaces missing values using a method for low-abundance or below-detection measurements.
+    psi_terms:
+      - snapshot: psi-quant-overlap
+        term_id: ROk3ThkTn2sxTudwOifmuw
+        relation: exact
+  - id: knn_or_random_forest_imputation
+    label: kNN or random-forest imputation
+    description: Estimates missing intensities using nearest neighbours or random forests.
+    psi_terms:
+      - snapshot: psi-quant-overlap
+        term_id: RDK3cUCH5ILtKVnYj5R7H9e
+        relation: narrower
+  - id: mechanism_specific_imputation
+    label: missingness-mechanism-specific imputation, chosen per value or per protein
+    description: Chooses an imputation method per value or protein using its inferred missingness mechanism.
+    prepaired_row: Per-value missingness-type-specific imputation
+  - id: within_batch_imputation
+    label: hierarchical or within-batch imputation
+    description: Uses a batch hierarchy or restricts imputation to observations within the same batch.
+    prepaired_row: Hierarchical / within-batch imputation
+  - id: model_based_missing_values
+    label: model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)
+    description: Accounts for unobserved values within the statistical model without first filling the quantification matrix.

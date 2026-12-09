@@ -1,9 +1,4 @@
-"""Staging of the site source: the comparison, the docs pages and every report in one folder.
-
-The documentation system builds a site from one folder, but the pages live in three places:
-``docs/``, ``reviews/`` and the assembled comparison. :func:`stage_site` collects them in
-``build/site-src/``; ``mkdocs.yml`` at the repository root points there.
-"""
+"""Stage the comparison, guides and report pages for the site under ``docs/site-src/``."""
 
 from __future__ import annotations
 
@@ -11,15 +6,27 @@ import re
 import shutil
 from pathlib import Path
 
-from qpda_partlist_review.assemble import assemble
+from qpda_partlist_review.assemble import (
+    COMPARISON_FILE,
+    comparison_pages,
+    tool_configurations_markdown,
+)
+from qpda_partlist_review.catalog import CATALOG_PAGE, catalog_page
 from qpda_partlist_review.check import SESSION_FILE
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.partlist import PARTLIST_FILE, Partlist, load_partlist
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, front_matter
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, load_run_info
+from qpda_partlist_review.tools import TOOLS_DIR, tool_ids, tool_path
 
-SITE_SOURCE = Path("build") / "site-src"
+SITE_SOURCE = COMPARISON_FILE.parent
 """Staged site source, relative to the repository root."""
+
+OVERVIEW_PAGE = Path("overview.md")
+"""Generated overview page, relative to the staged site source."""
+
+TOOL_CONFIGURATIONS_PAGE = Path("tool-configurations.md")
+"""Generated tool configurations page, relative to the staged site source."""
 
 ASSETS_DIR = "assets"
 """Folder of the site's style sheet, below ``docs/``."""
@@ -27,8 +34,8 @@ ASSETS_DIR = "assets"
 HIDE_NAVIGATION = "hide:\n  - navigation"
 """Front matter lines that give a page the full width: reports are not in the navigation."""
 
-ROOT_FILES = (PARTLIST_FILE, "config.yaml")
-"""Files at the repository root that docs pages link to; staged as downloads."""
+CONFIG_FILES = (PARTLIST_FILE, "config/review-grid.yaml")
+"""Configuration files linked from the guides and staged as downloads."""
 
 TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)(?!!--)")
 """A "<" that would open an HTML tag; reports use such text for placeholders like <run-dir>."""
@@ -50,11 +57,11 @@ RESULTS_FIRST = (
 
 
 def stage_site(root: Path) -> Path:
-    """Assemble the comparison and collect the site source under ``build/site-src/``.
+    """Assemble the comparison and collect the site source under ``docs/site-src/``.
 
-    The folder is emptied first. It receives the comparison as ``index.md``, the pages of
-    ``docs/`` in ``docs/``, the root files those pages
-    link to, and every review and adversary review at its path under ``reviews/``, with its
+    The folder is emptied first. It receives the comparison as ``index.md``, the overview,
+    the tool configurations, the guide pages and their linked files, and every review and adversary
+    review at its path under ``reviews/``, with its
     session file and ``run.json`` next to it. Report pages are rewritten for reading, see
     :func:`report_page`; the files under ``reviews/`` stay as the agents wrote them.
 
@@ -67,20 +74,32 @@ def stage_site(root: Path) -> Path:
     Raises:
         QpdaError: If assembling the comparison fails or a report has no valid front matter.
     """
-    comparison = assemble(root)
+    comparison, overview = comparison_pages(root)
     partlist = load_partlist(root)
+    tool_configurations = tool_configurations_markdown(root, partlist)
     target = root / SITE_SOURCE
     if target.exists():
         shutil.rmtree(target)
     (target / "docs").mkdir(parents=True)
-    _write(target / "index.md", titled(comparison.read_text(encoding="utf-8")))
+    _write(root / COMPARISON_FILE, titled(comparison))
+    _write(target / OVERVIEW_PAGE, overview)
+    _write(target / TOOL_CONFIGURATIONS_PAGE, tool_configurations)
     for page in sorted((root / "docs").glob("*.md")):
         shutil.copyfile(page, target / "docs" / page.name)
     if (root / "docs" / ASSETS_DIR).is_dir():
         shutil.copytree(root / "docs" / ASSETS_DIR, target / "docs" / ASSETS_DIR)
-    for name in ROOT_FILES:
+    shutil.copytree(root / "config/parts", target / "config/parts")
+    for name in CONFIG_FILES:
         if (root / name).is_file():
             shutil.copyfile(root / name, target / name)
+    (target / TOOLS_DIR).mkdir()
+    for tool in tool_ids(root):
+        shutil.copyfile(tool_path(root, tool), tool_path(target, tool))
+    for vocabulary in partlist.vocabularies:
+        path = Path(PARTLIST_FILE).parent / vocabulary.path
+        (target / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / path, target / path)
+    _write(target / CATALOG_PAGE, catalog_page(partlist))
     for report in sorted((root / "reviews").glob(f"*/*/*/{REPORT_FILE}")):
         run_dir = report.parent
         staged = target / run_dir.relative_to(root)

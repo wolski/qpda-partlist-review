@@ -52,7 +52,7 @@ PROMPT_CHECKS = ("passed", "failed")
 
 @dataclass(frozen=True)
 class ReviewedComponent:
-    """A component as the reviewer checked it out."""
+    """A component's repository, pinned version and resolved commit."""
 
     name: str
     repository: str
@@ -151,6 +151,12 @@ class Review:
             if feature.label == label:
                 return feature
         return None
+
+    def feature_labels_to_check(self) -> set[str]:
+        """Return the found and proposed features the adversary is expected to check."""
+        return {
+            feature.label for feature in (*self.features, *self.new_features) if feature.found()
+        }
 
 
 @dataclass(frozen=True)
@@ -413,42 +419,29 @@ def _new_feature(data: dict[str, object], where: str, part: Part) -> NewFeature:
     )
 
 
-def check_complete(review: Review, part: Part, pinned: dict[str, str], where: str) -> None:
-    """Check what a fresh review must fulfil beyond being well formed.
-
-    Every criterion and every feature row of the part has an entry; each component named in
-    ``pinned`` with a full commit SHA was checked out at that commit; and every evidence and
-    documentation link of a feature starts with ``<repository>/blob/<commit>/`` of a reviewed
-    component. Applied when a run is collected, not when an older report is read, because the
-    part list may have gained rows since.
-
-    Args:
-        review: The review.
-        part: Its part.
-        pinned: Version per component name, from the tool entry.
-        where: Label used in error messages.
-
-    Raises:
-        QpdaError: Naming the first thing that is missing or not pinned.
-    """
+def check_complete(
+    review: Review, part: Part, pins: tuple[ReviewedComponent, ...], where: str
+) -> None:
+    """Check a fresh review against the current part and the resolved component pins."""
     missing = [c for c in part.criterion_ids() if review.verdict(c) is None]
     if missing:
         raise QpdaError(f"{where}: no verdict for {', '.join(missing)}")
     rows = [label for label in part.feature_labels() if review.feature(label) is None]
     if rows:
         raise QpdaError(f"{where}: no entry for the feature rows {'; '.join(rows)}")
-    for component in review.components:
-        version = pinned.get(component.name)
-        if version is None:
-            raise QpdaError(f"{where}: component {component.name!r} is not in the tool entry")
-        if SHA.fullmatch(version) and component.commit != version:
+    submitted = {component.name: component for component in review.components}
+    expected_names = {pin.name for pin in pins}
+    _check_items([c.name for c in review.components], expected_names, "component", where)
+    for pin in pins:
+        actual = submitted[pin.name]
+        if _repository(actual.repository) != _repository(pin.repository):
+            raise QpdaError(f"{where}: component {pin.name!r} must use repository {pin.repository}")
+        if actual.version != pin.version or actual.commit != pin.commit:
             raise QpdaError(
-                f"{where}: {component.name} was checked out at {component.commit}, "
-                f"but the tool entry pins {version}"
+                f"{where}: component {pin.name!r} must report version {pin.version!r} "
+                f"at commit {pin.commit}"
             )
-    prefixes = tuple(
-        f"{c.repository.removesuffix('.git')}/blob/{c.commit}/" for c in review.components
-    )
+    prefixes = tuple(f"{_repository(pin.repository)}/blob/{pin.commit}/" for pin in pins)
     for feature in (*review.features, *review.new_features):
         for link in (feature.evidence, feature.documentation):
             if link and not link.startswith(prefixes):
@@ -456,3 +449,40 @@ def check_complete(review: Review, part: Part, pinned: dict[str, str], where: st
                     f"{where}: feature {feature.label!r}: {link} does not start with "
                     "<repository>/blob/<checked-out commit>/ of a reviewed component"
                 )
+
+
+def _repository(url: str) -> str:
+    return url.rstrip("/").removesuffix(".git")
+
+
+def _check_items(actual: list[str], expected: set[str], what: str, where: str) -> None:
+    unique(actual, what, where)
+    missing = expected.difference(actual)
+    extra = set(actual) - expected
+    if missing or extra:
+        raise QpdaError(
+            f"{where}: {what} mismatch: missing {sorted(missing)}, unexpected {sorted(extra)}"
+        )
+
+
+def check_adversary_complete(
+    adversary: AdversaryReview, review: Review, prompt_passed: bool, where: str
+) -> None:
+    """Validate a new adversary report against the review and prompt check it received."""
+    if adversary.reviewed_report != ReviewedReport(review.harness, review.model):
+        raise QpdaError(f"{where}: reviewed_report must identify {review.harness} / {review.model}")
+    prompt_check = "passed" if prompt_passed else "failed"
+    if adversary.prompt_check != prompt_check:
+        raise QpdaError(f"{where}: prompt_check must match the recorded result ({prompt_check})")
+    _check_items(
+        [check.criterion for check in adversary.verdict_checks],
+        {verdict.criterion for verdict in review.verdicts},
+        "verdict check",
+        where,
+    )
+    _check_items(
+        [check.label for check in adversary.feature_checks],
+        review.feature_labels_to_check(),
+        "feature check",
+        where,
+    )

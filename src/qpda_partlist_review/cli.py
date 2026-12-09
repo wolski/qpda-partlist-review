@@ -109,7 +109,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Part-by-part review of QPDA tools: prompts, runs, checks, comparison.",
     )
     parser.add_argument(
-        "--root", type=Path, help="repository root (default: nearest folder with partlist.yaml)"
+        "--root",
+        type=Path,
+        help="repository root (default: nearest folder with config/partlist.yaml)",
     )
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
@@ -148,17 +150,23 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--run-dir", type=Path, required=True, help="run directory to replace")
     command.set_defaults(handler=_redact)
 
-    command = commands.add_parser("profile", help="measure a tool: git history and citations")
+    command = commands.add_parser(
+        "profile", help="measure a tool's repository statistics and citations"
+    )
     command.add_argument("tool", help="tool id")
     command.set_defaults(handler=_profile)
 
-    command = commands.add_parser("assemble", help="write comparison.md from all reviews")
+    command = commands.add_parser("assemble", help="write the comparison to docs/site-src/index.md")
     command.set_defaults(handler=_assemble)
 
-    command = commands.add_parser("site", help="assemble and stage the site source in build/")
+    command = commands.add_parser(
+        "site", help="assemble and stage the site source in docs/site-src/"
+    )
     command.set_defaults(handler=_site)
 
-    command = commands.add_parser("deploy", help="copy the built site in public/ to a web folder")
+    command = commands.add_parser(
+        "deploy", help="copy the built site in docs/site/ to a web folder"
+    )
     command.add_argument("--target", help="<user>@<host>:/<path>/ (default: $QPDA_DEPLOY_TARGET)")
     command.set_defaults(handler=_deploy)
 

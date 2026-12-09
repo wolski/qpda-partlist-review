@@ -22,6 +22,6 @@ def test_relative_links_resolve(page: Path) -> None:
 
 
 def test_every_docs_page_is_in_the_navigation() -> None:
-    navigation = (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    navigation = (REPO_ROOT / "docs" / "mkdocs.yml").read_text(encoding="utf-8")
     for page in sorted((REPO_ROOT / "docs").glob("*.md")):
         assert f"docs/{page.name}" in navigation, page.name

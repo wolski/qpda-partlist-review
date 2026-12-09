@@ -1,15 +1,10 @@
-"""Rendering of ``partlist.yaml`` for two readers: pages in ``docs/`` and skill references.
-
-The pages in ``docs/`` are written for people and published on the site. The references in
-each skill are compact lists for the reviewing agent. Each skill gets its own copy because
-skills must not read each other's files.
-"""
+"""Render the public pages and each skill's Markdown reference from the part list."""
 
 from __future__ import annotations
 
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
-from qpda_partlist_review.partlist import PARTLIST_FILE, Part, Partlist, load_partlist
+from qpda_partlist_review.partlist import Part, Partlist, load_partlist
 
 SKILLS = ("qpda-review", "qpda-adversary-review")
 """Skill folders under ``skills/`` that receive the references."""
@@ -17,12 +12,11 @@ SKILLS = ("qpda-review", "qpda-adversary-review")
 STANDARDS_DIR = "standards"
 """Folder of the vendored standards text, at the root and in each skill's references."""
 
-NOTE = "Rendered from `partlist.yaml` by `qpda sync`; edit `partlist.yaml`, not this file."
-"""First paragraph of every rendered document."""
+STANDARDS_URL = "https://stats-devguide.ropensci.org/standards.html"
+"""Published rOpenSci standards chapter."""
 
-
-COMMENT = "<!-- Rendered from partlist.yaml by `qpda sync`; edit partlist.yaml, not this file. -->"
-"""Maintainer note of every rendered page; not shown on the site."""
+COMMENT = "<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->"
+"""Maintainer note for generated Markdown."""
 
 FAMILIES = {
     "STD": "rOpenSci statistical software standards",
@@ -33,15 +27,6 @@ FAMILIES = {
     "UNC": "Uncertainty reporting: whether estimates come with their uncertainty",
 }
 """What each criterion family judges, by the family's code in the criterion ids."""
-
-
-def render_references(partlist: Partlist) -> dict[str, str]:
-    """Return the skill references by file name: partlist.md, criteria.md, features.md."""
-    return {
-        "partlist.md": _partlist_doc(partlist),
-        "criteria.md": _criteria_doc(partlist),
-        "features.md": _features_doc(partlist),
-    }
 
 
 def render_pages(partlist: Partlist) -> dict[str, str]:
@@ -56,7 +41,7 @@ def render_pages(partlist: Partlist) -> dict[str, str]:
 def expected_files(root: Path) -> dict[Path, bytes]:
     """Return every file ``sync`` maintains under ``root``, with its expected content."""
     partlist = load_partlist(root)
-    docs = {name: text.encode("utf-8") for name, text in render_references(partlist).items()}
+    reference = _partlist_reference(partlist).encode("utf-8")
     standards = {
         path.name: path.read_bytes() for path in sorted((root / STANDARDS_DIR).glob("*.md"))
     }
@@ -65,8 +50,7 @@ def expected_files(root: Path) -> dict[Path, bytes]:
     }
     for skill in SKILLS:
         references = root / "skills" / skill / "references"
-        files[references / PARTLIST_FILE] = (root / PARTLIST_FILE).read_bytes()
-        files.update({references / name: content for name, content in docs.items()})
+        files[references / "partlist.md"] = reference
         files.update({references / STANDARDS_DIR / name: data for name, data in standards.items()})
     return files
 
@@ -103,50 +87,35 @@ def sync(root: Path, check: bool = False) -> list[Path]:
     return sorted(drift + stale)
 
 
-def _partlist_doc(partlist: Partlist) -> str:
-    source = partlist.standards_source
-    lines = [
-        "# Parts",
-        "",
-        NOTE,
-        "",
-        "- criteria per part: criteria.md",
-        "- feature rows per part: features.md",
-        f"- standards: rOpenSci statistical standards, {source.repository} at `{source.commit}`, "
-        f"{source.licence}",
-        "",
-    ]
+def _partlist_reference(partlist: Partlist) -> str:
+    lines = ["# Part list", "", COMMENT, ""]
     for part in partlist.parts:
         lines += [
             f"## {part.title}",
             "",
             f"- id: `{part.id}`",
             f"- covers: {part.covers}",
-            f"- criteria: {', '.join(part.criterion_ids())}",
-            f"- features: {len(part.features)}",
+            "",
+            "### Criteria",
+            "",
+            *_criteria_bullets(part),
+            "",
+            "### Feature rows",
+            "",
         ]
-        if part.prepaired_rows:
-            lines.append(f"- PrePAIReD rows: {'; '.join(part.prepaired_rows)}")
+        for feature in part.features:
+            lines.append(f"- {feature.label}")
+            if feature.description:
+                lines.append(f"    - Scope. {feature.description}")
+            if feature.psi_terms:
+                terms = ", ".join(
+                    f"{ref.term.label} ({ref.relation}, {ref.snapshot}/{ref.term.id})"
+                    for ref in feature.psi_terms
+                )
+                lines.append(f"    - PSI draft terms. {terms}")
+        if not part.features:
+            lines.append("No feature rows.")
         lines.append("")
-    return "\n".join(lines)
-
-
-def _criteria_doc(partlist: Partlist) -> str:
-    standards = ", ".join(
-        f"{STANDARDS_DIR}/{PurePosixPath(name).stem}.md" for name in partlist.standards_source.files
-    )
-    lines = [
-        "# Criteria",
-        "",
-        NOTE,
-        "",
-        '- verdict per criterion: "✓", "✗" or "not claimed"',
-        "- status: agreed, or candidate (family not yet confirmed)",
-        f"- standards: rOpenSci codes, defined in {standards}",
-        "",
-    ]
-    for part in partlist.parts:
-        lines += [f"## {part.title}", "", *_criteria_bullets(part), ""]
     return "\n".join(lines)
 
 
@@ -156,30 +125,6 @@ def _criteria_bullets(part: Part) -> list[str]:
         f"Standards: {', '.join(criterion.standards) or 'none'}."
         for criterion in part.criteria
     ]
-
-
-def _features_doc(partlist: Partlist) -> str:
-    lines = [
-        "# Features",
-        "",
-        NOTE,
-        "",
-        "- the form each review fills for its part: found, with the implementation and a pinned "
-        'link, or "not found"; features carry no verdict',
-        "- a feature found without a row is proposed as a new row; once merged, it joins the form "
-        "for every tool",
-        "- PrePAIReD row: the matching row of the PrePAIReD comparison table",
-        "",
-    ]
-    for part in partlist.parts:
-        lines += [f"## {part.title}", ""]
-        for feature in part.features:
-            row = f"; PrePAIReD row: {feature.prepaired_row}" if feature.prepaired_row else ""
-            lines.append(f"- {feature.label}{row}")
-        if not part.features:
-            lines.append("- none")
-        lines.append("")
-    return "\n".join(lines)
 
 
 def anchor(title: str) -> str:
@@ -262,10 +207,11 @@ def _criteria_page(partlist: Partlist) -> str:
         "The middle of a criterion id names its family:",
         "",
         *_page_table(["Family", "What it judges"], families),
-        "Standards codes such as G2.13 are defined in the "
-        "[rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html); "
-        f"the reviewers read the copy in `{STANDARDS_DIR}/` of the repository. Candidate families "
-        "are still under discussion.",
+        "The Standards column links to individual definitions in the "
+        f"[rOpenSci statistical software standards]({STANDARDS_URL}). `G` covers general "
+        "standards, `EA` covers exploratory data analysis and summary statistics, and `RE` "
+        "covers regression and supervised learning. Reviewers use the copy in "
+        f"`{STANDARDS_DIR}/` of this repository. Candidate families are still under discussion.",
         "",
     ]
     for part in partlist.parts:
@@ -273,7 +219,10 @@ def _criteria_page(partlist: Partlist) -> str:
             [
                 criterion.id + (" (candidate)" if criterion.status == "candidate" else ""),
                 criterion.statement,
-                ", ".join(criterion.standards),
+                ", ".join(
+                    f"[{code}]({STANDARDS_URL}#{code.replace('.', '_')})"
+                    for code in criterion.standards
+                ),
             ]
             for criterion in part.criteria
         ]

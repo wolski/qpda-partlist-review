@@ -30,7 +30,7 @@ A criterion that is half met gets ✗, and the one-line reason says which half i
 
 ### Why is there no overall score or ranking?
 
-Adding up the answers would bring back feature counting, which is the problem this project started from. The tables show the answers per part, and a reader can weigh the parts that matter for their own work.
+Overview shows recorded ✓ marks out of possible votes, by tool and part, across all reviewers and for each model. Each reviewer who assessed a tool contributes one possible vote per criterion, so the denominator assumes full coverage. The detailed tables show the individual verdicts and reasons.
 
 ### Does this replace a benchmark?
 
@@ -70,9 +70,9 @@ Now the same form goes to every tool, and the review fills it in. What a tool of
 
 The review proposes a row with a neutral label that names the method and not the tool's function. If the row is merged into the part list, it becomes part of the form for every tool. Tools reviewed earlier show the new row as not yet checked until their part is reviewed again.
 
-### Why are the feature labels tied to PSI-Quant-CV?
+### Where can I find the PSI terminology?
 
-The rows should use words that a community has agreed on. [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) is a controlled vocabulary being written for quantification and processing steps. It had no tagged release when this started, so the rows carry working labels, and methods without a term will go back to it as term requests.
+The [feature list](features.md) defines the rows used in these reviews. Selected rows link to terms from the [draft PSI-Quant TSV](../config/vocabularies/psi-quant-overlap.tsv). The Parts catalog shows those links and the term definitions. Follow [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary.
 
 ### Why are citations and repository history measured by a script?
 

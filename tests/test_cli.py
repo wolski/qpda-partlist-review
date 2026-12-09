@@ -120,13 +120,14 @@ def test_profile(
 
 def test_assemble(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "assemble"]) == 0
-    assert capsys.readouterr().out.strip().endswith("comparison.md")
+    assert capsys.readouterr().out.strip() == str(repo / "docs" / "site-src" / "index.md")
 
 
 def test_site(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "site"]) == 0
-    assert capsys.readouterr().out.strip().endswith("site-src")
-    assert (repo / "build" / "site-src" / "index.md").is_file()
+    site_source = repo / "docs" / "site-src"
+    assert capsys.readouterr().out.strip() == str(site_source)
+    assert (site_source / "index.md").is_file()
 
 
 def test_deploy_prints_the_commands(

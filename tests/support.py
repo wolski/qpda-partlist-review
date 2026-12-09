@@ -8,7 +8,7 @@ DATA = Path(__file__).parent / "data"
 """Static test data."""
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-"""Root of this repository, with the real partlist.yaml."""
+"""Root of this repository, with the real review configuration."""
 
 FAKE_HARNESS = Path(__file__).parent / "fake_harness.py"
 """Script standing in for the claude, pi and codex executables."""

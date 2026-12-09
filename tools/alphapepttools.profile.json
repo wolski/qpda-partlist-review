@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "tool": "alphapepttools",
+  "measured_on": "2026-12-09",
+  "components": [
+    {
+      "name": "alphapepttools",
+      "repository": "https://github.com/MannLabs/alphapepttools",
+      "version": "v0.5.1",
+      "first_commit": "2024-12-09",
+      "last_commit": "2026-11-29",
+      "commits": 1949,
+      "contributors": 11,
+      "tags": 7,
+      "stats": {
+        "revision": "a72c02b051954b2bc63b8b3abf89d58c2fad7445",
+        "first_revision": "a122286139d5025cd2e5312861e83b30d92ceed7",
+        "last_revision": "a72c02b051954b2bc63b8b3abf89d58c2fad7445",
+        "first_ai_date": "2025-11-26",
+        "first_ai_revision": "c4d880353978a73bc1d3a91fbe923685897a9da2",
+        "ai_commits": 10,
+        "source_lines": 9957,
+        "ci_paths": [
+          ".github/workflows/build.yaml",
+          ".github/workflows/check-pre-commit.yaml",
+          ".github/workflows/code-review.yml",
+          ".github/workflows/docs.yaml",
+          ".github/workflows/release.yaml",
+          ".github/workflows/test.yaml",
+          ".github/workflows/test_notebooks.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": 78.0,
+        "coverage_source": "https://github.com/MannLabs/alphapepttools/actions/runs/46581539113/job/142417067747"
+      },
+      "source": "git clone --filter=blob:none https://github.com/MannLabs/alphapepttools; git log v0.5.1; git tag --merged v0.5.1; inspect the tracked files at the pinned revision"
+    },
+    {
+      "name": "alphabase",
+      "repository": "https://github.com/MannLabs/alphabase",
+      "version": "v1.8.1",
+      "first_commit": "2021-09-24",
+      "last_commit": "2026-01-26",
+      "commits": 1915,
+      "contributors": 26,
+      "tags": 20,
+      "stats": {
+        "revision": "96719ee832370292b37d10b652af78deb300ffe9",
+        "first_revision": "8ec8a0fd57dd6093661497162baa71a585368a85",
+        "last_revision": "96719ee832370292b37d10b652af78deb300ffe9",
+        "first_ai_date": "2025-12-06",
+        "first_ai_revision": "2b53beefeb4919a719e50817dbf9ba587ceb566c",
+        "ai_commits": 64,
+        "source_lines": 13228,
+        "ci_paths": [
+          ".github/workflows/_run_tests.yml",
+          ".github/workflows/branch-checks.yaml",
+          ".github/workflows/bump_version.yml",
+          ".github/workflows/code-review.yml",
+          ".github/workflows/create_release.yml",
+          ".github/workflows/pip_installation.yml",
+          ".github/workflows/publish_on_pypi.yml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/MannLabs/alphabase; git log v1.8.1; git tag --merged v1.8.1; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.64898/2026.09.11.750886",
+      "cited_by_count": 5,
+      "source": "https://api.openalex.org/works/doi:10.64898/2026.09.11.750886"
+    }
+  ]
+}
