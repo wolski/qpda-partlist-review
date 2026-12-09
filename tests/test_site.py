@@ -47,7 +47,7 @@ def test_site_has_the_comparison_docs_reports_and_downloads(repo: Path) -> None:
     assert (site / ALPHA_ADVERSARY_RUN / "adversary.md").is_file()
 
 
-def test_overview_shows_checkmarks_out_of_possible_votes_in_each_tab(repo: Path) -> None:
+def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: Path) -> None:
     replace_in(repo / BETA_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
     site = stage_site(repo)
     overview = (site / OVERVIEW_PAGE).read_text(encoding="utf-8")
@@ -68,10 +68,10 @@ def test_overview_shows_checkmarks_out_of_possible_votes_in_each_tab(repo: Path)
         "    | UI | 1 | — | — |"
     ) in overview
     _, opus, sonnet, gpt = re.split(r'^=== ".+"\n\n', overview, flags=re.MULTILINE)[1:]
-    assert "| **Total** | 4 | 1/4 | — |" in opus
-    assert "| **Total** | 4 | 2/4 | — |" in gpt
-    assert "| **Total** | 4 | — | 0/4 |" in sonnet
-    assert "| Normalisation | 3 | — | 0/3 |" in sonnet
+    assert "| **Total** | 4 | 1 | — |" in opus
+    assert "| **Total** | 4 | 2 | — |" in gpt
+    assert "| **Total** | 4 | — | 0 |" in sonnet
+    assert "| Normalisation | 3 | — | 0 |" in sonnet
     comparison = (site / "index.md").read_text(encoding="utf-8")
     assert '=== "Overview"' not in comparison
     assert "| Part | Criteria | alpha | beta |" not in comparison

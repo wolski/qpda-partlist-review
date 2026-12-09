@@ -35,3 +35,48 @@
   display: block;
   width: 100%;
 }
+
+.qpda-attribution {
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+  background: var(--md-default-bg-color);
+}
+
+.qpda-attribution__inner,
+.qpda-attribution__logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.qpda-attribution__inner {
+  justify-content: space-between;
+  padding: 1rem 0.8rem;
+  font-size: 0.75rem;
+}
+
+.qpda-attribution__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.qpda-attribution__brand img {
+  display: block;
+  width: 6rem;
+  height: auto;
+}
+
+.qpda-attribution__logos a {
+  display: grid;
+  place-items: center;
+  padding: 0.3rem;
+  background: white;
+}
+
+.qpda-attribution__logos img {
+  display: block;
+  width: 7rem;
+  height: 2.6rem;
+  object-fit: contain;
+}

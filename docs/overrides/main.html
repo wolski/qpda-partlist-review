@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block footer %}
+  <section id="fgcz" class="qpda-attribution" aria-label="Institutional attribution">
+    <div class="qpda-attribution__inner md-grid">
+      <a class="qpda-attribution__brand" href="https://fgcz.ch/service_and_support/bioinformatics_services.html">
+        <img src="{{ 'docs/assets/institutions/fgcz.png' | url }}" alt="Functional Genomics Center Zurich">
+        <span>Bioinformatics Services</span>
+      </a>
+      <div class="qpda-attribution__logos">
+        <a href="https://ethz.ch/en.html">
+          <img src="{{ 'docs/assets/institutions/eth-zurich.svg' | url }}" alt="ETH Zurich">
+        </a>
+        <a href="https://www.uzh.ch/en.html">
+          <img src="{{ 'docs/assets/institutions/university-of-zurich.svg' | url }}" alt="University of Zurich">
+        </a>
+        <a href="https://www.sib.swiss/">
+          <img src="{{ 'docs/assets/institutions/sib.png' | url }}" alt="SIB Swiss Institute of Bioinformatics">
+        </a>
+      </div>
+    </div>
+  </section>
+  {{ super() }}
+{% endblock %}
