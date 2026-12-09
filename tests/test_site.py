@@ -51,7 +51,7 @@ def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: P
     replace_in(repo / BETA_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
     site = stage_site(repo)
     overview = (site / OVERVIEW_PAGE).read_text(encoding="utf-8")
-    assert overview.startswith("# Overview\n")
+    assert "\n# Quantitative proteomics downstream analysis\n" in overview
     assert "✓ ✓ ✗ for one criterion gives 2/3" in overview
     assert re.findall(r'^=== "(.+)"$', overview, re.MULTILINE) == [
         "All models",
@@ -61,20 +61,26 @@ def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: P
     ]
     assert (
         '=== "All models"\n\n'
-        "    | Part | Criteria | alpha | beta |\n"
+        "    | Tool | Total <small>(4)</small> | Normalisation <small>(3)</small> "
+        "| UI <small>(1)</small> |\n"
         "    | --- | --- | --- | --- |\n"
-        "    | **Total** | 4 | 3/6 | 0/2 |\n"
-        "    | Normalisation | 3 | 3/6 | 0/2 |\n"
-        "    | UI | 1 | — | — |"
+        "    | alpha | **3/6** | 3/6 | — |\n"
+        "    | beta | **0/2** | 0/2 | — |"
     ) in overview
     _, opus, sonnet, gpt = re.split(r'^=== ".+"\n\n', overview, flags=re.MULTILINE)[1:]
-    assert "| **Total** | 4 | 1 | — |" in opus
-    assert "| **Total** | 4 | 2 | — |" in gpt
-    assert "| **Total** | 4 | — | 0 |" in sonnet
-    assert "| Normalisation | 3 | — | 0 |" in sonnet
+    assert "| alpha | **1** | 1 | — |" in opus
+    assert "| alpha | **2** | 2 | — |" in gpt
+    assert sonnet.index("| beta | **0** | 0 | — |") < sonnet.index("| alpha | **—** | — | — |")
     comparison = (site / "index.md").read_text(encoding="utf-8")
     assert '=== "Overview"' not in comparison
-    assert "| Part | Criteria | alpha | beta |" not in comparison
+    assert "| Tool | Total <small>" not in comparison
+
+
+def test_overview_ranks_all_models_by_share_of_recorded_verdicts(repo: Path) -> None:
+    replace_in(repo / CODEX_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
+    overview = (stage_site(repo) / OVERVIEW_PAGE).read_text(encoding="utf-8")
+    aggregate = overview.split('=== "All models"\n\n')[1].split("\n=== ")[0]
+    assert aggregate.index("| beta | **1/2** |") < aggregate.index("| alpha | **2/6** |")
 
 
 def test_tool_configurations_have_one_alphabetical_tab_per_active_tool(repo: Path) -> None:

@@ -1,4 +1,4 @@
-site_name: QPDA part-list review
+site_name: QPDA
 site_description: Part-by-part, adversarially reviewed comparison of quantitative proteomics downstream analysis tools.
 repo_url: https://github.com/wolski/qpda-partlist-review
 repo_name: wolski/qpda-partlist-review

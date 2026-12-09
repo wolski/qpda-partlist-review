@@ -14,3 +14,5 @@
 - Add ProteoBridge to the tool configurations with pinned apb2, apb-fasta, and apb-catalog repositories.
 - Show per-paper OpenAlex citations on Overview and count CI configuration files in Repository stats.
 - Let Qwen and DeepSeek reviews run in parallel with one job per local endpoint.
+- Show one tool per row in Overview, ordered by checkmark share across all models and by checkmark count in individual model tabs.
+- Add PrePAIReD to the tool configurations.

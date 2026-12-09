@@ -1,0 +1,19 @@
+{
+  "harness": "codex",
+  "harness_version": "0.174.0",
+  "model": "gpt-6.2-sol",
+  "started": "2026-12-09T17:30:58Z",
+  "duration_s": 119.2,
+  "cost_usd": null,
+  "tokens": {
+    "input_tokens": 492495,
+    "cached_input_tokens": 456064,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 4567,
+    "reasoning_output_tokens": 305
+  },
+  "prompt_check": "passed",
+  "skill_commit": "7341e1d8a615b5ce498bbdbc6b1340d7739532ad",
+  "skill_dirty": false,
+  "effort": null
+}
