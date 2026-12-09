@@ -1,5 +1,5 @@
-# Review grid: every part of every tool, by every model in config/review-grid.yaml, then an
-# adversary review of each report by the next model, then the comparison.
+# By default, run missing primary reviews for the default models in config/review-grid.yaml.
+# The explicit "all" target runs the full review grid, adversaries and site build.
 #   .venv/bin/snakemake -s workflow.smk -n                              # what would run
 #   .venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
 # See docs/running.md.
@@ -9,6 +9,7 @@ from pathlib import Path
 from workflow_helpers import (
     adversary_targets,
     codex_slots,
+    default_review_targets,
     endpoint_slots,
     review_targets,
     run_args,
@@ -25,6 +26,12 @@ wildcard_constraints:
     part="[a-z_]+",
     label="[a-z0-9-]+",
     adv="[a-z0-9-]+",
+
+
+rule primary_reviews:
+    default_target: True
+    input:
+        default_review_targets(ROOT, config),
 
 
 rule all:

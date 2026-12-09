@@ -56,6 +56,8 @@ Search engines and quantifiers, closed-source tools and affinity proteomics are 
    .venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
    ```
 
+   The Snakemake command discovers active tool entries and fills in missing reviews from Qwen, DeepSeek, and Codex. Run `make docs` to refresh the site.
+
 3. Commit the reports with their session files, add the proposed feature rows to the corresponding files under `config/parts/`, and open a pull request. The [template](.github/pull_request_template.md) has the submission checklist.
 4. Before merging, two people from outside the tool's team each add an adversary review, with its report and session file.
 

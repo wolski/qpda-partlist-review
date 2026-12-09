@@ -17,6 +17,7 @@ class Reviewer:
     model: str
     local_endpoint: str | None = None
     effort: str | None = None
+    default_primary: bool = True
 
     @property
     def label(self) -> str:
@@ -32,6 +33,7 @@ def reviewers(config: dict[str, Any]) -> list[Reviewer]:
             model=m["model"],
             local_endpoint=m.get("local_endpoint"),
             effort=m.get("effort"),
+            default_primary=m.get("default_primary", True),
         )
         for m in config["models"]
     ]
@@ -59,17 +61,29 @@ def tool_ids(root: Path, config: dict[str, Any]) -> list[str]:
     return list(config["tools"])
 
 
-def review_targets(root: Path, config: dict[str, Any]) -> list[str]:
+def review_targets(
+    root: Path, config: dict[str, Any], *, default_only: bool = False
+) -> list[str]:
     """Return every review report the grid should produce: every part of every tool.
 
     The review of a part the tool does not offer finds that, and says "not claimed".
     """
     parts = load_partlist(root).part_ids()
+    models = [r for r in reviewers(config) if r.default_primary or not default_only]
     return [
         f"reviews/{tool}/{part}/{r.label}/report.md"
         for tool in tool_ids(root, config)
         for part in parts
-        for r in reviewers(config)
+        for r in models
+    ]
+
+
+def default_review_targets(root: Path, config: dict[str, Any]) -> list[str]:
+    """Return the report and session outputs required for the default primary reviews."""
+    return [
+        output
+        for report in review_targets(root, config, default_only=True)
+        for output in (report, Path(report).with_name("session.jsonl").as_posix())
     ]
 
 
