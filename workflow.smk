@@ -1,7 +1,7 @@
 # Review grid: every part of every tool, by every model in config/review-grid.yaml, then an
 # adversary review of each report by the next model, then the comparison.
 #   .venv/bin/snakemake -s workflow.smk -n                              # what would run
-#   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1 codex=2    # run
+#   .venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
 # See docs/running.md.
 
 from pathlib import Path
@@ -9,7 +9,7 @@ from pathlib import Path
 from workflow_helpers import (
     adversary_targets,
     codex_slots,
-    gpu_slots,
+    endpoint_slots,
     review_targets,
     run_args,
     tool_ids,
@@ -45,7 +45,8 @@ rule review:
     params:
         args=lambda wc: run_args(config, wc.label),
     resources:
-        local_gpu=lambda wc: gpu_slots(config, wc.label),
+        qwen=lambda wc: endpoint_slots(config, wc.label, "qwen"),
+        deepseek=lambda wc: endpoint_slots(config, wc.label, "deepseek"),
         codex=lambda wc: codex_slots(config, wc.label),
     log:
         "logs/review/{tool}/{part}/{label}.log",
@@ -63,7 +64,8 @@ rule adversary:
     params:
         args=lambda wc: run_args(config, wc.adv),
     resources:
-        local_gpu=lambda wc: gpu_slots(config, wc.adv),
+        qwen=lambda wc: endpoint_slots(config, wc.adv, "qwen"),
+        deepseek=lambda wc: endpoint_slots(config, wc.adv, "deepseek"),
         codex=lambda wc: codex_slots(config, wc.adv),
     log:
         "logs/adversary/{tool}/{part}/{label}/{adv}.log",

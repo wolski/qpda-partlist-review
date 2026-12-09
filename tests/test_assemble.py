@@ -8,7 +8,7 @@ from textwrap import dedent
 
 import pytest
 
-from qpda_partlist_review.assemble import assemble, short_name
+from qpda_partlist_review.assemble import assemble, comparison_pages, short_name
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.profile import GitHistory, RepositoryStats, profile_tool
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
@@ -43,7 +43,7 @@ BETA_EVIDENCE = "https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e
 
 def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
     _profile_alpha(repo)
-    text = assemble(repo).read_text(encoding="utf-8")
+    text, overview = comparison_pages(repo)
     assert text.startswith('---\ntitle: "QPDA tools compared part by part"\nhide:\n  - navigation')
     assert (
         "Each cell gives one answer per model, in this order: 1. claude-opus-4-1, "
@@ -65,10 +65,11 @@ def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
         assert f"\n## {heading}\n" not in text
     assert (
         "| Alpha suite | [alphalib](https://example.org/alpha/alphalib) | 2019-03-01 | 2026-11-30 "
-        "| 812 | 9 | 41 | 2026-01-01 (4 attributed) | 2,345 | 1 config(s) | 83% |" in text
+        "| 812 | 9 | 41 | 2026-01-01 (4 attributed) | 2,345 | 1 | 83% |" in text
     )
     assert "| Beta | [betapy](https://example.org/beta/betapy) | — | — | — | — |" in text
-    assert "| Alpha suite | 10.1234/alpha.2024.1 | 42 |" in text
+    assert "Paper citations" not in text
+    assert overview.count("| Paper citations |  | 42 | — |") == 1
     assert "beta not profiled" in text
     assert (
         '=== "UI"\n\n'

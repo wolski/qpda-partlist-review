@@ -53,7 +53,7 @@ Search engines and quantifiers, closed-source tools and affinity proteomics are 
    uv sync --group dev --group workflow --group docs
    .venv/bin/qpda run <tool> <part> --harness claude-code --model <model>
    .venv/bin/qpda run <tool> <part> --harness pi --model <provider>/<model>
-   .venv/bin/snakemake -s workflow.smk -j 4 --resources local_gpu=1   # tools, parts and models from the review grid
+   .venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
    ```
 
 3. Commit the reports with their session files, add the proposed feature rows to the corresponding files under `config/parts/`, and open a pull request. The [template](.github/pull_request_template.md) has the submission checklist.
