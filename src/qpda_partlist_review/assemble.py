@@ -410,21 +410,23 @@ def _overview(partlist: Partlist, tools: list[str], runs: list[ReviewRun]) -> li
     lines = [
         "# Overview",
         "",
-        "Tool cells show checkmarks out of possible votes. Each reviewer who assessed the tool "
-        "can give one vote per criterion. For example, ✓ ✓ ✗ for one criterion gives 2/3. "
-        "Disputed checkmarks still count.",
+        "Model tabs show checkmark counts alongside the number of criteria. All models shows "
+        "checkmarks out of possible votes. For example, ✓ ✓ ✗ for one criterion gives 2/3.",
         "",
-        "The denominator assumes full coverage by those reviewers. "
+        "Possible votes assume full coverage by each reviewer who assessed the tool. "
+        "Disputed checkmarks still count. "
         "An em dash (—) means no verdicts are recorded for that cell.",
         "",
     ]
-    for title, group in panels:
-        table = _overview_table(partlist, tools, group)
+    for index, (title, group) in enumerate(panels):
+        table = _overview_table(partlist, tools, group, show_possible=index == 0)
         lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
     return lines
 
 
-def _overview_table(partlist: Partlist, tools: list[str], runs: list[ReviewRun]) -> list[str]:
+def _overview_table(
+    partlist: Partlist, tools: list[str], runs: list[ReviewRun], *, show_possible: bool
+) -> list[str]:
     counts: Counter[tuple[str, str]] = Counter()
     totals: Counter[str] = Counter()
     reviewers: dict[str, set[str]] = defaultdict(set)
@@ -437,7 +439,11 @@ def _overview_table(partlist: Partlist, tools: list[str], runs: list[ReviewRun])
             reviewers[review.tool].add(run.label)
 
     def cell(ticks: int | None, criteria: int, tool: str) -> str:
-        return f"{ticks}/{criteria * len(reviewers[tool])}" if ticks is not None else MISSING
+        if ticks is None:
+            return MISSING
+        if show_possible:
+            return f"{ticks}/{criteria * len(reviewers[tool])}"
+        return str(ticks)
 
     total_criteria = sum(len(part.criteria) for part in partlist.parts)
     rows = [

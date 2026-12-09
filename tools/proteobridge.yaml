@@ -1,0 +1,20 @@
+schema: 1
+tool: proteobridge
+title: ProteoBridge
+components:
+  - name: apb2
+    repository: https://github.com/anndata-omics-bridge/apb2
+    version: "5d66eaa34d14fdcaf41c24f6d0b52debf821dd17"
+    licence: MIT
+    language: Python
+  - name: apb-fasta
+    repository: https://github.com/anndata-omics-bridge/apb-fasta
+    version: "2581d05ed7ca405c5a1bdfb0ea76614c36b63fca"
+    licence: MIT
+    language: Python
+  - name: apb-catalog
+    repository: https://github.com/anndata-omics-bridge/apb-catalog
+    version: "3b6ab5e10e320d78d322dcf6b3aa8bf26faf8cdc"
+    licence: MIT
+    language: Python
+papers: []

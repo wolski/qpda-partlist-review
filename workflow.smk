@@ -107,6 +107,8 @@ rule site:
         review_grid="config/review-grid.yaml",
         pages=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "docs").glob("*.md")),
         stylesheet="docs/assets/site.css",
+        footer="docs/overrides/main.html",
+        logos=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "docs/assets/institutions").iterdir()),
     output:
         site="docs/site/index.html",
     log:

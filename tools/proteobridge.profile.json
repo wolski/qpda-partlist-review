@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "tool": "proteobridge",
+  "measured_on": "2026-12-09",
+  "components": [
+    {
+      "name": "apb2",
+      "repository": "https://github.com/anndata-omics-bridge/apb2",
+      "version": "5d66eaa34d14fdcaf41c24f6d0b52debf821dd17",
+      "first_commit": "2026-08-14",
+      "last_commit": "2026-12-09",
+      "commits": 235,
+      "contributors": 3,
+      "tags": 5,
+      "stats": {
+        "revision": "5d66eaa34d14fdcaf41c24f6d0b52debf821dd17",
+        "first_revision": "d5ce8574cf9f5e7de726615c89dff3965f64e457",
+        "last_revision": "5d66eaa34d14fdcaf41c24f6d0b52debf821dd17",
+        "first_ai_date": "2026-10-20",
+        "first_ai_revision": "5170826de5e0d274b3a92d83ca17a8c2b8515c11",
+        "ai_commits": 45,
+        "source_lines": 19373,
+        "ci_paths": [
+          ".github/workflows/pages.yml",
+          ".github/workflows/publish.yml",
+          ".github/workflows/quality.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/anndata-omics-bridge/apb2; git log 5d66eaa34d14fdcaf41c24f6d0b52debf821dd17; git tag --merged 5d66eaa34d14fdcaf41c24f6d0b52debf821dd17; inspect the tracked files at the pinned revision"
+    },
+    {
+      "name": "apb-fasta",
+      "repository": "https://github.com/anndata-omics-bridge/apb-fasta",
+      "version": "2581d05ed7ca405c5a1bdfb0ea76614c36b63fca",
+      "first_commit": "2026-09-07",
+      "last_commit": "2026-12-09",
+      "commits": 43,
+      "contributors": 2,
+      "tags": 3,
+      "stats": {
+        "revision": "2581d05ed7ca405c5a1bdfb0ea76614c36b63fca",
+        "first_revision": "730b82807cf19fce4ef1674b4b919d4b93be0238",
+        "last_revision": "2581d05ed7ca405c5a1bdfb0ea76614c36b63fca",
+        "first_ai_date": "2026-10-20",
+        "first_ai_revision": "0718b568f8c6d36a1cf732ac04de578a1086d453",
+        "ai_commits": 9,
+        "source_lines": 1268,
+        "ci_paths": [
+          ".github/workflows/pages.yml",
+          ".github/workflows/publish.yml",
+          ".github/workflows/quality.yml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/anndata-omics-bridge/apb-fasta; git log 2581d05ed7ca405c5a1bdfb0ea76614c36b63fca; git tag --merged 2581d05ed7ca405c5a1bdfb0ea76614c36b63fca; inspect the tracked files at the pinned revision"
+    },
+    {
+      "name": "apb-catalog",
+      "repository": "https://github.com/anndata-omics-bridge/apb-catalog",
+      "version": "3b6ab5e10e320d78d322dcf6b3aa8bf26faf8cdc",
+      "first_commit": "2026-10-01",
+      "last_commit": "2026-12-09",
+      "commits": 89,
+      "contributors": 1,
+      "tags": 3,
+      "stats": {
+        "revision": "3b6ab5e10e320d78d322dcf6b3aa8bf26faf8cdc",
+        "first_revision": "12ad759252faff4f29a9cfe10fd91cf121a0d7ec",
+        "last_revision": "3b6ab5e10e320d78d322dcf6b3aa8bf26faf8cdc",
+        "first_ai_date": "2026-10-20",
+        "first_ai_revision": "b409b9056efe7cdc8d15a15e8fdc4591501ae8b1",
+        "ai_commits": 39,
+        "source_lines": 4336,
+        "ci_paths": [
+          ".github/workflows/pages.yml",
+          ".github/workflows/publish.yml",
+          ".github/workflows/quality.yml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/anndata-omics-bridge/apb-catalog; git log 3b6ab5e10e320d78d322dcf6b3aa8bf26faf8cdc; git tag --merged 3b6ab5e10e320d78d322dcf6b3aa8bf26faf8cdc; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}
