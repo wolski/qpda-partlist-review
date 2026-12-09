@@ -63,8 +63,8 @@ def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: P
         '=== "All models"\n\n'
         "    | Part | Criteria | alpha | beta |\n"
         "    | --- | --- | --- | --- |\n"
-        "    | **Total** | 4 | 3/8 | 0/4 |\n"
-        "    | Normalisation | 3 | 3/6 | 0/3 |\n"
+        "    | **Total** | 4 | 3/6 | 0/2 |\n"
+        "    | Normalisation | 3 | 3/6 | 0/2 |\n"
         "    | UI | 1 | — | — |"
     ) in overview
     _, opus, sonnet, gpt = re.split(r'^=== ".+"\n\n', overview, flags=re.MULTILINE)[1:]

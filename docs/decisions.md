@@ -30,7 +30,7 @@ A criterion that is half met gets ✗, and the one-line reason says which half i
 
 ### Why is there no overall score or ranking?
 
-Overview shows recorded ✓ marks by tool and part. The individual model tabs show counts alongside the number of criteria. All models also shows possible votes, assuming full coverage from each reviewer who assessed the tool. The detailed comparison shows the individual verdicts and reasons.
+Overview shows recorded ✓ marks by tool and part. The individual model tabs show counts alongside the number of criteria. All models shows checkmarks out of recorded verdicts, so skipped reviews contribute no votes. The detailed comparison shows the individual verdicts and reasons.
 
 ### Does this replace a benchmark?
 
