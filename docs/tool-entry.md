@@ -34,4 +34,4 @@ Take the licence from the package metadata (DESCRIPTION, pyproject.toml or the L
 - **Commit dates and AI attribution** use author dates from Git history reachable at the pin. The first AI date links to the earliest recognized attribution trailer. “None found” means the scan found no such trailer in the reachable commit messages.
 - **Source LOC** counts nonblank tracked source lines, excluding common test, documentation, example, data and vendored directories and full-line `#` or `//` comments.
 - **CI** counts recognized tracked configuration files. **Test coverage** gives a line-coverage percentage from a tracked Cobertura report, Codecov for the pinned commit, or a successful GitHub Actions coverage job at that commit when `gh` is available. The linked job identifies the environment for that result. An unavailable report leaves the percentage unknown. The profiler inspects files and published reports without running the reviewed code.
-- The All models overview shows the sum of the OpenAlex citation counts for each tool's configured papers.
+- The Overview page shows OpenAlex citation counts for each configured paper.

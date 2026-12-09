@@ -69,7 +69,11 @@ def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
     )
     assert "| Beta | [betapy](https://example.org/beta/betapy) | — | — | — | — |" in text
     assert "Paper citations" not in text
-    assert overview.count("| Paper citations |  | 42 | — |") == 1
+    assert "\n## Paper citations from OpenAlex\n" in overview
+    assert (
+        "| Alpha suite | [10.1234/alpha.2024.1](https://doi.org/10.1234/alpha.2024.1) | 42 |"
+        in overview
+    )
     assert "beta not profiled" in text
     assert (
         '=== "UI"\n\n'

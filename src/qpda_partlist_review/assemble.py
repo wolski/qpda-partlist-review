@@ -410,27 +410,29 @@ def _overview(
         "Disputed checkmarks still count. "
         "An em dash (—) marks missing data.",
         "",
-        "Paper citations sum the OpenAlex counts for each tool's configured papers.",
+        "[Paper citations from OpenAlex](#paper-citations-from-openalex)",
         "",
     ]
     for index, (title, group) in enumerate(panels):
         rows = _overview_rows(partlist, tools, group, show_possible=index == 0)
-        if index == 0:
-            rows.append(
-                ["Paper citations", "", *(_citation_total(e, profiles[e.tool]) for e in entries)]
-            )
         table = _table(["Part", "Criteria", *tools], rows)
         lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
-    return lines
-
-
-def _citation_total(entry: ToolEntry, profile: ToolProfile | None) -> str:
-    if profile is None or not entry.papers:
-        return MISSING
-    counts = {paper.doi: paper.cited_by_count for paper in profile.papers}
-    if any(doi not in counts for doi in entry.papers):
-        return MISSING
-    return str(sum(counts[doi] for doi in entry.papers))
+    papers: list[list[str]] = []
+    for entry in entries:
+        profile = profiles[entry.tool]
+        counts = (
+            {paper.doi: str(paper.cited_by_count) for paper in profile.papers} if profile else {}
+        )
+        papers.extend(
+            [entry.title, f"[{doi}](https://doi.org/{doi})", counts.get(doi, MISSING)]
+            for doi in entry.papers
+        )
+    return [
+        *lines,
+        "## Paper citations from OpenAlex",
+        "",
+        *_table(["Tool", "Paper (DOI)", "Cited by"], papers),
+    ]
 
 
 def _overview_rows(
