@@ -9,7 +9,7 @@
 - Validate component pins and adversary coverage before saving new reports, and show unchecked items in archived reports.
 - Display containerised non-interactive workflow execution as one PrePAIReD row.
 - Show verdict reasons in a collapsed section within each part tab, with reports and defects in Review details.
-- Add a top-level Overview with per-model checkmark counts and an All models tab showing checkmarks out of possible votes.
+- Add a top-level Overview with per-model checkmark counts and an All models tab showing checkmarks out of recorded verdicts.
 - Link the FGCZ logo to Bioinformatics Services in the site footer alongside the ETH Zurich, University of Zurich, and SIB logos.
 - Add ProteoBridge to the tool configurations with pinned apb2, apb-fasta, and apb-catalog repositories.
 - Show per-paper OpenAlex citations on Overview and count CI configuration files in Repository stats.

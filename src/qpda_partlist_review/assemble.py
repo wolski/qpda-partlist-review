@@ -404,17 +404,16 @@ def _overview(
         "# Overview",
         "",
         "Model tabs show checkmark counts alongside the number of criteria. All models shows "
-        "checkmarks out of possible votes. For example, ✓ ✓ ✗ for one criterion gives 2/3.",
+        "checkmarks out of recorded verdicts. For example, ✓ ✓ ✗ for one criterion gives 2/3.",
         "",
-        "Possible votes assume full coverage by each reviewer who assessed the tool. "
-        "Disputed checkmarks still count. "
+        "Skipped reviews contribute no votes. Disputed checkmarks still count. "
         "An em dash (—) marks missing data.",
         "",
         "[Paper citations from OpenAlex](#paper-citations-from-openalex)",
         "",
     ]
     for index, (title, group) in enumerate(panels):
-        rows = _overview_rows(partlist, tools, group, show_possible=index == 0)
+        rows = _overview_rows(partlist, tools, group, show_denominator=index == 0)
         table = _table(["Part", "Criteria", *tools], rows)
         lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
     papers: list[list[str]] = []
@@ -436,24 +435,24 @@ def _overview(
 
 
 def _overview_rows(
-    partlist: Partlist, tools: list[str], runs: list[ReviewRun], *, show_possible: bool
+    partlist: Partlist, tools: list[str], runs: list[ReviewRun], *, show_denominator: bool
 ) -> list[list[str]]:
-    counts: Counter[tuple[str, str]] = Counter()
-    totals: Counter[str] = Counter()
-    reviewers: dict[str, set[str]] = defaultdict(set)
+    counts: Counter[tuple[str | None, str]] = Counter()
+    recorded: Counter[tuple[str | None, str]] = Counter()
     for run in runs:
         review = run.review
-        if review.verdicts:
-            ticks = sum(verdict.verdict == "✓" for verdict in review.verdicts)
-            counts[review.part, review.tool] += ticks
-            totals[review.tool] += ticks
-            reviewers[review.tool].add(run.label)
+        ticks = sum(verdict.verdict == "✓" for verdict in review.verdicts)
+        for part_id in (review.part, None):
+            counts[part_id, review.tool] += ticks
+            recorded[part_id, review.tool] += len(review.verdicts)
 
-    def cell(ticks: int | None, criteria: int, tool: str) -> str:
-        if ticks is None:
+    def cell(part_id: str | None, tool: str) -> str:
+        votes = recorded[part_id, tool]
+        if votes == 0:
             return MISSING
-        if show_possible:
-            return f"{ticks}/{criteria * len(reviewers[tool])}"
+        ticks = counts[part_id, tool]
+        if show_denominator:
+            return f"{ticks}/{votes}"
         return str(ticks)
 
     total_criteria = sum(len(part.criteria) for part in partlist.parts)
@@ -461,13 +460,13 @@ def _overview_rows(
         [
             "**Total**",
             str(total_criteria),
-            *(cell(totals.get(tool), total_criteria, tool) for tool in tools),
+            *(cell(None, tool) for tool in tools),
         ],
         *[
             [
                 part.title,
                 str(len(part.criteria)),
-                *(cell(counts.get((part.id, tool)), len(part.criteria), tool) for tool in tools),
+                *(cell(part.id, tool) for tool in tools),
             ]
             for part in partlist.parts
         ],
