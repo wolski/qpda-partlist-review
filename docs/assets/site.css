@@ -36,32 +36,124 @@
   width: 100%;
 }
 
-/* Keep the Overview's part columns visible on desktop. */
-.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set table:not([class]) {
-  min-width: 41rem;
+/* Overview: the page is marked by its summary tiles. */
+.qpda-results-tab:has(> .qpda-tiles) .tabbed-set table:not([class]) {
+  min-width: 46rem;
   table-layout: fixed;
 }
 
-.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set :is(th, td) {
-  padding-inline: 0.5em;
+.qpda-results-tab:has(> .qpda-tiles) .tabbed-set :is(th, td) {
+  padding-inline: 0.4em;
   text-align: center;
 }
 
-.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set th {
+/* Long part names hyphenate where the browser can, and break rather than overlap where not. */
+.qpda-results-tab:has(> .qpda-tiles) .tabbed-set th {
+  padding-inline: 0.2em;
+  font-size: 0.65rem;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
   vertical-align: bottom;
 }
 
-.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set :is(th, td):first-child {
-  width: 8rem;
+.qpda-results-tab:has(> .qpda-tiles) .tabbed-set :is(th, td):first-child {
+  width: 9rem;
   min-width: 0;
   text-align: left;
 }
 
-.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set th small {
+/* Too narrow for part names across: set the headings vertically, read from the bottom up. */
+@media screen and (max-width: 90em) {
+  .qpda-results-tab:has(> .qpda-tiles) .tabbed-set th:not(:first-child) {
+    writing-mode: vertical-rl;
+    writing-mode: sideways-lr;
+    padding-block: 0.5em;
+    text-align: start;
+    white-space: nowrap;
+  }
+}
+
+/* Overall and Cited by hold short numbers, leaving more room for the part columns. */
+.qpda-results-tab:has(> .qpda-tiles) .tabbed-set th:nth-child(2),
+.qpda-results-tab:has(> .qpda-tiles) .tabbed-set th:last-child:not(:has(a)) {
+  width: 4.5rem;
+}
+
+.qpda-results-tab:has(> .qpda-tiles) .tabbed-set th small {
   display: block;
   font-weight: normal;
+}
+
+/* Heatmap cells: the score fills its cell, with a small gap to its neighbours. */
+.qpda-results-tab .tabbed-set td:has(> .qpda-score) {
+  padding: 2px;
+}
+
+.qpda-score {
+  display: inline-block;
+  min-width: 3.2em;
+  padding: 0.3em 0.4em;
+  border-radius: 0.2rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+td > .qpda-score {
+  display: block;
+  padding-block: 0.55em;
+}
+
+.qpda-score--total {
+  font-weight: 700;
+}
+
+.qpda-score[data-level="0"] { background: #e6f1fb; color: #0c447c; }
+.qpda-score[data-level="1"] { background: #b5d4f4; color: #0c447c; }
+.qpda-score[data-level="2"] { background: #85b7eb; color: #042c53; }
+.qpda-score[data-level="3"] { background: #378add; color: #042c53; }
+.qpda-score[data-level="4"] { background: #185fa5; color: #ffffff; }
+
+.qpda-legend {
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.qpda-legend .qpda-score {
+  margin-inline: 0.1em;
+}
+
+/* Number of models that reviewed a tool, under its name. */
+.qpda-models {
+  display: block;
+  font-size: 0.85em;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Summary tiles above the Overview table. */
+.qpda-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.6rem;
+  margin-block: 1.2em;
+}
+
+.qpda-tiles > div {
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.3rem;
+  background: var(--md-code-bg-color);
+}
+
+.qpda-tiles span {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.qpda-tiles strong {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 500;
 }
 
 .qpda-attribution {
