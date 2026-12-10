@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "tool": "directlfq",
+  "measured_on": "2026-12-10",
+  "components": [
+    {
+      "name": "directLFQ",
+      "repository": "https://github.com/MannLabs/directlfq",
+      "version": "v0.3.3",
+      "first_commit": "2022-05-23",
+      "last_commit": "2025-11-17",
+      "commits": 525,
+      "contributors": 4,
+      "tags": 24,
+      "stats": {
+        "revision": "97aaa2f725e424a31038ffd79329a9c38079194a",
+        "first_revision": "33ceef460eac592826f2c25e28fe43359fb431f2",
+        "last_revision": "97aaa2f725e424a31038ffd79329a9c38079194a",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 4166,
+        "ci_paths": [
+          ".github/workflows/bump_version.yml",
+          ".github/workflows/code_review.yml",
+          ".github/workflows/create_release.yml",
+          ".github/workflows/nbdev_tests.yml",
+          ".github/workflows/publish_docker_image.yml",
+          ".github/workflows/publish_on_pypi.yml",
+          ".github/workflows/quick_tests.yml",
+          ".github/workflows/quick_tests_ubuntu.yml",
+          ".github/workflows/ratio_tests.yml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/MannLabs/directlfq; git log v0.3.3; git tag --merged v0.3.3; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1016/j.mcpro.2023.100581",
+      "cited_by_count": 78,
+      "source": "https://api.openalex.org/works/doi:10.1016/j.mcpro.2023.100581"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "probatch",
+  "measured_on": "2026-12-10",
+  "components": [
+    {
+      "name": "proBatch",
+      "repository": "https://github.com/bioc/proBatch",
+      "version": "75b3e745e17ff2607f80f28fc0f6abfea9033569",
+      "first_commit": "2018-03-21",
+      "last_commit": "2026-11-23",
+      "commits": 10126,
+      "contributors": 13,
+      "tags": 0,
+      "stats": {
+        "revision": "75b3e745e17ff2607f80f28fc0f6abfea9033569",
+        "first_revision": "34207d0f15b8ad60e6cbb6d7cecf26b3db4fee1d",
+        "last_revision": "75b3e745e17ff2607f80f28fc0f6abfea9033569",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 18459,
+        "ci_paths": [],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/proBatch; git log 75b3e745e17ff2607f80f28fc0f6abfea9033569; git tag --merged 75b3e745e17ff2607f80f28fc0f6abfea9033569; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.15252/msb.202110240",
+      "cited_by_count": 190,
+      "source": "https://api.openalex.org/works/doi:10.15252/msb.202110240"
+    }
+  ]
+}

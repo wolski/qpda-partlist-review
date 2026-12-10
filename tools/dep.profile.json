@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "tool": "dep",
+  "measured_on": "2026-12-10",
+  "components": [
+    {
+      "name": "DEP",
+      "repository": "https://github.com/bioc/DEP",
+      "version": "acc1da46cdc405bd9830635c27c02568d96e3811",
+      "first_commit": "2017-03-07",
+      "last_commit": "2026-11-23",
+      "commits": 293,
+      "contributors": 12,
+      "tags": 0,
+      "stats": {
+        "revision": "acc1da46cdc405bd9830635c27c02568d96e3811",
+        "first_revision": "e6276808e7266b571bd1f8323e398dace59fe128",
+        "last_revision": "acc1da46cdc405bd9830635c27c02568d96e3811",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 3517,
+        "ci_paths": [
+          ".github/workflows/r-universe-test.yml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/DEP; git log acc1da46cdc405bd9830635c27c02568d96e3811; git tag --merged acc1da46cdc405bd9830635c27c02568d96e3811; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1038/nprot.2017.147",
+      "cited_by_count": 822,
+      "source": "https://api.openalex.org/works/doi:10.1038/nprot.2017.147"
+    }
+  ]
+}

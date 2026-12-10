@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "tool": "msstats",
+  "measured_on": "2026-12-10",
+  "components": [
+    {
+      "name": "MSstats",
+      "repository": "https://github.com/bioc/MSstats",
+      "version": "6d4e89ece900cbc8cccc70801b230e95ae08d8f0",
+      "first_commit": "2013-10-08",
+      "last_commit": "2026-11-23",
+      "commits": 866,
+      "contributors": 35,
+      "tags": 0,
+      "stats": {
+        "revision": "6d4e89ece900cbc8cccc70801b230e95ae08d8f0",
+        "first_revision": "754a87d6745ed9e214662a8733c529bd75503912",
+        "last_revision": "6d4e89ece900cbc8cccc70801b230e95ae08d8f0",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 5801,
+        "ci_paths": [
+          ".github/workflows/benchmark.yml",
+          ".github/workflows/codium-pr-agent.yml",
+          ".github/workflows/dry-run-build.yml",
+          ".github/workflows/test-coverage.yaml",
+          ".github/workflows/update-citation-stats.yaml",
+          ".github/workflows/update-download-stats.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/MSstats; git log 6d4e89ece900cbc8cccc70801b230e95ae08d8f0; git tag --merged 6d4e89ece900cbc8cccc70801b230e95ae08d8f0; inspect the tracked files at the pinned revision"
+    },
+    {
+      "name": "MSstatsConvert",
+      "repository": "https://github.com/bioc/MSstatsConvert",
+      "version": "4e1cedc590590c46cfe0499024ac3a003faca23c",
+      "first_commit": "2020-02-07",
+      "last_commit": "2026-11-23",
+      "commits": 708,
+      "contributors": 14,
+      "tags": 0,
+      "stats": {
+        "revision": "4e1cedc590590c46cfe0499024ac3a003faca23c",
+        "first_revision": "a5759083480ef5484c39f01567cf5f8a240baa47",
+        "last_revision": "4e1cedc590590c46cfe0499024ac3a003faca23c",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 3974,
+        "ci_paths": [
+          ".github/workflows/dry-run-build.yml",
+          ".travis.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/MSstatsConvert; git log 4e1cedc590590c46cfe0499024ac3a003faca23c; git tag --merged 4e1cedc590590c46cfe0499024ac3a003faca23c; inspect the tracked files at the pinned revision"
+    },
+    {
+      "name": "MSstatsTMT",
+      "repository": "https://github.com/bioc/MSstatsTMT",
+      "version": "f19cc088e979b3b8d4b657de60778f9266055466",
+      "first_commit": "2017-10-13",
+      "last_commit": "2026-11-23",
+      "commits": 476,
+      "contributors": 20,
+      "tags": 0,
+      "stats": {
+        "revision": "f19cc088e979b3b8d4b657de60778f9266055466",
+        "first_revision": "b3a733ae9e06f274d054df0c007029cc51c8fcf6",
+        "last_revision": "f19cc088e979b3b8d4b657de60778f9266055466",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 1720,
+        "ci_paths": [
+          ".github/workflows/dry-run-build.yml",
+          ".travis.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/MSstatsTMT; git log f19cc088e979b3b8d4b657de60778f9266055466; git tag --merged f19cc088e979b3b8d4b657de60778f9266055466; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1021/acs.jproteome.2c00834",
+      "cited_by_count": 167,
+      "source": "https://api.openalex.org/works/doi:10.1021/acs.jproteome.2c00834"
+    },
+    {
+      "doi": "10.1074/mcp.RA120.002105",
+      "cited_by_count": 188,
+      "source": "https://api.openalex.org/works/doi:10.1074/mcp.RA120.002105"
+    }
+  ]
+}

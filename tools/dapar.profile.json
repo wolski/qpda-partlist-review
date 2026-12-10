@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "tool": "dapar",
+  "measured_on": "2026-12-10",
+  "components": [
+    {
+      "name": "DAPAR",
+      "repository": "https://github.com/bioc/DAPAR",
+      "version": "d2fc7b2ac39da9c4ddf349f4caec338d9ba4313f",
+      "first_commit": "2015-10-06",
+      "last_commit": "2026-11-23",
+      "commits": 636,
+      "contributors": 20,
+      "tags": 0,
+      "stats": {
+        "revision": "d2fc7b2ac39da9c4ddf349f4caec338d9ba4313f",
+        "first_revision": "e4d5866da769837a7231721b0b20f32c742dec80",
+        "last_revision": "d2fc7b2ac39da9c4ddf349f4caec338d9ba4313f",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 6302,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yml",
+          ".github/workflows/R-check-Bioc.yml",
+          ".github/workflows/check-bioc.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/DAPAR; git log d2fc7b2ac39da9c4ddf349f4caec338d9ba4313f; git tag --merged d2fc7b2ac39da9c4ddf349f4caec338d9ba4313f; inspect the tracked files at the pinned revision"
+    },
+    {
+      "name": "Prostar",
+      "repository": "https://github.com/bioc/Prostar",
+      "version": "18efd5874a0664dfb8da3d7da520198f2d832ddf",
+      "first_commit": "2015-10-06",
+      "last_commit": "2026-11-23",
+      "commits": 1011,
+      "contributors": 19,
+      "tags": 0,
+      "stats": {
+        "revision": "18efd5874a0664dfb8da3d7da520198f2d832ddf",
+        "first_revision": "59e63a3cdf713c638d588b4568203c2c79ab02ef",
+        "last_revision": "18efd5874a0664dfb8da3d7da520198f2d832ddf",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 17457,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/R-check-Bioc.yml",
+          ".github/workflows/check-bioc.yml",
+          ".github/workflows/pkgdown.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/Prostar; git log 18efd5874a0664dfb8da3d7da520198f2d832ddf; git tag --merged 18efd5874a0664dfb8da3d7da520198f2d832ddf; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1093/bioinformatics/btw580",
+      "cited_by_count": 399,
+      "source": "https://api.openalex.org/works/doi:10.1093/bioinformatics/btw580"
+    }
+  ]
+}

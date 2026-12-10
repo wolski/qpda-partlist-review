@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "tool": "qfeatures",
+  "measured_on": "2026-12-10",
+  "components": [
+    {
+      "name": "QFeatures",
+      "repository": "https://github.com/bioc/QFeatures",
+      "version": "d888affb1ac8dd820e3615c8876bd050faf36fb1",
+      "first_commit": "2019-04-22",
+      "last_commit": "2026-11-23",
+      "commits": 1138,
+      "contributors": 14,
+      "tags": 0,
+      "stats": {
+        "revision": "d888affb1ac8dd820e3615c8876bd050faf36fb1",
+        "first_revision": "0b85d90a47b6e4b2feb95df03b15af3ec7f3f2a0",
+        "last_revision": "d888affb1ac8dd820e3615c8876bd050faf36fb1",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 2419,
+        "ci_paths": [
+          ".github/workflows/check-bioc.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/QFeatures; git log d888affb1ac8dd820e3615c8876bd050faf36fb1; git tag --merged d888affb1ac8dd820e3615c8876bd050faf36fb1; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

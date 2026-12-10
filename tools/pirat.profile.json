@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "tool": "pirat",
+  "measured_on": "2026-12-10",
+  "components": [
+    {
+      "name": "Pirat",
+      "repository": "https://github.com/bioc/Pirat",
+      "version": "240f283f5671f47c7dd373084419467a2ebeee0d",
+      "first_commit": "2023-09-16",
+      "last_commit": "2026-11-23",
+      "commits": 277,
+      "contributors": 11,
+      "tags": 0,
+      "stats": {
+        "revision": "240f283f5671f47c7dd373084419467a2ebeee0d",
+        "first_revision": "04b3f50ef1446ade8d62b5691e11976958619984",
+        "last_revision": "240f283f5671f47c7dd373084419467a2ebeee0d",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 1952,
+        "ci_paths": [
+          ".github/workflows/check_Bioc.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/Pirat; git log 240f283f5671f47c7dd373084419467a2ebeee0d; git tag --merged 240f283f5671f47c7dd373084419467a2ebeee0d; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1093/biostatistics/kxaf006",
+      "cited_by_count": 8,
+      "source": "https://api.openalex.org/works/doi:10.1093/biostatistics/kxaf006"
+    }
+  ]
+}

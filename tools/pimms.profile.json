@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "tool": "pimms",
+  "measured_on": "2026-12-10",
+  "components": [
+    {
+      "name": "PIMMS",
+      "repository": "https://github.com/RasmussenLab/pimms",
+      "version": "v0.5.2",
+      "first_commit": "2019-12-20",
+      "last_commit": "2026-03-06",
+      "commits": 1290,
+      "contributors": 6,
+      "tags": 12,
+      "stats": {
+        "revision": "740692b3de8d1be6fae1f0293c14f984927890e7",
+        "first_revision": "3c181e31f2d9b65f1d433293f13f02875e7d732e",
+        "last_revision": "740692b3de8d1be6fae1f0293c14f984927890e7",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 12101,
+        "ci_paths": [
+          ".github/workflows/ci.yaml",
+          ".github/workflows/ci_workflow.yaml",
+          ".github/workflows/test_pkg_on_colab.yaml",
+          ".github/workflows/workflow_website.yaml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/RasmussenLab/pimms; git log v0.5.2; git tag --merged v0.5.2; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1038/s41467-024-48711-5",
+      "cited_by_count": 82,
+      "source": "https://api.openalex.org/works/doi:10.1038/s41467-024-48711-5"
+    }
+  ]
+}
