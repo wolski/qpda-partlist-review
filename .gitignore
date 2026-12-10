@@ -13,6 +13,9 @@ logs/
 /docs/site/
 .snakemake/
 
+# Agent sessions: kept on the review machine, archived on Zenodo per review round
+reviews/**/session.jsonl
+
 # Viewer build
 viewer/node_modules/
 viewer/dist/

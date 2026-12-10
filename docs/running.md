@@ -22,6 +22,8 @@ uv sync --group dev --group workflow --group docs
 
 `qpda run` creates the run directory, starts the harness, checks the report, redacts local paths and copies the report, the session and `run.json` to `reviews/<tool>/<part>/<harness>-<model>/`.
 
+Git ignores `session.jsonl`. Keep the sessions on the review machine: the workflow treats a missing session as an unfinished review and runs it again, and adversary reviews read it. The sessions of each review round are to be archived on Zenodo.
+
 A fresh report must answer every criterion and feature row for the part. It must list each component configured for that part in the [tool entry](tool-entry.md) once, with its repository, version and resolved commit. The runner resolves tags through Git and checks that each feature link starts with `<repository>/blob/<commit>/` for a validated component before saving the report.
 
 ## Adversary reviews
