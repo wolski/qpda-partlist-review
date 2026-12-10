@@ -567,7 +567,8 @@ def _part_features(
     runs: list[ReviewRun],
 ) -> list[str]:
     labels = list(part.feature_labels())
-    new = sorted({feature.label for run in runs for feature in run.review.new_features})
+    proposals = {feature.label for run in runs for feature in run.review.new_features}
+    new = sorted(proposals.difference(labels))
     if not labels and not new:
         return ["No feature rows.", ""]
 

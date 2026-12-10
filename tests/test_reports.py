@@ -145,7 +145,7 @@ def test_load_adversary(repo: Path) -> None:
         (
             "    - label: robust z-score",
             "    - label: median centring",
-            "'median centring' is already a feature row of part 'normalisation'",
+            "duplicate finding for feature 'median centring'",
         ),
         (
             "  not_run:",
@@ -227,6 +227,14 @@ def _check(repo: Path, run: Path) -> None:
 
 def test_complete_review_passes(repo: Path) -> None:
     _check(repo, ALPHA_RUN)
+
+
+def test_fresh_review_must_report_an_accepted_feature_as_a_row(repo: Path) -> None:
+    part = repo / "config/parts/normalisation.yaml"
+    with part.open("a", encoding="utf-8") as stream:
+        stream.write("  - id: robust_z_score\n    label: robust z-score\n")
+    with pytest.raises(QpdaError, match="'robust z-score' is already a feature row"):
+        _check(repo, ALPHA_RUN)
 
 
 @pytest.mark.parametrize(

@@ -123,6 +123,19 @@ def test_proposed_feature_rows_are_folded_below_the_table(repo: Path) -> None:
     ) in tab
 
 
+def test_accepted_feature_retains_its_report_evidence(repo: Path) -> None:
+    part = repo / "config/parts/normalisation.yaml"
+    with part.open("a", encoding="utf-8") as stream:
+        stream.write("  - id: robust_z_score\n    label: robust z-score\n")
+    report = repo / ALPHA_RUN / "report.md"
+    recorded = report.read_bytes()
+
+    text = assemble(repo).read_text(encoding="utf-8")
+    assert "Feature rows proposed by the reviews" not in text
+    assert f"| robust z-score | [normalise]({ALPHA_EVIDENCE}#L30-L40)†; —; — | — |" in text
+    assert report.read_bytes() == recorded
+
+
 def test_verdicts_link_to_their_reports_in_a_fixed_order(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
     tab = dedent(text.split('=== "Normalisation"\n\n')[1].split('=== "UI"')[0])

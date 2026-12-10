@@ -261,11 +261,12 @@ def load_review(path: Path, partlist: Partlist) -> Review:
         The review.
 
     The optional ``defects``, ``features`` and ``new_features`` lists are empty when absent.
+    Archived proposals remain readable if their labels have since become feature rows.
 
     Raises:
         QpdaError: If a key is missing, a verdict or feature status is not allowed, a criterion
             or feature label does not belong to the part, a found feature has no implementation
-            or evidence, or a new feature repeats a row label of the part.
+            or evidence, or a feature label is duplicated within the report.
     """
     where = f"{path}: qpda"
     header = qpda_header(path, "review")
@@ -283,12 +284,11 @@ def load_review(path: Path, partlist: Partlist) -> Review:
         _finding(item, label, part)
         for item, label in mappings(header, "features", where, optional=True)
     )
-    unique([feature.label for feature in features], "finding for feature", where)
     new_features = tuple(
-        _new_feature(item, label, part)
+        _new_feature(item, label)
         for item, label in mappings(header, "new_features", where, optional=True)
     )
-    unique([feature.label for feature in new_features], "new feature", where)
+    unique([feature.label for feature in (*features, *new_features)], "finding for feature", where)
     return Review(
         tool=text(header, "tool", where),
         part=part.id,
@@ -404,15 +404,9 @@ def _finding(data: dict[str, object], where: str, part: Part) -> FeatureFinding:
     )
 
 
-def _new_feature(data: dict[str, object], where: str, part: Part) -> NewFeature:
-    label = text(data, "label", where)
-    if label in part.feature_labels():
-        raise QpdaError(
-            f"{where}.label: {label!r} is already a feature row of part {part.id!r}; "
-            "list it under features"
-        )
+def _new_feature(data: dict[str, object], where: str) -> NewFeature:
     return NewFeature(
-        label,
+        text(data, "label", where),
         text(data, "implementation", where),
         text(data, "evidence", where),
         text(data, "documentation", where),
@@ -426,7 +420,14 @@ def check_complete(
     missing = [c for c in part.criterion_ids() if review.verdict(c) is None]
     if missing:
         raise QpdaError(f"{where}: no verdict for {', '.join(missing)}")
-    rows = [label for label in part.feature_labels() if review.feature(label) is None]
+    labels = part.feature_labels()
+    known_proposals = set(labels).intersection(feature.label for feature in review.new_features)
+    if known_proposals:
+        raise QpdaError(
+            f"{where}: {min(known_proposals)!r} is already a feature row of part {part.id!r}; "
+            "list it under features"
+        )
+    rows = [label for label in labels if review.feature(label) is None]
     if rows:
         raise QpdaError(f"{where}: no entry for the feature rows {'; '.join(rows)}")
     submitted = {component.name: component for component in review.components}
