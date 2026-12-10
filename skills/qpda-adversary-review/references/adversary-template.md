@@ -36,7 +36,7 @@ qpda:
 
 Outcome values:
 
-- verdict checks: `"confirmed"` when the evidence at the pinned commit supports the report's verdict; `"disputed"` when it does not, or when the session shows the reviewer never looked at the cited evidence
+- verdict checks: `"confirmed"` when the evidence at the pinned commit supports the report's verdict; `"disputed"` when it does not, or when the session digest shows the reviewer never looked at the cited evidence
 - feature checks: `"confirmed"` when the method exists at the pinned commit and does what the label says; `"false claim"` when it does not; `"duplicate"` when a proposed new feature is covered by an existing row; `"not checked"` only with a reason in Not run
 
 ## Body sections
@@ -44,13 +44,13 @@ Outcome values:
 ```markdown
 # Prompt
 
-> <the prompt, verbatim>
+> <the task: the prompt up to the first <file> element, verbatim>
 
 # Method
 
-- Components cloned: <name> at <commit>
-- Session read: <what the session shows was read or run, in one list>
-- Prompt check: <passed/failed, quoted from input/prompt_check.txt>
+- Components read: <name> at <commit>
+- Session read: <what the session digest shows was read or run, in one list>
+- Prompt check: <passed/failed, quoted from <prompt-check>>
 
 # Headline
 

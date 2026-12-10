@@ -18,7 +18,7 @@ qpda:
     - name: <component name from the prompt, including capitalisation>
       repository: <URL from the prompt>
       version: <tag or commit from the prompt>
-      commit: <full commit SHA you actually checked out (git rev-parse HEAD)>
+      commit: <full commit SHA from the prompt>
   harness: <e.g. claude-code 2.1.309 | pi 1.8.0>
   model: <model id>
   skill: qpda-review
@@ -61,18 +61,18 @@ There is no "partial". If a criterion is half met, give ✗ and say in the reaso
 ```markdown
 # Prompt
 
-> <the prompt, verbatim>
+> <the task: the prompt up to the first <file> element, verbatim>
 
 # Skill
 
-qpda-review, from <repository URL of the skill if known, else "local plugin"> at <commit if known>.
+qpda-review, as given in the prompt.
 
 # Method
 
-- Components cloned: <name> at <commit>, ...
+- Components read: <name> at <commit>, ...
 - Commands run, verbatim, with their exit status
 - Nothing of the tool was installed or executed; tests were read, not run. All evidence is source-traced.
-- No files in the cloned repositories were modified.
+- No files in `./src/` were modified.
 
 # Headline
 
@@ -104,7 +104,7 @@ New features (no row yet):
 
 <one or two paragraphs: what you looked at and why it supports the verdict>
 
-- [<label>](<GitHub blob URL at the checked-out commit, with #L line anchors>)
+- [<label>](<GitHub blob URL at the commit the prompt gives, with #L line anchors>)
 - [<label>](<URL>)
 
 ## 2. ...
@@ -120,7 +120,7 @@ New features (no row yet):
 
 Rules for evidence links:
 
-- Link to `https://github.com/<owner>/<repo>/blob/<commit SHA>/<path>#L<start>-L<end>`, using the full SHA you checked out, never a branch or tag name
+- Link to `https://github.com/<owner>/<repo>/blob/<commit SHA>/<path>#L<start>-L<end>`, using the full commit SHA the prompt gives, never a branch or tag name
 - Take every line range from a line-numbered read of the file (`nl -ba`), never from memory
 - Documentation pages count as evidence only if they are in the repository at that commit (vignettes, README, man pages, docs/)
 - A test file counts as evidence that a behaviour is tested when its assertions cover that behaviour; tests are read, never run

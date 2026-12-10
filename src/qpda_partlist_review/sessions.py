@@ -71,6 +71,37 @@ def first_user_message(path: Path) -> str:
     raise QpdaError(f"{path}: no user message found")
 
 
+ARGUMENT_LIMIT = 300
+"""Longest argument value a tool-call line keeps; longer ones, such as written files, are cut."""
+
+
+def tool_calls(path: Path) -> list[str]:
+    """Return the tool calls of a session, one line each: the tool's name and its arguments.
+
+    Claude Code: ``tool_use`` blocks of assistant messages. pi: ``toolCall`` blocks of assistant
+    messages. Codex: ``function_call``, ``custom_tool_call`` and ``local_shell_call`` response
+    items. String values longer than ``ARGUMENT_LIMIT`` characters are cut and marked with
+    their length.
+
+    Args:
+        path: JSONL session file in Claude Code, pi or Codex format.
+
+    Returns:
+        ``<name> <arguments as JSON>`` per call, in session order.
+
+    Raises:
+        QpdaError: If the file is unreadable.
+    """
+    records = _records(path)
+    readers = {"pi": _pi_calls, "codex": _codex_calls, "claude-code": _claude_calls}
+    reader = readers[_detect(records, path)]
+    return [
+        f"{name} {json.dumps(_shortened(arguments), ensure_ascii=False)}"
+        for record in records
+        for name, arguments in reader(record)
+    ]
+
+
 def codex_session_meta(path: Path) -> dict[str, object]:
     """Return the payload of a Codex session's first record, ``session_meta``.
 
@@ -149,6 +180,58 @@ def _codex_user_text(record: dict[str, object]) -> str | None:
     if text is None or INJECTED_TAG.match(text.strip()):
         return None
     return text
+
+
+def _claude_calls(record: dict[str, object]) -> list[tuple[str, object]]:
+    message = as_mapping(record.get("message")) if record.get("type") == "assistant" else None
+    return _blocks(message, "tool_use", "input")
+
+
+def _pi_calls(record: dict[str, object]) -> list[tuple[str, object]]:
+    message = as_mapping(record.get("message")) if record.get("type") == "message" else None
+    if message is None or message.get("role") != "assistant":
+        return []
+    return _blocks(message, "toolCall", "arguments")
+
+
+def _codex_calls(record: dict[str, object]) -> list[tuple[str, object]]:
+    payload = as_mapping(record.get("payload")) if record.get("type") == "response_item" else None
+    if payload is None:
+        return []
+    kind = payload.get("type")
+    if kind == "function_call":
+        return [(str(payload.get("name")), payload.get("arguments"))]
+    if kind == "custom_tool_call":
+        return [(str(payload.get("name")), payload.get("input"))]
+    if kind == "local_shell_call":
+        return [("local_shell", payload.get("action"))]
+    return []
+
+
+def _blocks(
+    message: dict[str, object] | None, block_type: str, key: str
+) -> list[tuple[str, object]]:
+    content = message.get("content") if message is not None else None
+    if not isinstance(content, list):
+        return []
+    calls: list[tuple[str, object]] = []
+    for item in cast("list[object]", content):
+        block = as_mapping(item) or {}
+        if block.get("type") == block_type:
+            calls.append((str(block.get("name")), block.get(key)))
+    return calls
+
+
+def _shortened(value: object) -> object:
+    if isinstance(value, str) and len(value) > ARGUMENT_LIMIT:
+        return f"{value[:ARGUMENT_LIMIT]}… ({len(value)} characters)"
+    if isinstance(value, dict):
+        return {
+            str(key): _shortened(item) for key, item in cast("dict[object, object]", value).items()
+        }
+    if isinstance(value, list):
+        return [_shortened(item) for item in cast("list[object]", value)]
+    return value
 
 
 def _content_text(content: object, block_type: str = "text") -> str | None:

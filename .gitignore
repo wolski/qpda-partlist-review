@@ -8,6 +8,9 @@ dist/
 *.egg-info/
 uv.lock
 logs/
+
+# Components of the reviewed tools, checked out once by `qpda clone`
+/clones/
 /docs/.cache/
 /docs/site-src/
 /docs/site/

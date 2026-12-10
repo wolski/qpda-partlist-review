@@ -18,7 +18,6 @@ from qpda_partlist_review.prompts import render_prompt
 from qpda_partlist_review.runinfo import load_run_info
 from qpda_partlist_review.runner import (
     CLAUDE_ALLOWED_TOOLS,
-    PLUGIN_COPY_DIR,
     Harness,
     claude_command,
     claude_config_dir,
@@ -68,7 +67,7 @@ def _fake_report(tmp_path: Path, source: Path, monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_claude_command() -> None:
-    assert claude_command(Path("/repo"), "claude-opus-4-1", "do it") == [
+    assert claude_command("claude-opus-4-1", "do it") == [
         "claude",
         "-p",
         "--setting-sources",
@@ -78,8 +77,6 @@ def test_claude_command() -> None:
         "--allowedTools",
         ",".join(CLAUDE_ALLOWED_TOOLS),
         "--strict-mcp-config",
-        "--plugin-dir",
-        "/repo",
         "--system-prompt-snapshot",
         "on",
         "--model",
@@ -92,16 +89,12 @@ def test_claude_command() -> None:
 
 
 def test_pi_command() -> None:
-    command = pi_command(
-        Path("/repo"), "qpda-review", Path("/agent"), Path("/run"), "anthropic/claude", "do it"
-    )
+    command = pi_command(Path("/agent"), Path("/run"), "anthropic/claude", "do it")
     assert command == [
         "pi",
         "-p",
         "--no-context-files",
         "--no-skills",
-        "--skill",
-        "/repo/skills/qpda-review",
         "--no-extensions",
         "--no-mcp",
         "--no-prompt-templates",
@@ -124,8 +117,6 @@ def test_codex_command() -> None:
         "-s",
         "workspace-write",
         "-c",
-        "sandbox_workspace_write.network_access=true",
-        "-c",
         'approval_policy="never"',
         "-m",
         "gpt-6.2-sol",
@@ -136,7 +127,7 @@ def test_codex_command() -> None:
 
 def test_pi_model_needs_a_provider() -> None:
     with pytest.raises(QpdaError, match="<provider>/<model id>"):
-        pi_command(Path("/r"), "qpda-review", Path("/a"), Path("/w"), "claude", "p")
+        pi_command(Path("/a"), Path("/w"), "claude", "p")
 
 
 def test_model_slug_and_harness_names() -> None:
@@ -197,27 +188,30 @@ def test_real_r_libs_user_without_rscript(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert real_r_libs_user() is None
 
 
-def test_dry_run_prepares_the_plugin_and_exact_feature_labels(repo: Path, tmp_path: Path) -> None:
+def test_dry_run_copies_the_code_read_only_and_passes_the_whole_prompt(
+    repo: Path, tmp_path: Path
+) -> None:
     result = run(
         repo, "alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path, execute=False
     )
-    plugin_dir = result.run_dir / PLUGIN_COPY_DIR
     assert result.destination is None
     assert result.run_dir.parent == tmp_path
     assert result.run_dir.name.startswith("qpda-run-")
-    assert {path.name for path in result.run_dir.iterdir()} == {PLUGIN_COPY_DIR, "input"}
-    scope = json.loads((result.run_dir / "input" / "scope.json").read_text(encoding="utf-8"))
-    assert scope["feature_labels"][:2] == [
-        "choice among several normalisation methods",
-        "median centring",
+    assert [path.name for path in result.run_dir.iterdir()] == ["src"]
+    code = result.run_dir / "src" / "alphalib" / "R" / "normalise.R"
+    assert code.read_text(encoding="utf-8").startswith("normalise <- function")
+    assert not os.access(code, os.W_OK)
+    assert not os.access(code.parent, os.W_OK)
+    assert sorted(path.name for path in (result.run_dir / "src").iterdir()) == [
+        "alphaapp",
+        "alphalib",
     ]
-    assert (plugin_dir / ".claude-plugin" / "plugin.json").is_file()
-    assert (plugin_dir / "skills" / "qpda-review" / "SKILL.md").is_file()
-    assert str(plugin_dir) in result.command
-    assert result.command[-1] == render_prompt(repo, "review", "alpha", "normalisation")
+    prompt = render_prompt(repo, "review", "alpha", "normalisation")
+    assert list(result.command) == claude_command("opus", prompt)
+    assert "- alphalib: https://example.org/alpha/alphalib at v1.2.0, commit a1b2" in prompt
 
 
-def test_dry_run_of_pi_uses_the_skill_and_agent_dir(repo: Path, tmp_path: Path) -> None:
+def test_dry_run_of_pi_loads_no_skill(repo: Path, tmp_path: Path) -> None:
     result = run(
         repo,
         "beta",
@@ -229,17 +223,14 @@ def test_dry_run_of_pi_uses_the_skill_and_agent_dir(repo: Path, tmp_path: Path) 
         execute=False,
     )
     command = list(result.command)
-    assert command[command.index("--skill") + 1] == str(repo / "skills" / "qpda-review")
+    assert "--skill" not in command
     assert command[command.index("--agent-dir") + 1] == str(tmp_path / "agent")
     assert command[command.index("--session-dir") + 1] == str(result.run_dir / "session")
 
 
-@pytest.mark.parametrize(
-    ("kind", "skill"), [("review", "qpda-review"), ("adversary", "qpda-adversary-review")]
-)
-def test_dry_run_of_codex_copies_only_its_skill(
-    repo: Path, tmp_path: Path, kind: str, skill: str
-) -> None:
+@pytest.mark.parametrize("kind", ["review", "adversary"])
+def test_dry_run_of_codex_has_only_the_code(repo: Path, tmp_path: Path, kind: str) -> None:
+    report = repo / ALPHA_RUN / "report.md"
     result = run(
         repo,
         "alpha",
@@ -247,53 +238,19 @@ def test_dry_run_of_codex_copies_only_its_skill(
         "codex",
         "gpt-6.2-sol",
         kind="review" if kind == "review" else "adversary",
-        report=None if kind == "review" else repo / ALPHA_RUN / "report.md",
+        report=None if kind == "review" else report,
         workdir_base=tmp_path,
         execute=False,
     )
-    skills = result.run_dir / ".agents" / "skills"
-    assert [path.name for path in skills.iterdir()] == [skill]
-    assert (skills / skill / "SKILL.md").is_file()
+    assert [path.name for path in result.run_dir.iterdir()] == ["src"]
     prompt = render_prompt(
-        repo, "review" if kind == "review" else "adversary", "alpha", "normalisation"
-    )
-    assert list(result.command) == codex_command("gpt-6.2-sol", prompt)
-
-
-def test_adversary_dry_run_copies_the_inputs(repo: Path, tmp_path: Path) -> None:
-    report = repo / ALPHA_RUN / "report.md"
-    result = run(
         repo,
+        "review" if kind == "review" else "adversary",
         "alpha",
         "normalisation",
-        "pi",
-        "anthropic/m",
-        kind="adversary",
-        report=report,
-        workdir_base=tmp_path,
-        execute=False,
+        None if kind == "review" else report.parent,
     )
-    inputs = result.run_dir / "input"
-    assert sorted(path.name for path in inputs.iterdir()) == [
-        "prompt_check.txt",
-        "report.md",
-        "scope.json",
-        "session.jsonl",
-    ]
-    assert (inputs / "report.md").read_bytes() == report.read_bytes()
-    assert (inputs / "prompt_check.txt").read_text(encoding="utf-8").startswith("passed")
-    scope = json.loads((inputs / "scope.json").read_text(encoding="utf-8"))
-    assert scope["reviewed_report"] == {
-        "harness": "claude-code 2.1.309",
-        "model": "claude-opus-4-1",
-    }
-    assert scope["feature_labels"] == [
-        "choice among several normalisation methods",
-        "median centring",
-        "robust z-score",
-    ]
-    command = list(result.command)
-    assert command[command.index("--skill") + 1].endswith("qpda-adversary-review")
+    assert list(result.command) == codex_command("gpt-6.2-sol", prompt)
 
 
 def test_review_run_with_fake_claude(
@@ -318,7 +275,8 @@ def test_review_run_with_fake_claude(
     assert (
         (result.run_dir / "harness.log").read_text(encoding="utf-8").startswith('{"type": "result"')
     )
-    assert check_prompt(repo, destination).passed
+    assert check_prompt(destination).passed
+    assert (destination / "prompt.md").is_file()
     info = load_run_info(destination)
     assert info is not None
     assert (info.harness, info.harness_version, info.model) == (
@@ -375,7 +333,8 @@ def test_adversary_run_with_fake_pi(
     destination = repo / ALPHA_ADVERSARY_RUN
     assert result.destination == destination
     assert "<run-dir>/src" in (destination / "adversary.md").read_text(encoding="utf-8")
-    assert check_prompt(repo, destination).passed
+    assert check_prompt(destination).passed
+    assert (destination / "prompt.md").is_file()
     info = load_run_info(destination)
     assert info is not None
     assert (info.harness_version, info.cost_usd, info.tokens) == ("1.8.0", None, None)
@@ -440,35 +399,6 @@ def test_review_checks_only_component_pins_for_the_part(
         "    licence: MIT\n    language: R\n    parts: [ui]\npapers:",
     )
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
-    result = run(
-        repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path
-    )
-    assert result.destination == repo / ALPHA_RUN
-
-
-def test_review_for_an_annotated_tag_uses_its_commit(
-    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source = tmp_path / "source"
-    source.mkdir()
-    # The annotated tag needs a tagger as the commit needs an author; CI has no git identity.
-    git = ["git", "-C", str(source), "-c", "user.name=Reviewer", "-c", "user.email=r@example.org"]
-    subprocess.run([*git, "init", "-q"], check=True)
-    subprocess.run(
-        [*git, "commit", "--allow-empty", "--no-gpg-sign", "-qm", "Fixture commit"], check=True
-    )
-    subprocess.run([*git, "tag", "--no-sign", "-a", "v1.2.0", "-m", "Fixture tag"], check=True)
-    commit = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
-    remote = "https://example.org/alpha/alphalib"
-    replace_in(repo / "tools/alpha.yaml", remote, str(source))
-    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
-    report = tmp_path / "fake-report.md"
-    report.write_text(
-        report.read_text(encoding="utf-8")
-        .replace(remote, str(source))
-        .replace("a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", commit),
-        encoding="utf-8",
-    )
     result = run(
         repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path
     )
@@ -558,7 +488,8 @@ def test_review_run_with_fake_codex(
     assert "Cloned into <run-dir>/src/alphalib; cache in <codex-home>/.cache." in report
     for secret in (CODEX_USER_ID, CODEX_ACCOUNT_ID, str(tmp_path)):
         assert secret not in report + session
-    assert check_prompt(repo, destination).passed
+    assert check_prompt(destination).passed
+    assert (destination / "prompt.md").is_file()
     info = load_run_info(destination)
     assert info is not None
     assert (info.harness, info.harness_version, info.model) == ("codex", "0.174.0", "gpt-6.2-sol")
@@ -634,19 +565,23 @@ def test_adversary_inputs_are_validated(repo: Path, tmp_path: Path) -> None:
             workdir_base=tmp_path,
             execute=False,
         )
-    (repo / ALPHA_RUN / "session.jsonl").unlink()
-    with pytest.raises(QpdaError, match="the checked report needs its session"):
-        run(
-            repo,
-            "alpha",
-            "normalisation",
-            "pi",
-            "a/m",
-            kind="adversary",
-            report=repo / ALPHA_RUN / "report.md",
-            workdir_base=tmp_path,
-            execute=False,
-        )
+    for name, message in (
+        ("prompt.md", r"prompt\.md: not found; the run predates recorded prompts"),
+        ("session.jsonl", r"session\.jsonl: file not found"),
+    ):
+        (repo / ALPHA_RUN / name).unlink()
+        with pytest.raises(QpdaError, match=message):
+            run(
+                repo,
+                "alpha",
+                "normalisation",
+                "pi",
+                "a/m",
+                kind="adversary",
+                report=repo / ALPHA_RUN / "report.md",
+                workdir_base=tmp_path,
+                execute=False,
+            )
 
 
 def test_sessions_must_exist(tmp_path: Path) -> None:
@@ -721,10 +656,10 @@ def test_repository_state(tmp_path: Path) -> None:
 
 
 def test_claude_command_with_effort() -> None:
-    command = claude_command(Path("/repo"), "claude-opus-4-1", "do it", effort="medium")
+    command = claude_command("claude-opus-4-1", "do it", effort="medium")
     assert command[command.index("--effort") + 1] == "medium"
     assert command[-1] == "do it"
-    assert "--effort" not in claude_command(Path("/repo"), "claude-opus-4-1", "do it")
+    assert "--effort" not in claude_command("claude-opus-4-1", "do it")
 
 
 @pytest.mark.parametrize(("harness", "effort"), [("pi", "medium"), ("claude-code", "extreme")])

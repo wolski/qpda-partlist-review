@@ -86,7 +86,7 @@ The authors of a tool run the reviews of their own tool and submit them as a pul
 
 ### Why a fixed prompt?
 
-Wording steers a model. If each submitter wrote their own prompt, nobody could tell a property of the tool from a property of the prompt. The prompt is a template with three placeholders, and a script checks that the first message of every session equals it.
+Wording steers a model. If each submitter wrote their own prompt, nobody could tell a property of the tool from a property of the prompt. The prompt is rendered from fixed sources: a task template with three placeholders, the review skill, the part and the standards it cites. Every model reviewing a tool and part gets the same text, each run keeps it as `prompt.md`, and a script checks that the first message of every session equals it.
 
 ### Why is the full agent session published with each report?
 
@@ -94,7 +94,7 @@ A report says what the reviewer concluded. The session shows what it opened, sea
 
 ### Why are the reviewer's own settings switched off?
 
-Coding agents load personal instruction files, memories and extra skills. Those differ between people and would make two runs of the same review differ for reasons nobody can see. Each run starts in an empty directory with only this repository's skills.
+Coding agents load personal instruction files, memories and extra skills. Those differ between people and would make two runs of the same review differ for reasons nobody can see. Each run starts in a directory with only a read-only copy of the tool's code, and everything else it reads is in the prompt.
 
 The reviewed repository is treated the same way from the other side. Its text is material to assess, and instructions found in it, including ones addressed to AI reviewers, are not followed.
 

@@ -1,4 +1,4 @@
-"""The mechanical prompt check: did the run start from the rendered prompt template?"""
+"""The mechanical prompt check: did the run start from the prompt it recorded in prompt.md?"""
 
 from __future__ import annotations
 
@@ -7,13 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.fields import text
-from qpda_partlist_review.prompts import PROMPT_FILES, PromptKind, render_prompt
-from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, qpda_header
+from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE
 from qpda_partlist_review.sessions import first_user_message
 
 SESSION_FILE = "session.jsonl"
 """File name of the session copied next to a report."""
+
+PROMPT_FILE = "prompt.md"
+"""File name of the prompt a run started from, saved next to its report."""
 
 
 @dataclass(frozen=True)
@@ -21,8 +22,8 @@ class CheckResult:
     """Outcome of a prompt check.
 
     Attributes:
-        passed: Whether the session's first user message equals the rendered prompt.
-        expected: The rendered prompt, stripped of leading and trailing whitespace.
+        passed: Whether the session's first user message equals the recorded prompt.
+        expected: The recorded prompt, stripped of leading and trailing whitespace.
         found: The session's first user message, stripped the same way.
         diff: Unified diff from ``expected`` to ``found``; empty when they are equal.
     """
@@ -33,17 +34,16 @@ class CheckResult:
     diff: str
 
     def summary(self) -> str:
-        """Return the text written to ``prompt_check.txt``: the outcome, then any diff."""
+        """Return the outcome as one line, then any diff."""
         if self.passed:
-            return "passed: the session's first user message equals the rendered prompt\n"
+            return f"passed: the session's first user message equals {PROMPT_FILE}\n"
         return (
-            "failed: the session's first user message differs from the rendered prompt\n\n"
-            f"{self.diff}\n"
+            f"failed: the session's first user message differs from {PROMPT_FILE}\n\n{self.diff}\n"
         )
 
 
-def run_report(run_dir: Path) -> tuple[Path, PromptKind]:
-    """Return the report file of a run directory and the kind of run it records.
+def run_report(run_dir: Path) -> Path:
+    """Return the report file of a run directory: ``report.md`` or ``adversary.md``.
 
     Raises:
         QpdaError: If the directory has neither or both of ``report.md`` and
@@ -53,39 +53,36 @@ def run_report(run_dir: Path) -> tuple[Path, PromptKind]:
     adversary = (run_dir / ADVERSARY_FILE).is_file()
     if review == adversary:
         raise QpdaError(f"{run_dir}: expected exactly one of {REPORT_FILE} and {ADVERSARY_FILE}")
-    if review:
-        return run_dir / REPORT_FILE, "review"
-    return run_dir / ADVERSARY_FILE, "adversary"
+    return run_dir / (REPORT_FILE if review else ADVERSARY_FILE)
 
 
-def check_prompt(root: Path, run_dir: Path) -> CheckResult:
-    """Compare a run's first user message with the prompt rendered from the template.
+def check_prompt(run_dir: Path) -> CheckResult:
+    """Compare a run's first user message with the prompt the run recorded in ``prompt.md``.
 
-    The tool and part come from the report's ``qpda:`` front matter; the kind of run from the
-    report's file name. Only leading and trailing whitespace is ignored.
+    Only leading and trailing whitespace is ignored.
 
     Args:
-        root: Repository root, for the templates and the tool entry.
-        run_dir: Directory with ``report.md`` or ``adversary.md`` and ``session.jsonl``.
+        run_dir: Directory with ``report.md`` or ``adversary.md``, ``prompt.md`` and
+            ``session.jsonl``.
 
     Returns:
         The check result.
 
     Raises:
-        QpdaError: If the report, its front matter, the session or the tool entry is missing
-            or invalid.
+        QpdaError: If the report, the recorded prompt or the session is missing or invalid; runs
+            from before prompts were recorded have no ``prompt.md``.
     """
-    report, kind = run_report(run_dir)
-    header = qpda_header(report, kind)
-    where = f"{report}: qpda"
-    expected = render_prompt(root, kind, text(header, "tool", where), text(header, "part", where))
-    expected = expected.strip()
+    run_report(run_dir)
+    recorded = run_dir / PROMPT_FILE
+    if not recorded.is_file():
+        raise QpdaError(f"{recorded}: not found; the run predates recorded prompts")
+    expected = recorded.read_text(encoding="utf-8").strip()
     found = first_user_message(run_dir / SESSION_FILE).strip()
     diff = "\n".join(
         difflib.unified_diff(
             expected.splitlines(),
             found.splitlines(),
-            fromfile=f"expected ({PROMPT_FILES[kind]})",
+            fromfile=f"expected ({PROMPT_FILE})",
             tofile=f"found ({SESSION_FILE})",
             lineterm="",
         )

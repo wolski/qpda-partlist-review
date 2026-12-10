@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from qpda_partlist_review.check import CheckResult, check_prompt
+from qpda_partlist_review.clones import Clone, clone_tool
 from qpda_partlist_review.deploy import deploy
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import export_data, write_export
@@ -15,7 +16,7 @@ from qpda_partlist_review.partlist import (
     load_partlist,
 )
 from qpda_partlist_review.profile import GitHistory, fetch_json, git_history, profile_tool
-from qpda_partlist_review.prompts import PromptKind, prompt_kind, render_prompt
+from qpda_partlist_review.prompts import PromptKind, prompt_kind, render_prompt, write_prompts
 from qpda_partlist_review.publish import PUBLISHED_SITE, VIEW_PORT, publish_site, serve
 from qpda_partlist_review.redact import default_replacements, redact_file, redact_text
 from qpda_partlist_review.reports import AdversaryReview, Review, load_adversary, load_review
@@ -32,7 +33,7 @@ from qpda_partlist_review.runner import (
 from qpda_partlist_review.sessions import SessionFormat, first_user_message, session_format
 from qpda_partlist_review.site import stage_site
 from qpda_partlist_review.sync import sync
-from qpda_partlist_review.tools import Component, ToolEntry, load_tool
+from qpda_partlist_review.tools import Component, ToolEntry, load_tool, tool_ids
 
 __all__ = [
     "HARNESSES",
@@ -40,6 +41,7 @@ __all__ = [
     "VIEW_PORT",
     "AdversaryReview",
     "CheckResult",
+    "Clone",
     "Component",
     "Criterion",
     "Feature",
@@ -55,6 +57,7 @@ __all__ = [
     "ToolEntry",
     "check_prompt",
     "claude_command",
+    "clone_tool",
     "default_replacements",
     "deploy",
     "export_data",
@@ -80,5 +83,7 @@ __all__ = [
     "session_format",
     "stage_site",
     "sync",
+    "tool_ids",
     "write_export",
+    "write_prompts",
 ]

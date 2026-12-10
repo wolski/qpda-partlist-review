@@ -33,9 +33,19 @@ def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_render_prompt(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "render-prompt", "alpha", "normalisation"]) == 0
-    assert capsys.readouterr().out.startswith("Use the qpda-review skill")
-    assert main(["--root", str(repo), "render-prompt", "--kind", "adversary", "alpha", "ui"]) == 0
-    assert capsys.readouterr().out.startswith("Use the qpda-adversary-review skill")
+    assert capsys.readouterr().out.startswith("Review one part of one tool")
+    report = str(repo / ALPHA_RUN / "report.md")
+    command = ["render-prompt", "--kind", "adversary", "--report", report, "alpha", "normalisation"]
+    assert main(["--root", str(repo), *command]) == 0
+    assert capsys.readouterr().out.startswith("Check one review report")
+
+
+def test_prompts_are_written_for_every_tool_and_part(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["--root", str(repo), "prompts"]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "build/prompts/alpha/normalisation.md"
+    assert (repo / "build/prompts/beta/ui.md").is_file()
 
 
 def test_root_is_found_from_the_working_directory(

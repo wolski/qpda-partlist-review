@@ -118,7 +118,7 @@ def expected_files(root: Path) -> dict[Path, bytes]:
     """Return every file ``sync`` maintains under ``root``, with its expected content."""
     partlist = load_partlist(root)
     standards = read_standards(root)
-    locations = _standard_locations(standards)
+    locations = standard_locations(standards)
     cited_codes = {
         code
         for part in partlist.parts
@@ -173,7 +173,8 @@ def sync(root: Path, check: bool = False) -> list[Path]:
     return sorted(drift + stale)
 
 
-def _standard_locations(standards: dict[str, bytes]) -> dict[str, str]:
+def standard_locations(standards: dict[str, bytes]) -> dict[str, str]:
+    """Return each standard's file and line, e.g. ``G2.0`` → ``standards/general.md#L180``."""
     locations: dict[str, str] = {}
     for name, content in standards.items():
         for number, line in enumerate(content.decode("utf-8").splitlines(), start=1):
@@ -185,32 +186,42 @@ def _standard_locations(standards: dict[str, bytes]) -> dict[str, str]:
 def _partlist_reference(partlist: Partlist, locations: dict[str, str]) -> str:
     lines = ["# Part list", "", COMMENT, ""]
     for part in partlist.parts:
-        lines += [
-            f"## {part.title}",
-            "",
-            f"- id: `{part.id}`",
-            f"- covers: {part.covers}",
-            "",
-            "### Criteria",
-            "",
-            *_criteria_bullets(part, locations),
-            "",
-            "### Feature rows",
-            "",
-        ]
-        for feature in part.features:
-            lines.append(f"- {feature.label}")
-            if feature.description:
-                lines.append(f"    - Scope. {feature.description}")
-            if feature.psi_terms:
-                terms = ", ".join(
-                    f"{ref.term.label} ({ref.relation}, {ref.snapshot}/{ref.term.id})"
-                    for ref in feature.psi_terms
-                )
-                lines.append(f"    - PSI draft terms. {terms}")
-        if not part.features:
-            lines.append("No feature rows.")
-        lines.append("")
+        lines += [part_reference(part, locations), ""]
+    return "\n".join(lines)
+
+
+def part_reference(part: Part, locations: dict[str, str]) -> str:
+    """Return one part's section of the skills' part list: scope, criteria and feature rows.
+
+    Args:
+        part: The part.
+        locations: Each standard's file and line, see :func:`standard_locations`.
+    """
+    lines = [
+        f"## {part.title}",
+        "",
+        f"- id: `{part.id}`",
+        f"- covers: {part.covers}",
+        "",
+        "### Criteria",
+        "",
+        *_criteria_bullets(part, locations),
+        "",
+        "### Feature rows",
+        "",
+    ]
+    for feature in part.features:
+        lines.append(f"- {feature.label}")
+        if feature.description:
+            lines.append(f"    - Scope. {feature.description}")
+        if feature.psi_terms:
+            terms = ", ".join(
+                f"{ref.term.label} ({ref.relation}, {ref.snapshot}/{ref.term.id})"
+                for ref in feature.psi_terms
+            )
+            lines.append(f"    - PSI draft terms. {terms}")
+    if not part.features:
+        lines.append("No feature rows.")
     return "\n".join(lines)
 
 

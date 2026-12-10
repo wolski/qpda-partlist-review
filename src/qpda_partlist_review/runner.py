@@ -1,8 +1,9 @@
 """Running a review or adversary review in a fresh directory through a harness.
 
-The command builders are pure functions; :func:`run` creates the run directory, optionally
-executes the harness there, and copies the redacted report and session into ``reviews/``,
-with the run's metadata in ``run.json``.
+The command builders are pure functions; :func:`run` renders the prompt, creates the run
+directory with read-only copies of the tool's clones, optionally executes the harness there,
+and copies the prompt and the redacted report and session into ``reviews/``, with the run's
+metadata in ``run.json``.
 """
 
 from __future__ import annotations
@@ -22,7 +23,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from qpda_partlist_review.check import SESSION_FILE, check_prompt
+from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE, check_prompt
+from qpda_partlist_review.clones import Clone, copy_sources, load_clones
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.partlist import load_partlist
@@ -37,7 +39,6 @@ from qpda_partlist_review.redact import (
 from qpda_partlist_review.reports import (
     ADVERSARY_FILE,
     REPORT_FILE,
-    SHA,
     Review,
     ReviewedComponent,
     check_adversary_complete,
@@ -47,7 +48,7 @@ from qpda_partlist_review.reports import (
 )
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, RunInfo, write_run_info
 from qpda_partlist_review.sessions import claude_project_name, codex_session_cwd
-from qpda_partlist_review.tools import Component, load_tool
+from qpda_partlist_review.tools import load_tool
 
 type Harness = Literal["claude-code", "pi", "codex"]
 """Supported harnesses."""
@@ -55,31 +56,20 @@ type Harness = Literal["claude-code", "pi", "codex"]
 HARNESSES: tuple[Harness, ...] = ("claude-code", "pi", "codex")
 """Supported harnesses, for command-line choices."""
 
-SKILL_NAMES: dict[PromptKind, str] = {"review": "qpda-review", "adversary": "qpda-adversary-review"}
-"""Skill folder under ``skills/`` per kind of run."""
-
 REVIEWS_DIR = "reviews"
 """Folder of committed runs, relative to the repository root."""
 
-INPUT_DIR = "input"
-"""Folder of an adversary run's inputs, relative to the run directory."""
-
 HARNESS_LOG = "harness.log"
 
-#: Folder in a Claude Code run directory holding a copy of the plugin (``.claude-plugin`` and
-#: ``skills``), so the skill's references lie inside the working directory and are readable.
-PLUGIN_COPY_DIR = ".qpda-plugin"
-
 #: Tools a Claude Code run may use without asking: reading, writing inside the run directory,
-#: cloning and inspecting the tool, and fetching from GitHub. Everything else is denied, so the
-#: reviewed tool's code is never installed or run.
+#: and inspecting the read-only copy of the tool. Everything else is denied, so the reviewed
+#: tool's code is never installed or run, and nothing is fetched from the network.
 CLAUDE_ALLOWED_TOOLS = (
     "Read",
     "Glob",
     "Grep",
     "Write",
     "Edit",
-    "Bash(git *)",
     "Bash(mkdir *)",
     "Bash(ls *)",
     "Bash(cat *)",
@@ -91,16 +81,11 @@ CLAUDE_ALLOWED_TOOLS = (
     "Bash(rg *)",
     "Bash(find *)",
     "Bash(wc *)",
-    "WebFetch(domain:github.com)",
-    "WebFetch(domain:raw.githubusercontent.com)",
 )
 """File receiving the harness's standard output, in the run directory."""
 
 PI_SESSION_DIR = "session"
 """Folder of pi's session file, relative to the run directory."""
-
-CODEX_SKILLS_DIR = Path(".agents") / "skills"
-"""Folder of the project-level skills Codex discovers, relative to the run directory."""
 
 CODEX_SESSIONS_DIR = Path(".codex") / "sessions"
 """Folder of Codex's session files, relative to the Codex home."""
@@ -160,14 +145,10 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 """Effort levels Claude Code accepts."""
 
 
-def claude_command(
-    plugin_dir: Path, model: str, prompt: str, effort: str | None = None
-) -> list[str]:
+def claude_command(model: str, prompt: str, effort: str | None = None) -> list[str]:
     """Return the Claude Code command for one run.
 
     Args:
-        plugin_dir: The run directory's copy of the plugin, loaded so that only its skills
-            are available.
         model: Claude model id or alias.
         prompt: The rendered prompt.
         effort: Effort level, one of ``EFFORTS``; None for the harness's default.
@@ -177,7 +158,8 @@ def claude_command(
     there are no project files either. ``--strict-mcp-config`` without a config loads no MCP
     server, and the system-prompt snapshot records the full context in the session.
     ``--permission-mode acceptEdits`` with ``CLAUDE_ALLOWED_TOOLS`` lets the unattended run
-    clone, read and write its report; any other tool call is denied.
+    read the code and write its report; any other tool call is denied. The prompt carries the
+    skill, so no plugin is loaded.
     """
     return [
         "claude",
@@ -189,8 +171,6 @@ def claude_command(
         "--allowedTools",
         ",".join(CLAUDE_ALLOWED_TOOLS),
         "--strict-mcp-config",
-        "--plugin-dir",
-        str(plugin_dir),
         "--system-prompt-snapshot",
         "on",
         "--model",
@@ -203,14 +183,10 @@ def claude_command(
     ]
 
 
-def pi_command(
-    root: Path, skill: str, agent_dir: Path, run_dir: Path, model: str, prompt: str
-) -> list[str]:
-    """Return the pi command for one run.
+def pi_command(agent_dir: Path, run_dir: Path, model: str, prompt: str) -> list[str]:
+    """Return the pi command for one run; the prompt carries the skill, so none is loaded.
 
     Args:
-        root: Repository root.
-        skill: Skill folder name under ``skills/``, the only skill loaded.
         agent_dir: pi's agent directory (settings and credentials).
         run_dir: The run directory; the session is written to its ``session/`` folder.
         model: Model as ``<provider>/<model id>``.
@@ -226,8 +202,6 @@ def pi_command(
         "-p",
         "--no-context-files",
         "--no-skills",
-        "--skill",
-        str(root / "skills" / skill),
         "--no-extensions",
         "--no-mcp",
         "--no-prompt-templates",
@@ -250,9 +224,8 @@ def codex_command(model: str, prompt: str) -> list[str]:
 
     ``--ignore-user-config`` leaves out the user's ``config.toml``; the user's ``AGENTS.md``
     and skills are kept out by running Codex with a separate home directory (see
-    :func:`codex_environment`). The sandbox lets the run write inside the run directory and
-    reach the network to clone; ``approval_policy="never"`` keeps the unattended run from
-    stopping for approvals.
+    :func:`codex_environment`). The sandbox lets the run write inside the run directory, without
+    network; ``approval_policy="never"`` keeps the unattended run from stopping for approvals.
     """
     return [
         "codex",
@@ -261,8 +234,6 @@ def codex_command(model: str, prompt: str) -> list[str]:
         "--skip-git-repo-check",
         "-s",
         "workspace-write",
-        "-c",
-        "sandbox_workspace_write.network_access=true",
         "-c",
         'approval_policy="never"',
         "-m",
@@ -486,41 +457,6 @@ def find_codex_session(codex_home: Path, since: float, run_dir: Path) -> Path:
     return max(candidates, key=lambda path: path.stat().st_mtime)
 
 
-def copy_skill(root: Path, skill: str, run_dir: Path) -> Path:
-    """Copy one skill into the run directory's ``.agents/skills``, where Codex finds it.
-
-    Args:
-        root: Repository root.
-        skill: Skill folder name under ``skills/``.
-        run_dir: The fresh run directory.
-
-    Returns:
-        The skill copy.
-    """
-    target = run_dir / CODEX_SKILLS_DIR / skill
-    shutil.copytree(root / "skills" / skill, target)
-    return target
-
-
-def copy_plugin(root: Path, run_dir: Path) -> Path:
-    """Copy the plugin manifest and the skills into the run directory.
-
-    Claude Code reads files only inside its working directories, so the skills' references
-    must lie inside the run directory.
-
-    Args:
-        root: Repository root.
-        run_dir: The fresh run directory.
-
-    Returns:
-        The plugin copy, to pass as ``--plugin-dir``.
-    """
-    plugin_dir = run_dir / PLUGIN_COPY_DIR
-    shutil.copytree(root / ".claude-plugin", plugin_dir / ".claude-plugin")
-    shutil.copytree(root / "skills", plugin_dir / "skills")
-    return plugin_dir
-
-
 def run(
     root: Path,
     tool: str,
@@ -538,14 +474,15 @@ def run(
     timeout_s: float | None = None,
     effort: str | None = None,
 ) -> RunResult:
-    """Run one review or adversary review in a fresh, empty directory.
+    """Run one review or adversary review in a fresh directory.
 
-    An adversary run gets the checked report, its session and the prompt check
-    result in ``<run>/input/``. After the harness finishes, the report and the harness's
-    session file are validated, redacted and copied to
+    The prompt is rendered first (see :func:`~qpda_partlist_review.prompts.render_prompt`); the
+    run directory gets read-only copies of the part's components in ``src/``, from the clones
+    ``qpda clone`` made. After the harness finishes, the report and the harness's session file
+    are validated, redacted and copied to
     ``reviews/<tool>/<part>/<harness>-<model slug>/`` (adversary runs: below the checked run's
-    folder, in ``adversary/<harness>-<model slug>/``), with ``run.json`` (see
-    :class:`~qpda_partlist_review.runinfo.RunInfo`).
+    folder, in ``adversary/<harness>-<model slug>/``), with the prompt in ``prompt.md`` and
+    ``run.json`` (see :class:`~qpda_partlist_review.runinfo.RunInfo`).
 
     Args:
         root: Repository root.
@@ -554,8 +491,8 @@ def run(
         harness: "claude-code", "pi" or "codex".
         model: Model id; for pi ``<provider>/<model id>``.
         kind: "review" or "adversary".
-        report: For adversary runs, the checked ``report.md``, with its ``session.jsonl``
-            next to it.
+        report: For adversary runs, the checked ``report.md``, with its ``prompt.md`` and
+            ``session.jsonl`` next to it.
         workdir_base: Folder for the run directory; defaults to the system temporary folder.
         pi_agent_dir: pi's agent folder; defaults to ``$PI_CODING_AGENT_DIR`` or
             ``~/.pi/agent``.
@@ -582,7 +519,6 @@ def run(
             f"effort {effort!r} with {harness}: effort is one of {', '.join(EFFORTS)}, "
             "for claude-code only"
         )
-    prompt = render_prompt(root, kind, tool, part)
     label = run_label(harness, model)
     part_dir = root / REVIEWS_DIR / tool / part
     if kind == "review":
@@ -594,22 +530,16 @@ def run(
             raise QpdaError("an adversary run needs the checked report (--report)")
         report = report.resolve()
         destination = part_dir / report.parent.name / "adversary" / label
+    prompt = render_prompt(root, kind, tool, part, None if report is None else report.parent)
+    checked = _checked_review(root, report) if report else None
+    clones = load_clones(root, tool, load_tool(root, tool).components_for(part))
     base = Path(tempfile.gettempdir()) if workdir_base is None else workdir_base
     run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
     run_dir.mkdir(parents=True)
-    checked = _prepare_adversary_input(root, tool, part, report, run_dir) if report else None
-    if checked is None:
-        part_spec = load_partlist(root).part(part)
-        input_dir = run_dir / INPUT_DIR
-        input_dir.mkdir()
-        (input_dir / "scope.json").write_text(
-            json.dumps({"feature_labels": part_spec.feature_labels()}, ensure_ascii=False, indent=2)
-            + "\n",
-            encoding="utf-8",
-        )
+    copy_sources(root, tool, clones, run_dir)
     agent_dir = pi_agent_dir_default() if pi_agent_dir is None else pi_agent_dir
     home = codex_home_default() if codex_home is None else codex_home
-    command = _command(root, harness, kind, model, prompt, run_dir, agent_dir, effort)
+    command = _command(harness, model, prompt, run_dir, agent_dir, effort)
     if not execute:
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
     environment = codex_environment(home, r_libs_user()) if harness == "codex" else None
@@ -618,7 +548,10 @@ def run(
     started = time.time()
     _execute(command, run_dir, environment, timeout_s)
     duration = time.time() - started
-    _collect(root, tool, part, harness, checked, run_dir, destination, home, agent_dir, started)
+    _collect(
+        root, tool, part, harness, clones, checked, run_dir, destination, home, agent_dir, started
+    )
+    (destination / PROMPT_FILE).write_text(prompt, encoding="utf-8")
     cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
     info = RunInfo(
         harness=harness,
@@ -628,7 +561,7 @@ def run(
         duration_s=round(duration, 1),
         cost_usd=cost,
         tokens=tokens,
-        prompt_check="passed" if check_prompt(root, destination).passed else "failed",
+        prompt_check="passed" if check_prompt(destination).passed else "failed",
         skill_commit=skill_commit,
         skill_dirty=skill_dirty,
         effort=effort,
@@ -638,47 +571,18 @@ def run(
 
 
 def _command(
-    root: Path,
-    harness: Harness,
-    kind: PromptKind,
-    model: str,
-    prompt: str,
-    run_dir: Path,
-    agent_dir: Path,
-    effort: str | None,
+    harness: Harness, model: str, prompt: str, run_dir: Path, agent_dir: Path, effort: str | None
 ) -> list[str]:
     if harness == "claude-code":
-        return claude_command(copy_plugin(root, run_dir), model, prompt, effort)
+        return claude_command(model, prompt, effort)
     if harness == "pi":
-        return pi_command(root, SKILL_NAMES[kind], agent_dir, run_dir, model, prompt)
-    copy_skill(root, SKILL_NAMES[kind], run_dir)
+        return pi_command(agent_dir, run_dir, model, prompt)
     return codex_command(model, prompt)
 
 
-def _prepare_adversary_input(
-    root: Path, tool: str, part: str, report: Path, run_dir: Path
-) -> tuple[Review, bool]:
-    review = load_review(report, load_partlist(root))
-    if (review.tool, review.part) != (tool, part):
-        raise QpdaError(f"{report}: reviews {review.tool}/{review.part}, not {tool}/{part}")
-    session = report.parent / SESSION_FILE
-    if not session.is_file():
-        raise QpdaError(f"{session}: file not found; the checked report needs its session")
-    input_dir = run_dir / INPUT_DIR
-    input_dir.mkdir()
-    shutil.copyfile(report, input_dir / REPORT_FILE)
-    shutil.copyfile(session, input_dir / SESSION_FILE)
-    prompt_check = check_prompt(root, report.parent)
-    (input_dir / "prompt_check.txt").write_text(prompt_check.summary(), encoding="utf-8")
-    scope = {
-        "reviewed_report": {"harness": review.harness, "model": review.model},
-        "criterion_ids": [verdict.criterion for verdict in review.verdicts],
-        "feature_labels": sorted(review.feature_labels_to_check()),
-    }
-    (input_dir / "scope.json").write_text(
-        json.dumps(scope, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    return review, prompt_check.passed
+def _checked_review(root: Path, report: Path) -> tuple[Review, bool]:
+    """Return the checked review and whether its own prompt check passed."""
+    return load_review(report, load_partlist(root)), check_prompt(report.parent).passed
 
 
 def _execute(
@@ -709,6 +613,7 @@ def _collect(
     tool: str,
     part: str,
     harness: Harness,
+    clones: tuple[Clone, ...],
     checked: tuple[Review, bool] | None,
     run_dir: Path,
     destination: Path,
@@ -727,10 +632,7 @@ def _collect(
     if (written.tool, written.part) != (tool, part):
         raise QpdaError(f"{produced}: reports on {written.tool}/{written.part}, not {tool}/{part}")
     if isinstance(written, Review):
-        pins = tuple(
-            ReviewedComponent(c.name, c.repository, c.version, _resolve_commit(c))
-            for c in load_tool(root, tool).components_for(part)
-        )
+        pins = tuple(ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in clones)
         check_complete(written, partlist.part(part), pins, str(produced))
     else:
         assert checked is not None
@@ -751,34 +653,3 @@ def _collect(
         endpoints = pi_endpoint_replacements(pi_agent_dir)
         redact_file(destination / name, endpoints)
         redact_pi_settings(destination / SESSION_FILE, endpoints)
-
-
-def _resolve_commit(component: Component) -> str:
-    if SHA.fullmatch(component.version):
-        return component.version
-    tag = f"refs/tags/{component.version}"
-    peeled = f"{tag}^{{}}"
-    try:
-        completed = subprocess.run(
-            ["git", "ls-remote", "--exit-code", "--tags", "--", component.repository, tag, peeled],
-            capture_output=True,
-            text=True,
-            check=True,
-            stdin=subprocess.DEVNULL,
-            timeout=30,
-            env=os.environ | {"GIT_TERMINAL_PROMPT": "0"},
-        )
-    except (OSError, subprocess.SubprocessError) as error:
-        raise QpdaError(
-            f"could not resolve tag {component.version!r} for {component.name}"
-        ) from error
-    refs = {
-        name: commit
-        for commit, name in (
-            line.split("\t", maxsplit=1) for line in completed.stdout.splitlines() if "\t" in line
-        )
-    }
-    commit = refs.get(peeled) or refs.get(tag)
-    if commit is None or not SHA.fullmatch(commit):
-        raise QpdaError(f"tag {component.version!r} for {component.name} did not resolve to a SHA")
-    return commit

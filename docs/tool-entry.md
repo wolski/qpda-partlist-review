@@ -1,6 +1,6 @@
 # Tool entry
 
-A tool entry, `tools/<tool>.yaml`, defines the comparison scope, tells a review what to clone and lists the papers to count citations for. The reviews fill the [feature rows](features.md) with links to the code.
+A tool entry, `tools/<tool>.yaml`, defines the comparison scope, tells `qpda clone` what to check out and lists the papers to count citations for. The reviews fill the [feature rows](features.md) with links to the code.
 
 ```yaml
 schema: 1

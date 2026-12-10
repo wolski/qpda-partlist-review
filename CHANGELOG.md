@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Each run starts from one self-contained prompt, the same for every model reviewing a tool and part: the task, the review skill, the part's criteria and feature rows, the text of only the standards that part cites, and the report template. Runs record it as `prompt.md`, and the prompt check compares the session with it. Adversary prompts add the report, its prompt check, the scope and a digest of the review session's tool calls.
+- `qpda clone` checks out each tool's components once, at their pinned versions; runs get read-only copies in `./src/` and need no network. Agents no longer clone, load skill files or read `./input/`. `qpda prompts` writes every review prompt for reading before a grid.
 - Agent sessions (`session.jsonl`) leave the repository, to be archived on Zenodo per review round. Report pages on the site still link each review's session.
 - Feature rows move out of the part files into one table, `config/features.tsv`, with a `part` column; their links to PSI terms move to `config/feature_terms.tsv`. The part files keep the criteria.
 - Add 36 feature rows merged from the reviews' proposals, e.g. removal of contaminants and decoys, exclusion of shared peptides, median roll-up, directLFQ, multiple imputation, permutation tests and a machine-readable processing record. Three are marked: feature mean or median imputation and imputation within groups (unsafe), and the minimum-intensity threshold (disputed).

@@ -1,8 +1,8 @@
 # Running reviews
 
-A review is one agent run on one part of one tool. It starts in a fresh, empty directory from a fixed prompt, with only this repository's skills loaded. The reviewer's personal instruction files, skills, memories and MCP servers are switched off. The agent clones the tool at the pinned commit and reads it; it never installs or runs the tool's code.
+A review is one agent run on one part of one tool. It starts in a fresh directory that holds only a read-only copy of the tool's code at the pinned commit, from a prompt that holds everything else the agent reads: the task, the review skill, the part's criteria and feature rows, the text of the standards they cite, and the report template. The reviewer's personal instruction files, skills, memories and MCP servers are switched off, and the agent needs no network. It never installs or runs the tool's code.
 
-Every run leaves three files: the report, the session file that records what the agent read and did, and `run.json` with the model, the harness version and the commit of this repository.
+Every run leaves four files: the prompt, the report, the session file that records what the agent read and did, and `run.json` with the model, the harness version and the commit of this repository.
 
 ## Setup
 
@@ -12,6 +12,18 @@ uv sync --group dev --group workflow --group docs
 
 `qpda` is this repository's command line. `workflow.smk` schedules reviews with the models and tools in [review-grid.yaml](https://github.com/wolski/qpda-partlist-review/blob/main/config/review-grid.yaml).
 
+## Clones and prompts
+
+```bash
+.venv/bin/qpda clone [<tool> ...]     # check out each component once; default: every tool
+.venv/bin/qpda prompts                # write every review prompt to build/prompts/<tool>/<part>.md
+.venv/bin/qpda render-prompt <tool> <part>
+```
+
+`qpda clone` checks out each component of a [tool entry](tool-entry.md) at its pinned version into `clones/<tool>/<component>/`, which Git ignores, and records the resolved commits in `clones/<tool>/clones.json`. A clone is kept until its pin changes. Each run gets a read-only copy of the working trees it reviews, without `.git`, in `./src/<component>`.
+
+The prompt of a tool and part is the same for every model. The review skill in `skills/` stays the source; the prompt carries its `SKILL.md`, the part's section of the part list, only the standards that part cites, and the report template. `qpda prompts` writes all of them, so they can be read before a grid starts.
+
 ## One review
 
 ```bash
@@ -20,15 +32,15 @@ uv sync --group dev --group workflow --group docs
 .venv/bin/qpda run <tool> <part> --harness codex --model <openai model>
 ```
 
-`qpda run` creates the run directory, starts the harness, checks the report, redacts local paths and copies the report, the session and `run.json` to `reviews/<tool>/<part>/<harness>-<model>/`.
+`qpda run` renders the prompt, creates the run directory with the copies of the code, starts the harness, checks the report, redacts local paths and copies the prompt (`prompt.md`), the report, the session and `run.json` to `reviews/<tool>/<part>/<harness>-<model>/`.
 
 Git ignores `session.jsonl`. Keep the sessions on the review machine: the workflow treats a missing session as an unfinished review and runs it again, and adversary reviews read it. The sessions of each review round are to be archived on Zenodo.
 
-A fresh report must answer every criterion and feature row for the part. It must list each component configured for that part in the [tool entry](tool-entry.md) once, with its repository, version and resolved commit. The runner resolves tags through Git and checks that each feature link starts with `<repository>/blob/<commit>/` for a validated component before saving the report.
+A fresh report must answer every criterion and feature row for the part. It must list each component configured for that part in the [tool entry](tool-entry.md) once, with its repository, version and the commit `qpda clone` resolved. The runner checks that each feature link starts with `<repository>/blob/<commit>/` for a validated component before saving the report.
 
 ## Adversary reviews
 
-An adversary review tries to refute one report. It reads the report and its session file, opens every cited line in its own clone, and marks each verdict as confirmed or disputed and each found feature as confirmed or a false claim.
+An adversary review tries to refute one report. Its prompt adds the report, the report's prompt check, the scope to check and a digest of the review session: one line per tool call, with long arguments cut. It opens every cited line in its copy of the code, and marks each verdict as confirmed or disputed and each found feature as confirmed or a false claim.
 
 The runner checks that a fresh adversary report identifies the review it received, agrees with the measured prompt check, and has one check per verdict and per found or proposed feature. The comparison shows unchecked items in archived reports.
 
@@ -62,7 +74,7 @@ Put explicit targets before `--resources`: that option takes every following wor
 | `timeout_min` | `config/review-grid.yaml` | Stops a hung run and counts it as failed |
 | `--resources codex=2` | command line | Limits how many Codex runs are active at once |
 
-Finished reviews are kept. Editing a tool entry, the part list or a prompt does not rerun them; use `-f <report>` or `-R review` to rerun on purpose. Logs are in `logs/<rule>/`, and a failed run keeps its run directory, which the log names.
+Snakemake runs `qpda clone` for a tool before its first review. Finished reviews are kept. Editing a tool entry, the part list, a prompt or the clones does not rerun them; use `-f <report>` or `-R review` to rerun on purpose. Logs are in `logs/<rule>/`, and a failed run keeps its run directory, which the log names.
 
 When using Snakemake metadata from before the move into `config/`, add `--rerun-triggers code mtime params software-env`. This skips input-path changes so the manifest move alone does not reschedule completed reviews.
 
@@ -78,8 +90,8 @@ The comparison, its scores and the review grid follow `excluded_parts` in the [t
 
 ```bash
 claude -p --setting-sources project,local --permission-mode acceptEdits \
-  --allowedTools "Read,Glob,Grep,Write,Edit,Bash(git *),..." --strict-mcp-config \
-  --plugin-dir <run>/.qpda-plugin --system-prompt-snapshot on --model <model> \
+  --allowedTools "Read,Glob,Grep,Write,Edit,Bash(ls *),..." --strict-mcp-config \
+  --system-prompt-snapshot on --model <model> \
   --output-format stream-json --verbose "<prompt>"
 ```
 
@@ -87,14 +99,13 @@ claude -p --setting-sources project,local --permission-mode acceptEdits \
 | --- | --- |
 | `--setting-sources project,local` | Leaves out the user's CLAUDE.md, skills, hooks and plugins, and keeps the subscription login. `--bare` would do the same but accepts only an API key |
 | `--strict-mcp-config` | With no config file, loads no MCP server |
-| `--plugin-dir` | Loads a copy of this repository's plugin from inside the run directory, because Claude Code reads files only in its working directories |
-| `--allowedTools` | Allows cloning, reading and writing the report. Everything else is refused, which is what keeps the tool's code from being installed or run |
+| `--allowedTools` | Allows reading and writing the report. Everything else is refused, which is what keeps the tool's code from being installed or run and the network unused |
 | `--system-prompt-snapshot on` | Writes the full context into the session file |
 
 ### pi, for local models
 
 ```bash
-pi -p --no-context-files --no-skills --skill <repo>/skills/<skill> --no-extensions --no-mcp \
+pi -p --no-context-files --no-skills --no-extensions --no-mcp \
   --no-prompt-templates --agent-dir <pi agent dir> --session-dir <run>/session \
   --model <provider>/<model> "<prompt>"
 ```
@@ -115,21 +126,21 @@ pi runs with a separate agent directory so that local host names stay out of the
 }
 ```
 
-pi has no command allowlist. For local models the rule against running the tool's code is an instruction in the skill, and the adversary review reports a session that broke it.
+pi has no command allowlist and no network sandbox. For local models the rules against running the tool's code and using the network are instructions in the prompt, and the adversary review reports a session that broke them.
 
 ### Codex
 
 ```bash
 codex exec --ignore-user-config --skip-git-repo-check -s workspace-write \
-  -c sandbox_workspace_write.network_access=true -c approval_policy="never" \
+  -c approval_policy="never" \
   -m <model> --json "<prompt>"
 ```
 
-Codex runs with `HOME` set to a directory that holds only `.codex/auth.json`, a link to the login. `--ignore-user-config` alone still loads `~/.codex/AGENTS.md` and the skills in `~/.agents/skills`. The skill is copied to `<run>/.agents/skills/`.
+Codex runs with `HOME` set to a directory that holds only `.codex/auth.json`, a link to the login. `--ignore-user-config` alone still loads `~/.codex/AGENTS.md` and the skills in `~/.agents/skills`. The sandbox allows writing in the run directory and no network.
 
 ## After a run
 
-`qpda check-prompt <run dir>` compares the first user message of the session with the prompt rendered from the template. `qpda run` does this itself and writes the result to `run.json`.
+`qpda check-prompt <run dir>` compares the first user message of the session with the run's `prompt.md`. Runs from before prompts were recorded have none and cannot be checked; adversary reviews therefore go to newer runs only. `qpda run` does this itself and writes the result to `run.json`.
 
 Redaction replaces the run directory, the home directory and the local folder of this repository with `<run-dir>`, `<home>` and `<repository>`. For Codex it also replaces the account and user ids in the session metadata.
 

@@ -14,6 +14,7 @@ from qpda_partlist_review.api import (
     VIEW_PORT,
     QpdaError,
     check_prompt,
+    clone_tool,
     default_replacements,
     deploy,
     find_root,
@@ -27,14 +28,30 @@ from qpda_partlist_review.api import (
     serve,
     stage_site,
     sync,
+    tool_ids,
     write_export,
+    write_prompts,
 )
 
 type Handler = Callable[[argparse.Namespace, Path], int]
 
 
 def _render_prompt(args: argparse.Namespace, root: Path) -> int:
-    sys.stdout.write(render_prompt(root, prompt_kind(args.kind), args.tool, args.part))
+    reviewed = None if args.report is None else args.report.resolve().parent
+    sys.stdout.write(render_prompt(root, prompt_kind(args.kind), args.tool, args.part, reviewed))
+    return 0
+
+
+def _clone(args: argparse.Namespace, root: Path) -> int:
+    for tool in args.tools or tool_ids(root):
+        for clone in clone_tool(root, tool):
+            print(f"{tool}/{clone.name}: {clone.repository} at {clone.version}, {clone.commit}")
+    return 0
+
+
+def _prompts(args: argparse.Namespace, root: Path) -> int:
+    for path in write_prompts(root, root / args.out):
+        print(path.relative_to(root))
     return 0
 
 
@@ -62,7 +79,7 @@ def _run(args: argparse.Namespace, root: Path) -> int:
 
 
 def _check_prompt(args: argparse.Namespace, root: Path) -> int:
-    result = check_prompt(root, args.run_dir)
+    result = check_prompt(args.run_dir)
     sys.stdout.write(result.summary())
     return 0 if result.passed else 1
 
@@ -131,7 +148,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     command = commands.add_parser("render-prompt", help="print the prompt of one run")
     _add_run_target(command)
+    command.add_argument("--report", type=Path, help="adversary prompts: the checked report.md")
     command.set_defaults(handler=_render_prompt)
+
+    command = commands.add_parser(
+        "clone", help="check out each component of the tools at its pinned version, once"
+    )
+    command.add_argument("tools", nargs="*", help="tool ids (default: every tool)")
+    command.set_defaults(handler=_clone)
+
+    command = commands.add_parser(
+        "prompts", help="write the review prompt of every tool and part in the comparison"
+    )
+    command.add_argument(
+        "--out", type=Path, default=Path("build/prompts"), help="folder (default: build/prompts)"
+    )
+    command.set_defaults(handler=_prompts)
 
     command = commands.add_parser("run", help="run a review or adversary review in a fresh folder")
     _add_run_target(command)
@@ -155,7 +187,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     command.set_defaults(handler=_run)
 
-    command = commands.add_parser("check-prompt", help="check a run's first message vs the prompt")
+    command = commands.add_parser("check-prompt", help="check a run's first message vs prompt.md")
     command.add_argument("run_dir", type=Path, help="folder with report.md or adversary.md")
     command.set_defaults(handler=_check_prompt)
 

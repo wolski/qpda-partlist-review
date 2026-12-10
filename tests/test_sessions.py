@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.prompts import render_prompt
 from qpda_partlist_review.sessions import (
     claude_project_name,
     codex_session_meta,
     first_user_message,
     session_format,
+    tool_calls,
 )
 from support import ALPHA_RUN, BETA_RUN, CODEX_ACCOUNT_ID, CODEX_RUN, CODEX_USER_ID, DATA
 
@@ -46,7 +46,8 @@ def test_fixture_formats_are_detected() -> None:
 
 def test_codex_fixture_skips_the_environment_context() -> None:
     found = first_user_message(DATA / "repo" / CODEX_RUN / "session.jsonl")
-    assert found == render_prompt(DATA / "repo", "review", "alpha", "normalisation")
+    recorded = (DATA / "repo" / CODEX_RUN / "prompt.md").read_text(encoding="utf-8")
+    assert found.strip() == recorded.strip()
 
 
 def test_codex_skips_injected_and_other_records(tmp_path: Path) -> None:
@@ -154,3 +155,79 @@ def test_missing_session_is_reported(tmp_path: Path) -> None:
 
 def test_claude_project_name_escapes_every_non_alphanumeric_character() -> None:
     assert claude_project_name(Path("/Users/me/my_project.v2")) == "-Users-me-my-project-v2"
+
+
+def test_tool_calls_of_each_format(tmp_path: Path) -> None:
+    claude = _write(
+        tmp_path / "claude.jsonl",
+        [
+            _claude_user("Review."),
+            {
+                "type": "assistant",
+                "message": {
+                    "role": "assistant",
+                    "content": [
+                        {"type": "text", "text": "Reading."},
+                        {"type": "tool_use", "name": "Read", "input": {"file_path": "src/a.R"}},
+                    ],
+                },
+            },
+        ],
+    )
+    pi = _write(
+        tmp_path / "pi.jsonl",
+        [
+            {"type": "session", "version": 3},
+            {
+                "type": "message",
+                "message": {
+                    "role": "assistant",
+                    "content": [
+                        {"type": "toolCall", "name": "bash", "arguments": {"command": "ls"}}
+                    ],
+                },
+            },
+        ],
+    )
+    codex = _write(
+        tmp_path / "codex.jsonl",
+        [
+            {"type": "session_meta", "payload": {"cwd": "/w"}},
+            {
+                "type": "response_item",
+                "payload": {"type": "function_call", "name": "shell", "arguments": "nl -ba a.R"},
+            },
+            {
+                "type": "response_item",
+                "payload": {"type": "custom_tool_call", "name": "exec", "input": "ls"},
+            },
+            {"type": "response_item", "payload": {"type": "function_call_output", "output": "ok"}},
+        ],
+    )
+    assert tool_calls(claude) == ['Read {"file_path": "src/a.R"}']
+    assert tool_calls(pi) == ['bash {"command": "ls"}']
+    assert tool_calls(codex) == ['shell "nl -ba a.R"', 'exec "ls"']
+
+
+def test_tool_calls_cut_long_arguments(tmp_path: Path) -> None:
+    content = "x" * 400
+    session = _write(
+        tmp_path / "s.jsonl",
+        [
+            {
+                "type": "assistant",
+                "message": {
+                    "role": "assistant",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "name": "Write",
+                            "input": {"file_path": "r.md", "content": content},
+                        }
+                    ],
+                },
+            }
+        ],
+    )
+    (call,) = tool_calls(session)
+    assert call == 'Write {"file_path": "r.md", "content": "' + "x" * 300 + '… (400 characters)"}'
