@@ -1,5 +1,6 @@
 id: technical_effects
 title: Technical-effect correction
+short_title: Tech. effects
 covers: Batch, run-order drift and other technical effects, as a corrected matrix or as a model term.
 prepaired_rows: [Matrix-level technical-effect correction]
 criteria:
