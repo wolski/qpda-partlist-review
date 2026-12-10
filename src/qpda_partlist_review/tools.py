@@ -39,15 +39,17 @@ class Component:
 
 @dataclass(frozen=True)
 class ToolEntry:
-    """The basic information on one tool: what to review, and the papers to count citations of.
-
-    What the tool offers is not declared here; the reviews find it.
-    """
+    """The configured repositories, comparison scope and papers for a tool."""
 
     tool: str
     title: str
     components: tuple[Component, ...]
     papers: tuple[str, ...]
+    excluded_parts: tuple[str, ...] = ()
+
+    def includes_in_comparison(self, part: str) -> bool:
+        """Return whether the comparison includes this part for the tool."""
+        return part not in self.excluded_parts
 
     def components_for(self, part: str) -> tuple[Component, ...]:
         """Return the repositories configured for a review of this part."""
@@ -76,7 +78,8 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
 
     Raises:
         QpdaError: If the entry is missing or malformed, its tool id disagrees with the file
-            name, component names repeat, or component scopes refer to or leave out parts.
+            name, component names repeat, scope lists refer to unknown parts, or a part
+            has no component.
     """
     path = tool_path(root, tool_id)
     where = f"{TOOLS_DIR}/{path.name}"
@@ -93,14 +96,18 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
             text(item, "doi", label)
             for item, label in mappings(data, "papers", where, optional=True)
         ),
+        excluded_parts=texts(data, "excluded_parts", where, optional=True),
     )
     if entry.tool != tool_id:
         raise QpdaError(f"{where}: tool is {entry.tool!r}, but the file name says {tool_id!r}")
     if not entry.components:
         raise QpdaError(f"{where}.components: expected at least one repository")
     unique([component.name for component in entry.components], "component", where)
-    if any(component.parts is not None for component in entry.components):
+    if entry.excluded_parts or any(component.parts is not None for component in entry.components):
         part_ids = load_partlist(root).part_ids()
+        unique(list(entry.excluded_parts), "part id", f"{where}.excluded_parts")
+        for part in entry.excluded_parts:
+            one_of(part, part_ids, f"{where}.excluded_parts")
         for component in entry.components:
             for part in component.parts or ():
                 one_of(part, part_ids, f"{where}: component {component.name!r} parts")

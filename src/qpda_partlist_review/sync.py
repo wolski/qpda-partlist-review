@@ -157,9 +157,9 @@ def _parts_page(partlist: Partlist) -> str:
         "",
         COMMENT,
         "",
-        "A tool is reviewed one part at a time. Each part has its own criteria and feature rows, "
-        "so a library that only normalises is judged on normalisation, and a part it does not "
-        'offer comes back as "not claimed".',
+        "A tool is reviewed one part at a time. Each part has its own criteria and feature rows. "
+        "A [tool entry](tool-entry.md) can exclude an entire part from the comparison. "
+        'Within a reviewed part, a criterion can receive a "not claimed" verdict.',
         "",
         *_page_table(["Part", "What it covers", "Criteria", "Feature rows"], rows),
         f"The criteria cite the rOpenSci statistical software standards, copied from "

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from qpda_partlist_review.api import load_partlist, model_slug
+from qpda_partlist_review.api import load_partlist, load_tool, model_slug
 
 
 @dataclass(frozen=True)
@@ -61,19 +61,29 @@ def tool_ids(root: Path, config: dict[str, Any]) -> list[str]:
     return list(config["tools"])
 
 
+def tool_parts(root: Path, config: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return each tool and part the grid reviews: every part a tool's entry does not exclude."""
+    parts = load_partlist(root).part_ids()
+    return [
+        (tool, part)
+        for tool in tool_ids(root, config)
+        for part in parts
+        if load_tool(root, tool).includes_in_comparison(part)
+    ]
+
+
 def review_targets(
     root: Path, config: dict[str, Any], *, default_only: bool = False
 ) -> list[str]:
-    """Return every review report the grid should produce: every part of every tool.
+    """Return every review report the grid should produce: every included part of every tool.
 
-    The review of a part the tool does not offer finds that, and says "not claimed".
+    The review of a part the tool does not offer finds that, and says "not claimed". Parts in
+    a tool's ``excluded_parts`` are left out; review one explicitly by naming its report.
     """
-    parts = load_partlist(root).part_ids()
     models = [r for r in reviewers(config) if r.default_primary or not default_only]
     return [
         f"reviews/{tool}/{part}/{r.label}/report.md"
-        for tool in tool_ids(root, config)
-        for part in parts
+        for tool, part in tool_parts(root, config)
         for r in models
     ]
 
@@ -91,11 +101,9 @@ def adversary_targets(root: Path, config: dict[str, Any]) -> list[str]:
     """Return every adversary report: each review checked by the next reviewer."""
     if not config.get("adversary") or len(reviewers(config)) < 2:
         return []
-    parts = load_partlist(root).part_ids()
     return [
         f"reviews/{tool}/{part}/{r.label}/adversary/{adversary_of(config, r.label).label}/adversary.md"
-        for tool in tool_ids(root, config)
-        for part in parts
+        for tool, part in tool_parts(root, config)
         for r in reviewers(config)
     ]
 

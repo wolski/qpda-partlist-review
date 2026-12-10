@@ -1,6 +1,7 @@
 schema: 1
 tool: proteinbatcher
 title: ProteinBatcher
+excluded_parts: [normalisation, summarisation, ui]
 components:
   - name: ProteinBatcher
     repository: https://github.com/bioc/ProteinBatcher

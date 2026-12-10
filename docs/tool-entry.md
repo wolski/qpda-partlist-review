@@ -1,11 +1,12 @@
 # Tool entry
 
-A tool entry, `tools/<tool>.yaml`, tells a review what to clone and which papers to count citations for. It says nothing about what the tool can do. The reviews find that out and fill the [feature rows](features.md) with links to the code.
+A tool entry, `tools/<tool>.yaml`, defines the comparison scope, tells a review what to clone and lists the papers to count citations for. The reviews fill the [feature rows](features.md) with links to the code.
 
 ```yaml
 schema: 1
 tool: <id, lowercase, e.g. prolfqua>
 title: <display name, e.g. prolfqua + prolfquapp>
+excluded_parts: [normalisation]  # optional; omit these parts from the comparison and scores
 components:
   - name: <component name>
     repository: <public git URL>
@@ -19,9 +20,11 @@ papers:
 
 A tool can have several components, for example a library and the application built on it. Omit `parts` to include a repository in every review for that tool. Use `parts` to include it only in the listed part reviews. AlphaPeptTools includes AlphaBase in its IO review so the reviewer can trace the readers called by AlphaPeptTools. Each part needs at least one repository.
 
+Use `excluded_parts` with IDs from the [part list](partlist.md) when an entire category falls outside the tool's scope. The Markdown builder marks those parts out of scope and omits their findings from the comparison and scores. The review grid skips those parts; a single review can still be run by naming its report. Reports already written for them stay available at their original URLs. Omit `excluded_parts` to include every part in the comparison.
+
 Open **Tool configurations** in the main navigation, then select a tool to see its current setup and source YAML. Individual reports record the repositories and commits used for that run.
 
-Entries under `tools/archived/` preserve the configuration of tools removed from the active review grid and comparison. Their existing report URLs still work.
+Entries under `tools/archived/` preserve the configuration of tools removed from the active review grid and comparison. Their reports stay in the repository under `reviews/` but are left off the site; moving the entry back to `tools/` publishes them again.
 
 `version` is a tag or a full commit SHA. A branch name moves, so a review of a branch could not be repeated.
 

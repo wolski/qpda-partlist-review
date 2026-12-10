@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from support import REPO_ROOT
+from support import REPO_ROOT, replace_in
 
 
 def test_default_targets_discover_new_tools_and_both_review_outputs(
@@ -24,7 +24,10 @@ def test_default_targets_discover_new_tools_and_both_review_outputs(
         ],
     }
     before = set(default_review_targets(repo, config))
-    (repo / "tools" / "new_tool.yaml").touch()
+    alpha = (repo / "tools/alpha.yaml").read_text(encoding="utf-8")
+    (repo / "tools/new_tool.yaml").write_text(
+        alpha.replace("tool: alpha", "tool: new_tool"), encoding="utf-8"
+    )
     added = set(default_review_targets(repo, config)) - before
     assert added == {
         f"reviews/new_tool/{part}/{label}/{filename}"
@@ -33,3 +36,28 @@ def test_default_targets_discover_new_tools_and_both_review_outputs(
         for filename in ("report.md", "session.jsonl")
     }
     assert "reviews/new_tool/ui/claude-code-opus/report.md" in review_targets(repo, config)
+
+
+def test_review_grids_leave_out_parts_excluded_from_comparison(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "path", [str(REPO_ROOT), *sys.path])
+    from workflow_helpers import adversary_targets, default_review_targets, review_targets
+
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [ui]\npapers:")
+    config = {
+        "tools": "all",
+        "models": [
+            {"harness": "codex", "model": "gpt-6.2-sol"},
+            {"harness": "claude-code", "model": "opus", "default_primary": False},
+        ],
+        "adversary": True,
+    }
+    targets = [
+        *default_review_targets(repo, config),
+        *review_targets(repo, config),
+        *adversary_targets(repo, config),
+    ]
+    assert not [target for target in targets if target.startswith("reviews/alpha/ui/")]
+    assert "reviews/alpha/normalisation/claude-code-opus/report.md" in targets
+    assert "reviews/beta/ui/claude-code-opus/report.md" in targets

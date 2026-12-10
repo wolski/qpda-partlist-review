@@ -61,8 +61,9 @@ def stage_site(root: Path) -> Path:
 
     The folder is emptied first. It receives the comparison as ``index.md``, the overview,
     the tool configurations, the guide pages and their linked files, and every review and adversary
-    review at its path under ``reviews/``, with its
-    session file and ``run.json`` next to it. Report pages are rewritten for reading, see
+    review of an active tool at its path under ``reviews/``, with its
+    session file and ``run.json`` next to it. Reviews of tools archived under ``tools/archived/``
+    stay in the repository but are left off the site. Report pages are rewritten for reading, see
     :func:`report_page`; the files under ``reviews/`` stay as the agents wrote them.
 
     Args:
@@ -100,7 +101,12 @@ def stage_site(root: Path) -> Path:
         (target / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / path, target / path)
     _write(target / CATALOG_PAGE, catalog_page(partlist))
-    for report in sorted((root / "reviews").glob(f"*/*/*/{REPORT_FILE}")):
+    reports = (
+        report
+        for tool in tool_ids(root)
+        for report in sorted((root / "reviews" / tool).glob(f"*/*/{REPORT_FILE}"))
+    )
+    for report in reports:
         run_dir = report.parent
         staged = target / run_dir.relative_to(root)
         adversaries = sorted(run_dir.glob(f"adversary/*/{ADVERSARY_FILE}"))

@@ -40,6 +40,9 @@ MARK = "†"
 MISSING = "—"
 """Cell content for a value that does not exist."""
 
+OUT_OF_SCOPE = "Out of scope"
+"""Cell content for a part the tool entry excludes from the comparison."""
+
 NOT_FOUND = "no"
 """Feature cell entry of a run that looked for the feature and did not find it."""
 
@@ -180,6 +183,7 @@ def comparison_pages(root: Path) -> tuple[str, str]:
     """
     partlist = load_partlist(root)
     entries = [load_tool(root, tool_id) for tool_id in tool_ids(root)]
+    by_tool = {entry.tool: entry for entry in entries}
     profiles = {entry.tool: load_profile(root, entry.tool) for entry in entries}
     runs = collect_runs(root, partlist)
     inactive = {run.review.tool for run in runs} - set(profiles)
@@ -192,17 +196,18 @@ def comparison_pages(root: Path) -> tuple[str, str]:
         run
         for part in partlist.parts
         for run in runs
-        if run.review.part == part.id and run.review.tool in profiles
+        if run.review.part == part.id
+        and run.review.tool in by_tool
+        and by_tool[run.review.tool].includes_in_comparison(part.id)
     ]
     order = sorted({run.label for run in ordered})
-    tools = [entry.tool for entry in entries]
     details = [
         *_details_section(partlist, ordered),
         *_defects_section(partlist, ordered),
     ]
     lines = [
         FRONT_MATTER,
-        *_tables_section(partlist, tools, ordered, order, _profile_section(entries, profiles)),
+        *_tables_section(partlist, entries, ordered, order, _profile_section(entries, profiles)),
         '=== "Review details"',
         "",
         *(f"    {line}" if line else "" for line in details),
@@ -291,8 +296,11 @@ def tool_configurations_markdown(root: Path, partlist: Partlist) -> str:
         panel = [
             f"[{path}]({path})",
             "",
-            *_table(["Repository", "Version pin", "Review parts", "Licence", "Language"], rows),
         ]
+        if entry.excluded_parts:
+            names = ", ".join(partlist.part(part).title for part in entry.excluded_parts)
+            panel += [f"Excluded from comparison · {names}", ""]
+        panel += _table(["Repository", "Version pin", "Review parts", "Licence", "Language"], rows)
         if entry.papers:
             papers = ", ".join(f"[{doi}](https://doi.org/{doi})" for doi in entry.papers)
             panel += [f"Papers · {papers}", ""]
@@ -393,7 +401,6 @@ def _overview(
     runs: list[ReviewRun],
     profiles: dict[str, ToolProfile | None],
 ) -> list[str]:
-    tools = [entry.tool for entry in entries]
     models: dict[str, list[ReviewRun]] = defaultdict(list)
     for run in runs:
         models[run.model()].append(run)
@@ -423,7 +430,7 @@ def _overview(
         "For example, ✓ ✓ ✗ for one criterion gives 2/3. Individual model tabs sort by total "
         "checkmarks. The numbers under the column headings show how many criteria each part has.",
         "",
-        "Skipped reviews contribute no votes. Disputed checkmarks still count. "
+        "Out-of-scope parts and skipped reviews contribute no votes. Disputed checkmarks still count. "
         "An em dash (—) marks missing data.",
         "",
         "[Paper citations from OpenAlex](#paper-citations-from-openalex)",
@@ -436,7 +443,7 @@ def _overview(
         *(f"{part.title} <small>({len(part.criteria)})</small>" for part in partlist.parts),
     ]
     for index, (title, group) in enumerate(panels):
-        rows = _overview_rows(partlist, tools, group, show_denominator=index == 0)
+        rows = _overview_rows(partlist, entries, group, show_denominator=index == 0)
         table = _table(header, rows)
         lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
     papers: list[list[str]] = []
@@ -458,7 +465,7 @@ def _overview(
 
 
 def _overview_rows(
-    partlist: Partlist, tools: list[str], runs: list[ReviewRun], *, show_denominator: bool
+    partlist: Partlist, entries: list[ToolEntry], runs: list[ReviewRun], *, show_denominator: bool
 ) -> list[list[str]]:
     counts: Counter[tuple[str | None, str]] = Counter()
     recorded: Counter[tuple[str | None, str]] = Counter()
@@ -486,17 +493,20 @@ def _overview_rows(
 
     return [
         [
-            tool,
-            f"**{cell(None, tool)}**",
-            *(cell(part.id, tool) for part in partlist.parts),
+            entry.tool,
+            f"**{cell(None, entry.tool)}**",
+            *(
+                cell(part.id, entry.tool) if entry.includes_in_comparison(part.id) else OUT_OF_SCOPE
+                for part in partlist.parts
+            ),
         ]
-        for tool in sorted(tools, key=total, reverse=True)
+        for entry in sorted(entries, key=lambda entry: total(entry.tool), reverse=True)
     ]
 
 
 def _tables_section(
     partlist: Partlist,
-    tools: list[str],
+    entries: list[ToolEntry],
     ordered: list[ReviewRun],
     order: list[str],
     profiles: list[str],
@@ -535,6 +545,8 @@ def _tables_section(
         *(f"    {line}" if line else "" for line in profiles),
     ]
     for part in partlist.parts:
+        tools = [entry.tool for entry in entries if entry.includes_in_comparison(part.id)]
+        excluded = [entry.tool for entry in entries if not entry.includes_in_comparison(part.id)]
         runs = [run for run in ordered if run.review.part == part.id]
         by_tool = {tool: [_run_of(runs, tool, label) for label in order] for tool in tools}
         panel = [
@@ -542,6 +554,8 @@ def _tables_section(
             *_part_reasons(part, by_tool),
             *_part_features(part, tools, by_tool, runs),
         ]
+        if excluded:
+            panel[:0] = [f"{OUT_OF_SCOPE} · {', '.join(excluded)}", ""]
         lines += [f'=== "{part.title}"', "", *(f"    {line}" if line else "" for line in panel)]
     return lines
 

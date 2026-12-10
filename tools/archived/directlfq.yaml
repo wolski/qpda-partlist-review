@@ -1,6 +1,7 @@
 schema: 1
 tool: directlfq
 title: directLFQ
+excluded_parts: [technical_effects, differential_expression]
 components:
   - name: directLFQ
     repository: https://github.com/MannLabs/directlfq

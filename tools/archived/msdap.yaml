@@ -1,6 +1,7 @@
 schema: 1
 tool: msdap
 title: MS-DAP
+excluded_parts: [ui]
 components:
   - name: msdap
     repository: https://github.com/ftwkoopmans/msdap

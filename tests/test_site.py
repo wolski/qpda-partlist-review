@@ -118,14 +118,36 @@ def test_tool_configurations_have_one_alphabetical_tab_per_active_tool(repo: Pat
     )
 
 
-def test_site_retains_archived_tool_reports(repo: Path) -> None:
+def test_site_leaves_out_archived_tool_reports(repo: Path) -> None:
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
     site = stage_site(repo)
     text = (site / TOOL_CONFIGURATIONS_PAGE).read_text(encoding="utf-8")
     assert '=== "Beta"' not in text
-    assert (site / BETA_RUN / "report.md").is_file()
+    assert not (site / "reviews/beta").exists()
+    assert (repo / BETA_RUN / "report.md").is_file()
+    assert (site / ALPHA_RUN / "report.md").is_file()
+
+
+def test_excluded_parts_are_unscored_and_historical_reports_stay_available(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
+    site = stage_site(repo)
+    overview = (site / OVERVIEW_PAGE).read_text(encoding="utf-8")
+    assert "| alpha | **—** | Out of scope | — |" in overview
+    comparison = (site / "index.md").read_text(encoding="utf-8")
+    normalisation = comparison.split('=== "Normalisation"', 1)[1].split('=== "UI"', 1)[0]
+    assert "Out of scope · alpha" in normalisation
+    assert "| Criterion | beta |" in normalisation
+    assert "| Criterion | alpha | beta |" not in normalisation
+    assert f"{ALPHA_RUN.as_posix()}/report.md" not in comparison
+    configuration = (site / TOOL_CONFIGURATIONS_PAGE).read_text(encoding="utf-8")
+    assert "Excluded from comparison · Normalisation" in configuration
+    assert (
+        "| [alphalib](https://example.org/alpha/alphalib) | `v1.2.0` | All parts |" in configuration
+    )
+    assert (site / ALPHA_RUN / "report.md").is_file()
+    assert (site / ALPHA_ADVERSARY_RUN / "adversary.md").is_file()
 
 
 def test_report_page_has_a_title_and_a_line_about_the_run(repo: Path) -> None:

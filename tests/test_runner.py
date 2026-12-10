@@ -332,6 +332,22 @@ def test_review_run_with_fake_claude(
     assert info.duration_s >= 0
 
 
+def test_run_produces_report_for_part_excluded_from_comparison(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
+    report = repo / ALPHA_RUN / "report.md"
+    _fake_report(tmp_path, report, monkeypatch)
+    report.unlink()
+
+    result = run(
+        repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path
+    )
+
+    assert result.destination == report.parent
+    assert report.is_file()
+
+
 def test_adversary_run_with_fake_pi(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

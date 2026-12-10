@@ -1,6 +1,7 @@
 schema: 1
 tool: dep
 title: DEP
+excluded_parts: [summarisation]
 components:
   - name: DEP
     repository: https://github.com/bioc/DEP

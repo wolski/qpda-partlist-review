@@ -2,6 +2,9 @@
 
 ## 0.1.0
 
+- Limit the comparison to AlphaPeptTools, DAPAR + ProStaR, DEprot, mSMU, PIMMS, prolfqua + prolfquapp, ProteoBridge and ProteoPy for the first outreach round; DEP, directLFQ, MS-DAP, MSstats, NormalyzerDE, Pirat, PrePAIReD, proBatch, ProteinBatcher and QFeatures move to `tools/archived/`.
+- Leave review pages of archived tools off the site.
+- Let a tool entry exclude whole parts with `excluded_parts`; Overview and Comparison mark them out of scope, and the review grid skips them.
 - The criteria page links each standard code to its definition in the rOpenSci review guide and explains the code prefixes.
 - Both review skills use a single Markdown part list generated from the same source as the public tables.
 - The website configuration, assembled comparison and HTML build now live under `docs/`.

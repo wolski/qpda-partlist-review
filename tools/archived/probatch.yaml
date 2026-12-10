@@ -1,6 +1,7 @@
 schema: 1
 tool: probatch
 title: proBatch
+excluded_parts: [differential_expression]
 components:
   - name: proBatch
     repository: https://github.com/bioc/proBatch

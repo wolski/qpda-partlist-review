@@ -1,6 +1,7 @@
 schema: 1
 tool: pirat
 title: Pirat
+excluded_parts: [normalisation, technical_effects, summarisation, differential_expression, ui]
 components:
   - name: Pirat
     repository: https://github.com/bioc/Pirat

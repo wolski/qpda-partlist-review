@@ -1,6 +1,7 @@
 schema: 1
 tool: normalyzerde
 title: NormalyzerDE
+excluded_parts: [missing_values, summarisation, ui]
 components:
   - name: NormalyzerDE
     repository: https://github.com/ComputationalProteomics/NormalyzerDE

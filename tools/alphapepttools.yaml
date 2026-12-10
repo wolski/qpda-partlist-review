@@ -1,6 +1,7 @@
 schema: 1
 tool: alphapepttools
 title: AlphaPeptTools
+excluded_parts: [summarisation, ui]
 components:
   - name: alphapepttools
     repository: https://github.com/MannLabs/alphapepttools

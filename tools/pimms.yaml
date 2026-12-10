@@ -1,6 +1,7 @@
 schema: 1
 tool: pimms
 title: PIMMS
+excluded_parts: [summarisation]
 components:
   - name: PIMMS
     repository: https://github.com/RasmussenLab/pimms

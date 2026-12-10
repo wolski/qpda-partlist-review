@@ -1,6 +1,7 @@
 schema: 1
 tool: deprot
 title: DEprot
+excluded_parts: [ui]
 components:
   - name: DEprot
     repository: https://github.com/sebastian-gregoricchio/DEprot

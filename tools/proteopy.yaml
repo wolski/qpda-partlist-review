@@ -1,6 +1,7 @@
 schema: 1
 tool: proteopy
 title: ProteoPy
+excluded_parts: [technical_effects, ui]
 components:
   - name: proteopy
     repository: https://github.com/UKHD-NP/proteopy

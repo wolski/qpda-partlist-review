@@ -1,6 +1,7 @@
 schema: 1
 tool: prepaired
 title: PrePAIReD
+excluded_parts: [differential_expression]
 components:
   - name: PrePAIReD
     repository: https://github.com/Ralser-lab/PrePAIReD

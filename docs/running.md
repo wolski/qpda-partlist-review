@@ -49,6 +49,8 @@ The default Snakemake target discovers tool entries in `tools/` when the run sta
 .venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<part>/<run>/report.md -j 1   # redo one review
 ```
 
+Put explicit targets before `--resources`: that option takes every following word as a resource, so targets after it fail with a parse error. In zsh, keep several targets in an array (`"${targets[@]}"`); an unquoted string variable reaches Snakemake as one target.
+
 | Setting | Where | What it does |
 | --- | --- | --- |
 | `models` | `config/review-grid.yaml` | The reviewing models, in the order of the ring |
@@ -65,6 +67,8 @@ When using Snakemake metadata from before the move into `config/`, add `--rerun-
 Commit before starting a grid. `run.json` records the commit and whether the working tree had uncommitted changes, and that is the only link between a report and the version of the skill that wrote it.
 
 Run `make docs` to build the site from completed reports. Request the `all` target explicitly to run the full configured review grid, adversary checks, and site build together.
+
+The Markdown comparison, its scores and the review grid follow `excluded_parts` in the [tool entry](tool-entry.md). Reports already written for an excluded part keep their pages.
 
 ## How each harness is isolated
 
