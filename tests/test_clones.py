@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -11,8 +12,13 @@ import pytest
 
 from qpda_partlist_review.clones import clone_tool, copy_sources, load_clones
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.tools import load_tool
+from qpda_partlist_review.runner import run
+from qpda_partlist_review.tools import Component, load_tool
 from support import replace_in
+
+
+def _components(repo: Path) -> tuple[Component, ...]:
+    return load_tool(repo, "alpha").components
 
 
 def _source(folder: Path, tag: str | None = None) -> tuple[str, str]:
@@ -51,7 +57,7 @@ def pinned(repo: Path, tmp_path: Path) -> tuple[str, str]:
 
 
 def test_clone_resolves_tags_and_commits_once(repo: Path, pinned: tuple[str, str]) -> None:
-    clones = clone_tool(repo, "alpha")
+    clones = clone_tool(repo, "alpha", _components(repo))
     assert [(clone.name, clone.commit) for clone in clones] == [
         ("alphalib", pinned[0]),
         ("alphaapp", pinned[1]),
@@ -61,18 +67,18 @@ def test_clone_resolves_tags_and_commits_once(repo: Path, pinned: tuple[str, str
     assert (repo / "clones/alpha/alphalib/code.R").is_file()
     marker = repo / "clones/alpha/alphalib/kept"
     marker.write_text("", encoding="utf-8")
-    assert clone_tool(repo, "alpha") == clones
+    assert clone_tool(repo, "alpha", _components(repo)) == clones
     assert marker.is_file()
 
 
 def test_changed_pin_clones_again(repo: Path, pinned: tuple[str, str], tmp_path: Path) -> None:
-    clone_tool(repo, "alpha")
+    clone_tool(repo, "alpha", _components(repo))
     marker = repo / "clones/alpha/alphalib/kept"
     marker.write_text("", encoding="utf-8")
     other, commit = _source(tmp_path / "other")
     replace_in(repo / "tools/alpha.yaml", f"file://{tmp_path / 'alphalib'}", other)
     replace_in(repo / "tools/alpha.yaml", "version: v1.2.0", f'version: "{commit}"')
-    assert clone_tool(repo, "alpha")[0].commit == commit
+    assert clone_tool(repo, "alpha", _components(repo))[0].commit == commit
     assert not marker.exists()
 
 
@@ -81,13 +87,13 @@ def test_failed_clone_is_reported(repo: Path, tmp_path: Path) -> None:
         repo / "tools/alpha.yaml", "https://example.org/alpha/alphalib", f"file://{tmp_path}/no"
     )
     with pytest.raises(QpdaError, match="git fetch"):
-        clone_tool(repo, "alpha")
+        clone_tool(repo, "alpha", _components(repo))
 
 
 def test_run_copies_are_read_only_and_have_no_git(
     repo: Path, pinned: tuple[str, str], tmp_path: Path
 ) -> None:
-    clone_tool(repo, "alpha")
+    clone_tool(repo, "alpha", _components(repo))
     clones = load_clones(repo, "alpha", load_tool(repo, "alpha").components)
     run_dir = tmp_path / "run"
     copy_sources(repo, "alpha", clones, run_dir)
@@ -96,3 +102,23 @@ def test_run_copies_are_read_only_and_have_no_git(
     assert not (run_dir / "src/alphalib/.git").exists()
     assert not os.access(code, os.W_OK)
     assert not os.access(code.parent, os.W_OK)
+
+
+def test_a_partial_clone_keeps_the_record_of_the_others(
+    repo: Path, pinned: tuple[str, str]
+) -> None:
+    clone_tool(repo, "alpha", _components(repo))
+    library = _components(repo)[0]
+    assert clone_tool(repo, "alpha", (library,))[0].commit == pinned[0]
+    record = json.loads((repo / "clones/alpha/clones.json").read_text(encoding="utf-8"))
+    assert [item["name"] for item in record["components"]] == ["alphalib", "alphaapp"]
+
+
+def test_a_run_clones_what_is_missing(repo: Path, pinned: tuple[str, str], tmp_path: Path) -> None:
+    shutil.rmtree(repo / "clones/alpha")
+    result = run(
+        repo, "alpha", "normalisation", "codex", "gpt-6.2-sol", workdir_base=tmp_path, execute=False
+    )
+    assert (result.run_dir / "src/alphaapp/code.R").is_file()
+    record = json.loads((repo / "clones/alpha/clones.json").read_text(encoding="utf-8"))
+    assert [item["commit"] for item in record["components"]] == list(pinned)

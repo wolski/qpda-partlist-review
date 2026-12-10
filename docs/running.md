@@ -20,7 +20,7 @@ uv sync --group dev --group workflow --group docs
 .venv/bin/qpda render-prompt <tool> <part>
 ```
 
-`qpda clone` checks out each component of a [tool entry](tool-entry.md) at its pinned version into `clones/<tool>/<component>/`, which Git ignores, and records the resolved commits in `clones/<tool>/clones.json`. A clone is kept until its pin changes. Each run gets a read-only copy of the working trees it reviews, without `.git`, in `./src/<component>`.
+`qpda clone` checks out each component of a [tool entry](tool-entry.md) at its pinned version into `clones/<tool>/<component>/`, which Git ignores, and records the resolved commits in `clones/<tool>/clones.json`. A clone is kept until its pin changes; `qpda run` clones what is missing, under a lock so that parallel runs wait for each other. Each run gets a read-only copy of the working trees it reviews, without `.git`, in `./src/<component>`.
 
 The prompt of a tool and part is the same for every model. The review skill in `skills/` stays the source; the prompt carries its `SKILL.md`, the part's section of the part list, only the standards that part cites, and the report template. `qpda prompts` writes all of them, so they can be read before a grid starts.
 
@@ -74,7 +74,7 @@ Put explicit targets before `--resources`: that option takes every following wor
 | `timeout_min` | `config/review-grid.yaml` | Stops a hung run and counts it as failed |
 | `--resources codex=2` | command line | Limits how many Codex runs are active at once |
 
-Snakemake runs `qpda clone` for a tool before its first review. Finished reviews are kept. Editing a tool entry, the part list, a prompt or the clones does not rerun them; use `-f <report>` or `-R review` to rerun on purpose. Logs are in `logs/<rule>/`, and a failed run keeps its run directory, which the log names.
+`qpda run` clones a tool's components itself where they are missing, so a grid needs no separate setup. Finished reviews are kept. Editing a tool entry, the part list or a prompt does not rerun them; use `-f <report>` or `-R review` to rerun on purpose. Logs are in `logs/<rule>/`, and a failed run keeps its run directory, which the log names.
 
 When using Snakemake metadata from before the move into `config/`, add `--rerun-triggers code mtime params software-env`. This skips input-path changes so the manifest move alone does not reschedule completed reviews.
 

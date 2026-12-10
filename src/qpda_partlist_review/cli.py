@@ -18,6 +18,7 @@ from qpda_partlist_review.api import (
     default_replacements,
     deploy,
     find_root,
+    load_tool,
     parse_harness,
     profile_tool,
     prompt_kind,
@@ -44,7 +45,7 @@ def _render_prompt(args: argparse.Namespace, root: Path) -> int:
 
 def _clone(args: argparse.Namespace, root: Path) -> int:
     for tool in args.tools or tool_ids(root):
-        for clone in clone_tool(root, tool):
+        for clone in clone_tool(root, tool, load_tool(root, tool).components):
             print(f"{tool}/{clone.name}: {clone.repository} at {clone.version}, {clone.commit}")
     return 0
 

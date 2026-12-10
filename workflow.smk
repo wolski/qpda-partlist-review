@@ -39,25 +39,13 @@ rule all:
         site="build/site/index.html",
 
 
-# A tool's components are checked out once; a changed pin in the tool entry clones it again.
-rule clone:
-    input:
-        tool="tools/{tool}.yaml",
-    output:
-        record="clones/{tool}/clones.json",
-    log:
-        "logs/clone/{tool}.log",
-    shell:
-        "{QPDA} clone {wildcards.tool} > {log:q} 2>&1"
-
-
-# Reviews are expensive: inputs are ancient(), so editing a tool entry, the part list, a
-# prompt or the clones does not rerun finished reviews. Rerun deliberately with -R review or
-# -f <report.md>.
+# Reviews are expensive: inputs are ancient(), so editing a tool entry, the part list or a
+# prompt does not rerun finished reviews. Rerun deliberately with -R review or -f <report.md>.
+# qpda run checks out a tool's components itself on first use; the clones are no input here,
+# so cloning never makes finished reviews look outdated.
 rule review:
     input:
         tool=ancient("tools/{tool}.yaml"),
-        clones=ancient("clones/{tool}/clones.json"),
         partlist=ancient("config/partlist.yaml"),
         prompt=ancient("prompts/review.md"),
     output:
@@ -79,7 +67,6 @@ rule adversary:
     input:
         report="reviews/{tool}/{part}/{label}/report.md",
         session="reviews/{tool}/{part}/{label}/session.jsonl",
-        clones=ancient("clones/{tool}/clones.json"),
         prompt=ancient("prompts/adversary_review.md"),
     output:
         report="reviews/{tool}/{part}/{label}/adversary/{adv}/adversary.md",

@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Literal
 
 from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE, check_prompt
-from qpda_partlist_review.clones import Clone, copy_sources, load_clones
+from qpda_partlist_review.clones import Clone, clone_tool, copy_sources
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.partlist import load_partlist
@@ -476,9 +476,10 @@ def run(
 ) -> RunResult:
     """Run one review or adversary review in a fresh directory.
 
-    The prompt is rendered first (see :func:`~qpda_partlist_review.prompts.render_prompt`); the
-    run directory gets read-only copies of the part's components in ``src/``, from the clones
-    ``qpda clone`` made. After the harness finishes, the report and the harness's session file
+    The part's components are cloned first where ``clones/<tool>/`` lacks them at their pins
+    (see :func:`~qpda_partlist_review.clones.clone_tool`), then the prompt is rendered (see
+    :func:`~qpda_partlist_review.prompts.render_prompt`); the run directory gets read-only
+    copies of the components in ``src/``. After the harness finishes, the report and the harness's session file
     are validated, redacted and copied to
     ``reviews/<tool>/<part>/<harness>-<model slug>/`` (adversary runs: below the checked run's
     folder, in ``adversary/<harness>-<model slug>/``), with the prompt in ``prompt.md`` and
@@ -530,9 +531,9 @@ def run(
             raise QpdaError("an adversary run needs the checked report (--report)")
         report = report.resolve()
         destination = part_dir / report.parent.name / "adversary" / label
+    clones = clone_tool(root, tool, load_tool(root, tool).components_for(part))
     prompt = render_prompt(root, kind, tool, part, None if report is None else report.parent)
     checked = _checked_review(root, report) if report else None
-    clones = load_clones(root, tool, load_tool(root, tool).components_for(part))
     base = Path(tempfile.gettempdir()) if workdir_base is None else workdir_base
     run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
     run_dir.mkdir(parents=True)

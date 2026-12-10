@@ -8,6 +8,7 @@ nothing and needs no network.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import shutil
@@ -26,6 +27,9 @@ CLONES_DIR = "clones"
 CLONE_RECORD = "clones.json"
 """File in ``clones/<tool>/`` recording each component's repository, version and commit."""
 
+CLONE_LOCK = ".lock"
+"""File in ``clones/<tool>/`` locked while a tool's clones change, so parallel runs wait."""
+
 SOURCE_DIR = "src"
 """Folder of the read-only copies in a run directory."""
 
@@ -41,38 +45,44 @@ class Clone:
     """Full commit SHA the version resolved to."""
 
 
-def clone_tool(root: Path, tool: str) -> tuple[Clone, ...]:
-    """Check out each component of a tool at its pinned version, once.
+def clone_tool(root: Path, tool: str, components: tuple[Component, ...]) -> tuple[Clone, ...]:
+    """Check out components of a tool at their pinned versions, once.
 
     A component whose clone already records the tool entry's repository and version is kept;
-    any other is cloned again.
+    any other is cloned again. The tool's clones are locked meanwhile, so runs in parallel
+    wait for each other instead of cloning the same component twice.
 
     Args:
         root: Repository root.
         tool: Tool id.
+        components: The components to check out, from the tool entry.
 
     Returns:
-        The clones, in tool-entry order.
+        The clones of ``components``, in the same order.
 
     Raises:
         QpdaError: If the tool entry is invalid or a clone fails.
     """
     folder = root / CLONES_DIR / tool
-    recorded = {clone.name: clone for clone in _read_record(folder)}
-    clones: list[Clone] = []
-    for component in load_tool(root, tool).components:
-        target = folder / component.name
-        kept = recorded.get(component.name)
-        if kept is not None and _pinned(kept, component) and target.is_dir():
-            clones.append(kept)
-            continue
-        if target.exists():
-            shutil.rmtree(target)
-        clones.append(_clone(component, target))
     folder.mkdir(parents=True, exist_ok=True)
-    record = {"tool": tool, "components": [asdict(clone) for clone in clones]}
-    (folder / CLONE_RECORD).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    return tuple(clones)
+    with (folder / CLONE_LOCK).open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        recorded = {clone.name: clone for clone in _read_record(folder)}
+        for component in components:
+            target = folder / component.name
+            kept = recorded.get(component.name)
+            if kept is not None and _pinned(kept, component) and target.is_dir():
+                continue
+            if target.exists():
+                shutil.rmtree(target)
+            recorded[component.name] = _clone(component, target)
+        names = [component.name for component in load_tool(root, tool).components]
+        record = {
+            "tool": tool,
+            "components": [asdict(recorded[name]) for name in names if name in recorded],
+        }
+        (folder / CLONE_RECORD).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return tuple(recorded[component.name] for component in components)
 
 
 def load_clones(root: Path, tool: str, components: tuple[Component, ...]) -> tuple[Clone, ...]:
