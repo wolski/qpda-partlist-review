@@ -1,6 +1,6 @@
 # QPDA standards
 
-18 of the 37 criteria cite no rOpenSci standard. They are QPDA's own, because the rOpenSci standards are written for statistical software in general and do not cover two risks specific to proteomics processing: steps that look at the group labels before the test, and outputs that lose what happened to each value. This page gives each of them the backing a standard would give: why it matters, what typically earns a ✗, and the literature behind it. What earns a ✓ is the "Met when" sentence in the [criteria guide](criteria.md).
+18 of the 37 criteria cite no rOpenSci standard. The others link to the pinned copy of the rOpenSci standards that reviewers read: [general](ropensci-general.md), [exploratory data analysis](ropensci-eda.md) and [regression](ropensci-regression.md). These 18 are QPDA's own, because the rOpenSci standards are written for statistical software in general and do not cover two risks specific to proteomics processing: steps that look at the group labels before the test, and outputs that lose what happened to each value. This page gives each of them the backing a standard would give: why it matters, what typically earns a ✗, and the literature behind it. What earns a ✓ is the "Met when" sentence in the [criteria guide](criteria.md).
 
 A ✓ always marks the desirable state. Reproducibility and uncertainty reporting are candidate families, still under discussion.
 

@@ -23,12 +23,17 @@
     "standards": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["url", "repository", "commit", "labels"],
+      "required": ["url", "repository", "commit", "labels", "pages"],
       "properties": {
         "url": { "type": "string" },
         "repository": { "type": "string" },
         "commit": { "type": "string" },
-        "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+        "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "pages": {
+          "type": "object",
+          "description": "Each cited standard's page and anchor in the guides' pinned copy, e.g. ropensci-general.md#G2_0.",
+          "additionalProperties": { "type": "string" }
+        }
       }
     },
     "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },

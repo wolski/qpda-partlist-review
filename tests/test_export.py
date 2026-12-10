@@ -33,6 +33,7 @@ def test_export_matches_the_schema(repo: Path) -> None:
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     jsonschema.validate(data, schema, cls=jsonschema.Draft202012Validator)
     assert data["build"] == {"commit": None, "dirty": None, "generated": "2026-12-10T17:00:00Z"}
+    assert data["standards"]["pages"]["G1.0"] == "ropensci-general.md#G1_0"
 
 
 def test_scores_count_checkmarks_per_model_tool_and_part(repo: Path) -> None:

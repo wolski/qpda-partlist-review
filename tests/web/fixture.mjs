@@ -56,7 +56,7 @@ export const DATA = {
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },
-  standards: { url: 'https://stats-devguide.ropensci.org/standards.html', repository: 'r', commit: 'c', labels: { 'G1.0': 'Primary reference' } },
+  standards: { url: 'https://stats-devguide.ropensci.org/standards.html', repository: 'r', commit: 'c', labels: { 'G1.0': 'Primary reference' }, pages: { 'G1.0': 'ropensci-general.md#G1_0' } },
   parts: [
     {
       id: 'normalisation',

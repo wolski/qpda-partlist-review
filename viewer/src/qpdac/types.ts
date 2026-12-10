@@ -3,7 +3,8 @@
 
 export interface Build { commit: string | null; dirty: boolean | null; generated: string }
 
-export interface Standards { url: string; repository: string; commit: string; labels: Record<string, string> }
+/** Each cited standard's label, and its page and anchor in the guides' pinned copy, e.g. ropensci-general.md#G2_0. */
+export interface Standards { url: string; repository: string; commit: string; labels: Record<string, string>; pages: Record<string, string> }
 
 export interface Criterion {
   id: string

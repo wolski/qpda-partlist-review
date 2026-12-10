@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import Part, Partlist, load_partlist
+from qpda_partlist_review.partlist import Part, Partlist, StandardsSource, load_partlist
 
 SKILLS = ("qpda-review", "qpda-adversary-review")
 """Skill folders under ``skills/`` that receive the references."""
@@ -19,6 +19,18 @@ STANDARD_ENTRY = re.compile(r"^\s*- \[\*\*([A-Z]+\d+\.\d+[a-z]*)\*\*\]\{#[^}]+\}
 
 STANDARDS_URL = "https://stats-devguide.ropensci.org/standards.html"
 """Published rOpenSci standards chapter."""
+
+STANDARD_ANCHOR = re.compile(r"\[\*\*([A-Z]+\d+\.\d+[a-z]*)\*\*\]\{#([^}]+)\}")
+"""A standard's code with its anchor, as the vendored rOpenSci Markdown writes it."""
+
+HEADING_ID = re.compile(r"^(#+ .*?)\s*\{#[^}]+\}[ \t]*$", re.MULTILINE)
+"""A bookdown heading id, which the guides' site would show as text."""
+
+CHAPTER_LINKS = {
+    "#general-standards": "ropensci-general.md",
+    "#pkgdev": "https://stats-devguide.ropensci.org/pkgdev.html",
+}
+"""Links from the vendored chapters to other chapters of the rOpenSci book."""
 
 COMMENT = "<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->"
 """Maintainer note for generated Markdown."""
@@ -34,21 +46,75 @@ FAMILIES = {
 """What each criterion family judges, by the family's code in the criterion ids."""
 
 
-def render_pages(partlist: Partlist) -> dict[str, str]:
-    """Return the pages of ``docs/`` by file name: partlist.md, criteria.md, features.md."""
+def render_pages(partlist: Partlist, anchors: dict[str, str]) -> dict[str, str]:
+    """Return the pages of ``docs/`` by file name: partlist.md, criteria.md, features.md.
+
+    Args:
+        partlist: The part list.
+        anchors: Each standard's page and anchor in the guides, see :func:`standard_anchors`.
+    """
     return {
         "partlist.md": _parts_page(partlist),
-        "criteria.md": _criteria_page(partlist),
+        "criteria.md": _criteria_page(partlist, anchors),
         "features.md": _features_page(partlist),
     }
+
+
+def standards_page_name(file_name: str) -> str:
+    """Return the guide page of a vendored chapter, e.g. ``general.md`` → ``ropensci-general.md``."""
+    return f"ropensci-{Path(file_name).stem}.md"
+
+
+def standard_anchors(standards: dict[str, bytes]) -> dict[str, str]:
+    """Return each standard's guide page and anchor, e.g. ``G2.0`` → ``ropensci-general.md#G2_0``."""
+    return {
+        match[1]: f"{standards_page_name(name)}#{match[2]}"
+        for name, content in standards.items()
+        for match in STANDARD_ANCHOR.finditer(content.decode("utf-8"))
+    }
+
+
+def read_standards(root: Path) -> dict[str, bytes]:
+    """Return the vendored rOpenSci chapters by file name."""
+    return {path.name: path.read_bytes() for path in sorted((root / STANDARDS_DIR).glob("*.md"))}
+
+
+def standards_page(name: str, content: bytes, source: StandardsSource) -> str:
+    """Return a vendored rOpenSci chapter as a guide page.
+
+    The page names the pinned commit and links the published chapter. Each standard gets an
+    anchor the criteria link to, bookdown heading ids are dropped, and links to other chapters
+    of the rOpenSci book lead to the copy or to the published book.
+    """
+    text = content.decode("utf-8").removeprefix("<!-- Edit the .Rmd not the .md file -->\n")
+    text = STANDARD_ANCHOR.sub(r'<a id="\2"></a>**\1**', text)
+    text = HEADING_ID.sub(r"\1", text).lstrip("\n").replace("## ", "# ", 1)
+    for target, link in CHAPTER_LINKS.items():
+        text = text.replace(f"]({target})", f"]({link})")
+    stem = Path(name).stem
+    note = (
+        f"Copy of the [rOpenSci Statistical Software Standards]({STANDARDS_URL}) at commit "
+        f"[`{source.commit[:7]}`]({source.repository}/blob/{source.commit}/standards/{stem}.Rmd)"
+        f" ({source.licence}). QPDA reviewers read this text; the published chapter may have "
+        "changed since."
+    )
+    title, _, body = text.partition("\n")
+    return "\n".join(
+        [
+            f"<!-- Rendered from {STANDARDS_DIR}/{name} by `qpda sync`. -->",
+            "",
+            title,
+            "",
+            note,
+            body,
+        ]
+    )
 
 
 def expected_files(root: Path) -> dict[Path, bytes]:
     """Return every file ``sync`` maintains under ``root``, with its expected content."""
     partlist = load_partlist(root)
-    standards = {
-        path.name: path.read_bytes() for path in sorted((root / STANDARDS_DIR).glob("*.md"))
-    }
+    standards = read_standards(root)
     locations = _standard_locations(standards)
     cited_codes = {
         code
@@ -60,9 +126,11 @@ def expected_files(root: Path) -> dict[Path, bytes]:
     if missing:
         raise QpdaError(f"rOpenSci standards missing from {STANDARDS_DIR}/: {', '.join(missing)}")
     reference = _partlist_reference(partlist, locations).encode("utf-8")
-    files = {
-        root / "docs" / name: text.encode("utf-8") for name, text in render_pages(partlist).items()
-    }
+    pages = render_pages(partlist, standard_anchors(standards))
+    files = {root / "docs" / name: text.encode("utf-8") for name, text in pages.items()}
+    for name, content in standards.items():
+        page = standards_page(name, content, partlist.standards_source)
+        files[root / "docs" / standards_page_name(name)] = page.encode("utf-8")
     for skill in SKILLS:
         references = root / "skills" / skill / "references"
         files[references / "partlist.md"] = reference
@@ -211,12 +279,12 @@ QPDA_STANDARDS_PAGE = "qpda-standards.md"
 """Guide page with the rationale of each criterion that cites no rOpenSci standard."""
 
 
-def _standard_link(code: str, labels: dict[str, str]) -> str:
+def _standard_link(code: str, labels: dict[str, str], anchors: dict[str, str]) -> str:
     label = f"{code} · {labels[code]}" if code in labels else code
-    return f"[{label}]({STANDARDS_URL}#{code.replace('.', '_')})"
+    return f"[{label}]({anchors[code]})"
 
 
-def _criteria_page(partlist: Partlist) -> str:
+def _criteria_page(partlist: Partlist, anchors: dict[str, str]) -> str:
     used = {criterion.family for part in partlist.parts for criterion in part.criteria}
     candidates = {
         criterion.family
@@ -243,11 +311,13 @@ def _criteria_page(partlist: Partlist) -> str:
         *_page_table(["Family", "What it judges"], families),
         "QPDA defines the criteria reviewers score. Where a criterion draws on the "
         f"[rOpenSci Statistical Software Standards]({STANDARDS_URL}), the last column links "
-        "to each cited standard. The other criteria are QPDA's own; the last column links to "
-        f"their rationale in [QPDA standards]({QPDA_STANDARDS_PAGE}). `G` covers general "
-        "standards, `EA` covers exploratory data analysis and summary statistics, and `RE` "
-        "covers regression and supervised learning. Reviewers use the copy in "
-        f"`{STANDARDS_DIR}/` of this repository. Candidate families are still under discussion.",
+        "to each cited standard in the pinned copy the reviewers read: "
+        "[general](ropensci-general.md) (`G`), "
+        "[exploratory data analysis and summary statistics](ropensci-eda.md) (`EA`) and "
+        "[regression and supervised learning](ropensci-regression.md) (`RE`). The other "
+        "criteria are QPDA's own; the last column links to their rationale in "
+        f"[QPDA standards]({QPDA_STANDARDS_PAGE}). Candidate families are still under "
+        "discussion.",
         "",
     ]
     for part in partlist.parts:
@@ -257,7 +327,7 @@ def _criteria_page(partlist: Partlist) -> str:
                 + (" (candidate)" if criterion.status == "candidate" else ""),
                 criterion.statement,
                 ", ".join(
-                    _standard_link(code, partlist.standards_source.labels)
+                    _standard_link(code, partlist.standards_source.labels, anchors)
                     for code in criterion.standards
                 )
                 or f"[QPDA standard]({QPDA_STANDARDS_PAGE}#{criterion.id.lower()})",

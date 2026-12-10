@@ -25,6 +25,7 @@ from qpda_partlist_review.assemble import (
 from qpda_partlist_review.partlist import Part, Partlist
 from qpda_partlist_review.profile import ComponentProfile, ToolProfile
 from qpda_partlist_review.runner import repository_state
+from qpda_partlist_review.sync import read_standards, standard_anchors
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
 EXPORT_FORMAT = 1
@@ -56,6 +57,8 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
     comparison = load_comparison(root)
     partlist = comparison.partlist
     commit, dirty = repository_state(root)
+    anchors = standard_anchors(read_standards(root))
+    cited = sorted({code for part in partlist.parts for c in part.criteria for code in c.standards})
     generated = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {
         "format": EXPORT_FORMAT,
@@ -67,6 +70,7 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
             "repository": partlist.standards_source.repository,
             "commit": partlist.standards_source.commit,
             "labels": dict(partlist.standards_source.labels),
+            "pages": {code: anchors[code] for code in cited},
         },
         "parts": [_part(root, part) for part in partlist.parts],
         "vocabularies": _vocabularies(partlist),

@@ -21,6 +21,9 @@ nav:
       - Parts: partlist.md
       - QPDA review criteria: criteria.md
       - QPDA standards: qpda-standards.md
+      - "rOpenSci standards: general": ropensci-general.md
+      - "rOpenSci standards: exploratory data analysis": ropensci-eda.md
+      - "rOpenSci standards: regression": ropensci-regression.md
       - Features: features.md
   - How it is done:
       - Running reviews: running.md

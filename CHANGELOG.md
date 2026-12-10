@@ -2,6 +2,7 @@
 
 ## 0.1.0
 
+- Publish the pinned copy of the rOpenSci standards that reviewers read as three guide pages, and link every cited standard there, from the criteria guide, the QPDA standards page and the Comparison, instead of the live rOpenSci site.
 - Add the QPDA standards page: for each of the 18 criteria without an rOpenSci standard, why it matters, what typically earns a ✗, and references. The criteria guide and the Comparison link each such criterion to it.
 - Rename seven more criteria so their titles state what a ✓ asserts, e.g. "Calibrated and reported uncertainty" and "Recorded input provenance".
 - Name each group-label criterion by the property a ✓ asserts, e.g. "Filtering without group labels, or with their effect accounted for", so a green mark always means the desirable outcome.

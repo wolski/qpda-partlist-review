@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.sync import SKILLS, STANDARDS_URL, sync
+from qpda_partlist_review.sync import SKILLS, sync
 from support import REPO_ROOT, replace_in
 
 
@@ -18,7 +18,7 @@ def test_sync_writes_docs_and_skill_references(repo: Path) -> None:
         references = repo / "skills" / skill / "references"
         assert (references / "standards" / "general.md").is_file()
         assert (references / "partlist.md").is_file()
-    assert len(written) == 3 + 2 * 2
+    assert len(written) == 3 + 1 + 2 * 2  # three pages, one chapter page, two files per skill
     assert sync(repo, check=True) == []
 
 
@@ -60,7 +60,8 @@ def test_docs_pages_are_tables_for_readers(repo: Path) -> None:
     assert "| UNB |" not in criteria
     assert (
         "| **Normalisation method documentation** (`NRM-STD-DOC`) | Each method is documented with a primary reference. | "
-        f"[G1.0 · Primary reference]({STANDARDS_URL}#G1_0), [G1.3 · Statistical terminology]({STANDARDS_URL}#G1_3) |"
+        "[G1.0 · Primary reference](ropensci-general.md#G1_0), "
+        "[G1.3 · Statistical terminology](ropensci-general.md#G1_3) |"
     ) in criteria
     assert (
         "| **Retention of unnormalised values** (`NRM-PRV-RAW`) | Unnormalised values are kept alongside normalised ones. "
@@ -115,3 +116,12 @@ def test_real_partlist_renders_without_drift_in_a_copy(tmp_path: Path) -> None:
 def test_repository_has_no_drift() -> None:
     """Fails when the part list or standards changed without running ``qpda sync``."""
     assert sync(REPO_ROOT, check=True) == []
+
+
+def test_vendored_chapters_become_guide_pages_with_anchors(repo: Path) -> None:
+    sync(repo)
+    page = (repo / "docs" / "ropensci-general.md").read_text(encoding="utf-8")
+    assert page.startswith("<!-- Rendered from standards/general.md by `qpda sync`. -->\n\n# ")
+    assert "at commit [`abcdef0`](" in page
+    assert '<a id="G1_0"></a>**G1.0**' in page
+    assert "]{#" not in page

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { guidePage, reportPage, repositoryUrl, slug, standardUrl } from '../../viewer/src/qpdac/links.ts'
+import { guideAnchor, guidePage, reportPage, repositoryUrl, slug } from '../../viewer/src/qpdac/links.ts'
 import { parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
 
 const DEFAULTS = { part: 'io', tool: 'alpha' }
@@ -33,6 +33,6 @@ test('links lead to report pages, guides and standards', () => {
   assert.equal(guidePage('criteria', slug('Missing values')), 'docs/criteria/#missing-values')
   assert.equal(guidePage('running'), 'docs/running/')
   assert.equal(slug('Technical-effect correction'), 'technical-effect-correction')
-  assert.equal(standardUrl('https://s.org/standards.html', 'G5.8a'), 'https://s.org/standards.html#G5_8a')
+  assert.equal(guideAnchor('ropensci-general.md#G5_8a'), 'docs/ropensci-general/#G5_8a')
   assert.equal(repositoryUrl('https://github.com/x/y.git/'), 'https://github.com/x/y')
 })

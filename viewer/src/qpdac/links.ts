@@ -19,9 +19,9 @@ export function slug (title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
-/** One rOpenSci standard, e.g. G2.0 → `<standards>#G2_0`. */
-export function standardUrl (standards: string, code: string): string {
-  return `${standards}#${code.replace('.', '_')}`
+/** A guide page with an anchor: `ropensci-general.md#G2_0` → `docs/ropensci-general/#G2_0`. */
+export function guideAnchor (page: string): string {
+  return `${DOCS}${page.replace(/\.md#/, '/#')}`
 }
 
 /** A file of this repository on GitHub, at `commit` when known, else on main. */
