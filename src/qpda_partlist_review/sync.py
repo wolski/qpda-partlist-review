@@ -121,7 +121,8 @@ def _partlist_reference(partlist: Partlist) -> str:
 
 def _criteria_bullets(part: Part) -> list[str]:
     return [
-        f"- {criterion.id} ({criterion.family}, {criterion.status}): {criterion.statement} "
+        f"- {criterion.markdown_label()} ({criterion.family}, {criterion.status}): "
+        f"{criterion.statement} "
         f"Standards: {', '.join(criterion.standards) or 'none'}."
         for criterion in part.criteria
     ]
@@ -182,6 +183,11 @@ def _parts_page(partlist: Partlist) -> str:
     return "\n".join(lines)
 
 
+def _standard_link(code: str, labels: dict[str, str]) -> str:
+    label = f"{code} · {labels[code]}" if code in labels else code
+    return f"[{label}]({STANDARDS_URL}#{code.replace('.', '_')})"
+
+
 def _criteria_page(partlist: Partlist) -> str:
     used = {criterion.family for part in partlist.parts for criterion in part.criteria}
     candidates = {
@@ -196,7 +202,7 @@ def _criteria_page(partlist: Partlist) -> str:
         if code in used
     ]
     lines = [
-        "# Criteria",
+        "# QPDA review criteria",
         "",
         COMMENT,
         "",
@@ -207,8 +213,9 @@ def _criteria_page(partlist: Partlist) -> str:
         "The middle of a criterion id names its family:",
         "",
         *_page_table(["Family", "What it judges"], families),
-        "The Standards column links to individual definitions in the "
-        f"[rOpenSci statistical software standards]({STANDARDS_URL}). `G` covers general "
+        "QPDA defines the criteria reviewers score. Where a criterion draws on the "
+        f"[rOpenSci Statistical Software Standards]({STANDARDS_URL}), the last column links "
+        "to each cited standard. `G` covers general "
         "standards, `EA` covers exploratory data analysis and summary statistics, and `RE` "
         "covers regression and supervised learning. Reviewers use the copy in "
         f"`{STANDARDS_DIR}/` of this repository. Candidate families are still under discussion.",
@@ -217,10 +224,11 @@ def _criteria_page(partlist: Partlist) -> str:
     for part in partlist.parts:
         rows = [
             [
-                criterion.id + (" (candidate)" if criterion.status == "candidate" else ""),
+                criterion.markdown_label()
+                + (" (candidate)" if criterion.status == "candidate" else ""),
                 criterion.statement,
                 ", ".join(
-                    f"[{code}]({STANDARDS_URL}#{code.replace('.', '_')})"
+                    _standard_link(code, partlist.standards_source.labels)
                     for code in criterion.standards
                 ),
             ]
@@ -229,7 +237,10 @@ def _criteria_page(partlist: Partlist) -> str:
         lines += [
             f"## {part.title}",
             "",
-            *_page_table(["Criterion", "Met when", "Standards"], rows),
+            *_page_table(
+                ["QPDA review criterion", "Met when", "rOpenSci Statistical Software Standards"],
+                rows,
+            ),
         ]
     return "\n".join(lines)
 

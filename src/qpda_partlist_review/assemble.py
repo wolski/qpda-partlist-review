@@ -57,11 +57,14 @@ IDENTIFIER = re.compile(
 SHORT_LENGTH = 30
 """Length of a feature cell's text when the implementation names no identifier."""
 
-FRONT_MATTER = """\
+PROJECT_TITLE = "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"
+
+FRONT_MATTER = f"""\
 ---
-title: "QPDA tools compared part by part"
+title: "{PROJECT_TITLE}"
 hide:
   - navigation
+template: results-tab.html
 ---
 <!-- Assembled by `qpda assemble` from the part list, tools/ and reviews/. -->
 """
@@ -262,11 +265,11 @@ def tool_configurations_markdown(root: Path, partlist: Partlist) -> str:
     entries = [load_tool(root, tool) for tool in tool_ids(root)]
     lines = [
         "---",
+        "title: Tool configurations",
         "hide:",
         "  - navigation",
+        "template: results-tab.html",
         "---",
-        "",
-        "# Tool configurations",
         "",
         "Configured inputs for new reviews. Each report records the commits it used.",
         "",
@@ -403,12 +406,18 @@ def _overview(
     )
     lines = [
         "---",
+        f'title: "{PROJECT_TITLE}"',
         "hide:",
         "  - navigation",
         "  - toc",
+        "template: results-tab.html",
         "---",
         "",
-        "# Quantitative proteomics downstream analysis",
+        "*QPDAC is an agentic, part-by-part comparison of analysis tools.*",
+        "",
+        "Compare open-source tools for processing proteomics quantification tables and testing "
+        "for differential expression. For each analysis step, reviewers read the code and "
+        "document which methods each tool offers and which review criteria it meets.",
         "",
         "All models ranks tools by the share of recorded verdicts that are checkmarks. "
         "For example, ✓ ✓ ✗ for one criterion gives 2/3. Individual model tabs sort by total "
@@ -542,7 +551,7 @@ def _part_criteria(
 ) -> list[str]:
     rows = [
         [
-            f"[{criterion.id}](docs/criteria.md#{slug(part.title)})"
+            f"[{criterion.markdown_label()}](docs/criteria.md#{slug(part.title)})"
             + (" (candidate)" if criterion.status == "candidate" else ""),
             *(_verdict_cell(by_tool[tool], criterion.id) for tool in tools),
         ]

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
@@ -40,6 +40,11 @@ class Criterion:
     status: str
     statement: str
     standards: tuple[str, ...]
+    title: str | None = None
+
+    def markdown_label(self) -> str:
+        """Return the readable name and the stable ID used in review reports."""
+        return f"**{self.title}** (`{self.id}`)" if self.title else f"`{self.id}`"
 
 
 @dataclass(frozen=True)
@@ -81,6 +86,7 @@ class StandardsSource:
     commit: str
     licence: str
     files: tuple[str, ...]
+    labels: dict[str, str] = field(default_factory=dict[str, str])
 
 
 @dataclass(frozen=True)
@@ -139,11 +145,14 @@ def load_partlist(root: Path) -> Partlist:
     if integer(data, "schema", where) != 1:
         raise QpdaError(f"{where}: unsupported schema {data['schema']!r}; expected 1")
     source = mapping(data.get("standards_source"), f"{where}.standards_source")
+    labels_where = f"{where}.standards_source.labels"
+    labels = mapping(source.get("labels", {}), labels_where)
     standards_source = StandardsSource(
         repository=text(source, "repository", f"{where}.standards_source"),
         commit=text(source, "commit", f"{where}.standards_source"),
         licence=text(source, "licence", f"{where}.standards_source"),
         files=texts(source, "files", f"{where}.standards_source"),
+        labels={code: text(labels, code, labels_where) for code in labels},
     )
     paths = [manifest.parent / name for name in texts(data, "parts", where)]
     vocabularies = load_vocabularies(data, manifest)
@@ -188,4 +197,5 @@ def _criterion(data: dict[str, object], where: str) -> Criterion:
         status=one_of(text(data, "status", where), STATUSES, f"{where}.status"),
         statement=text(data, "statement", where),
         standards=texts(data, "standards", where, optional=True),
+        title=optional_text(data, "title", where),
     )

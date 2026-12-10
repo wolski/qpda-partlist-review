@@ -3,21 +3,25 @@ title: Summarisation
 covers: Rolling precursor or peptide values up to proteins.
 criteria:
   - id: SUM-STD-DOC
+    title: Summarisation method documentation
     family: STD
     status: agreed
     statement: Each method is documented with a primary reference and its assumptions.
     standards: [G1.0, G1.3]
   - id: SUM-UNB-LABELS
+    title: Independence from group labels
     family: UNB
     status: agreed
     statement: Summarisation does not use group labels.
     standards: []
   - id: SUM-PRV-LINK
+    title: Traceability of protein summaries
     family: PRV
     status: agreed
     statement: Each protein value keeps the link to the precursors or peptides that produced it.
     standards: []
   - id: SUM-STD-TEST
+    title: Summarisation tests
     family: STD
     status: agreed
     statement: Methods are tested against known results and edge cases (single peptide, all missing).

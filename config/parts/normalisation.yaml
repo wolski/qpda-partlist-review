@@ -4,21 +4,25 @@ covers: Making intensities comparable across samples.
 prepaired_rows: [Normalisation method choice]
 criteria:
   - id: NRM-STD-DOC
+    title: Normalisation method documentation
     family: STD
     status: agreed
     statement: Each method is documented with a primary reference and its assumptions.
     standards: [G1.0, G1.3]
   - id: NRM-UNB-LABELS
+    title: Use of group labels in normalisation
     family: UNB
     status: agreed
     statement: Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test.
     standards: []
   - id: NRM-PRV-RAW
+    title: Retention of unnormalised values
     family: PRV
     status: agreed
     statement: Unnormalised values are kept alongside normalised ones.
     standards: []
   - id: NRM-STD-TEST
+    title: Normalisation tests
     family: STD
     status: agreed
     statement: Methods are tested for correctness against known results, with a fixed seed where random.

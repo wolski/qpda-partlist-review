@@ -15,6 +15,40 @@ standards_source:
   commit: 13acd72dde7d7c020c8f8e40f4f58b51c410405d
   licence: CC0-1.0
   files: [standards/general.Rmd, standards/eda.Rmd, standards/regression.Rmd]
+  # Short QPDA link labels for the cited rOpenSci standards.
+  labels:
+    G1.0: Primary reference
+    G1.3: Statistical terminology
+    G1.5: Code for published performance claims
+    G2.0: Input lengths
+    G2.1: Input types
+    G2.9: Diagnostics for type conversions
+    G2.13: Checks for missing data
+    G2.14: Options for handling missing data
+    G2.14a: Error on missing data
+    G2.14b: Ignore missing data with a warning
+    G2.14c: Impute missing values
+    G2.15: Missing values in calls to other routines
+    G2.16: Handling undefined values
+    G4.0: Output file suffixes
+    G5.4: Correctness tests
+    G5.5: Fixed random seeds in tests
+    G5.6: Parameter recovery tests
+    G5.8a: Zero-length data
+    G5.8c: All-missing or constant fields
+    G5.10: Running extended tests
+    G5.12: Requirements for extended tests
+    EA2.1: Unique index values
+    EA4.0: Consistent return types
+    EA6.0: Tests of return values
+    RE1.0: Formula interface
+    RE1.4: Input assumptions and their violations
+    RE4.2: Model coefficients
+    RE4.3: Coefficient confidence intervals
+    RE4.4: Model specification
+    RE4.5: Number of observations
+    RE7.0: Exact relationships among predictors
+    RE7.1: Exact predictor–response relationships
 
 vocabularies:
   - id: psi-quant-overlap

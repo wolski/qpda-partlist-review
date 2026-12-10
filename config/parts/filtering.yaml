@@ -3,21 +3,25 @@ title: Filtering
 covers: Removing precursors, peptides, proteins or samples by score, detection count or other rules before analysis.
 criteria:
   - id: FLT-STD-DOC
+    title: Filter documentation
     family: STD
     status: agreed
-    statement: Each filter is documented with its rule and, where it implements a published method, a primary reference.
+    statement: The tool documents each filter’s rule and cites the primary reference when the filter implements a published method.
     standards: [G1.0, G1.3]
   - id: FLT-UNB-LABELS
+    title: Use of group labels in filtering
     family: UNB
     status: agreed
     statement: Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering).
     standards: []
   - id: FLT-PRV-RECORD
+    title: Record of filtered data
     family: PRV
     status: agreed
     statement: Every removed value, feature or sample is recorded with the rule that removed it and can be recovered.
     standards: []
   - id: FLT-STD-TEST
+    title: Filter tests
     family: STD
     status: agreed
     statement: Filters are tested against known results and edge cases (empty input, all-missing rows).

@@ -7,16 +7,19 @@ prepaired_rows:
   - Arbitrary module order / restart from any step
 criteria:
   - id: WRK-REP-RECORD
+    title: Record of versions, parameters and seeds
     family: REP
     status: candidate
     statement: Tool version, parameters and random seeds are recorded with the results.
     standards: []
   - id: WRK-REP-RERUN
+    title: Reproducible workflow results
     family: REP
     status: candidate
     statement: Rerunning with the same inputs and parameters gives identical results, shown by a test or documented procedure.
     standards: [G5.5]
   - id: WRK-STD-EXTTEST
+    title: End-to-end workflow tests
     family: STD
     status: agreed
     statement: End-to-end tests run the workflow on example data.

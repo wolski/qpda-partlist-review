@@ -1,4 +1,6 @@
-# qpda-partlist-review
+# Quantitative Proteomics Downstream Analysis Comparison (QPDAC)
+
+*An agentic, part-by-part comparison of analysis tools*
 
 A comparison of quantitative proteomics downstream analysis (QPDA) tools, built from reviews instead of ticks. A QPDA tool takes quantification tables (precursor, peptide or protein) and returns a preprocessed matrix, differential-expression results, or both.
 

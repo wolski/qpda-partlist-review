@@ -4,21 +4,25 @@ covers: Batch, run-order drift and other technical effects, as a corrected matri
 prepaired_rows: [Matrix-level technical-effect correction]
 criteria:
   - id: TEC-STD-DOC
+    title: Correction method documentation
     family: STD
     status: agreed
     statement: Each method is documented with a primary reference and its assumptions.
     standards: [G1.0, G1.3]
   - id: TEC-UNB-BIOLOGY
+    title: Preservation of biological differences
     family: UNB
     status: agreed
     statement: Correction protects biological differences, and where a corrected matrix feeds a test, the degrees of freedom used by the correction are accounted for (or batch is a model term instead).
     standards: []
   - id: TEC-PRV-RAW
+    title: Retention of uncorrected values
     family: PRV
     status: agreed
     statement: Uncorrected values are kept alongside corrected ones.
     standards: []
   - id: TEC-STD-TEST
+    title: Technical-effect correction tests
     family: STD
     status: agreed
     statement: Correction is tested against data with a known technical effect.

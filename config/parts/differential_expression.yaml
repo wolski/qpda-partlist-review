@@ -4,31 +4,37 @@ covers: Testing differences between conditions and reporting effect sizes and th
 prepaired_rows: [Differential-expression testing]
 criteria:
   - id: DEA-STD-SPEC
+    title: Model specification and assumptions
     family: STD
     status: agreed
     statement: The model specification and its assumptions are documented and returned with the results.
     standards: [RE1.0, RE1.4, RE4.4]
   - id: DEA-STD-OUTPUT
+    title: Effect estimates, precision and sample counts
     family: STD
     status: agreed
     statement: Results include coefficients, their standard errors or confidence intervals, and the number of observations per feature.
     standards: [RE4.2, RE4.3, RE4.5]
   - id: DEA-UNB-MULTIPLE
+    title: Multiple testing and the influence of imputation
     family: UNB
     status: agreed
     statement: Multiple testing is controlled and documented, and the influence of imputed values on test statistics is documented.
     standards: []
   - id: DEA-PRV-INPUT
+    title: Traceability of model results
     family: PRV
     status: agreed
     statement: Each result links to the model, the contrast and the input values that produced it.
     standards: []
   - id: DEA-STD-TEST
+    title: Model and parameter recovery tests
     family: STD
     status: agreed
     statement: Models are tested with exact or simulated relationships and parameter recovery.
     standards: [RE7.0, RE7.1, G5.6]
   - id: DEA-UNC-REPORT
+    title: Calibration and reporting of uncertainty
     family: UNC
     status: candidate
     statement: Reported uncertainty (standard errors, degrees of freedom, confidence intervals) is calibrated and documented, not only p-values.

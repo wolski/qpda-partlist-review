@@ -37,29 +37,29 @@
 }
 
 /* Keep the Overview's part columns visible on desktop. */
-#quantitative-proteomics-downstream-analysis ~ .tabbed-set table:not([class]) {
+.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set table:not([class]) {
   min-width: 41rem;
   table-layout: fixed;
 }
 
-#quantitative-proteomics-downstream-analysis ~ .tabbed-set :is(th, td) {
+.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set :is(th, td) {
   padding-inline: 0.5em;
   text-align: center;
 }
 
-#quantitative-proteomics-downstream-analysis ~ .tabbed-set th {
+.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set th {
   white-space: normal;
   overflow-wrap: anywhere;
   vertical-align: bottom;
 }
 
-#quantitative-proteomics-downstream-analysis ~ .tabbed-set :is(th, td):first-child {
+.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set :is(th, td):first-child {
   width: 8rem;
   min-width: 0;
   text-align: left;
 }
 
-#quantitative-proteomics-downstream-analysis ~ .tabbed-set th small {
+.qpda-results-tab:has(> #paper-citations-from-openalex) .tabbed-set th small {
   display: block;
   font-weight: normal;
 }

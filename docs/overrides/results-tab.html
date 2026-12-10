@@ -1,0 +1,22 @@
+{% extends "main.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  <style>
+    .md-main__inner,
+    .qpda-results-tab > p:first-child {
+      margin-block-start: 0;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div id="__skip" class="qpda-results-tab" tabindex="-1">
+    {% include "partials/actions.html" %}
+    {{ page.content }}
+    {% include "partials/tags.html" %}
+    {% include "partials/source-file.html" %}
+    {% include "partials/feedback.html" %}
+    {% include "partials/comments.html" %}
+  </div>
+{% endblock %}

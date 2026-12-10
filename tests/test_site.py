@@ -16,7 +16,6 @@ from qpda_partlist_review.site import (
     results_first,
     split_front_matter,
     stage_site,
-    titled,
 )
 from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
@@ -32,8 +31,16 @@ def test_site_has_the_comparison_docs_reports_and_downloads(repo: Path) -> None:
     site = stage_site(repo)
     assert site == repo / "docs" / "site-src"
     index = (site / "index.md").read_text(encoding="utf-8")
-    assert index.startswith('---\ntitle: "QPDA tools compared part by part"\nhide:\n  - navigation')
-    assert "\n# QPDA tools compared part by part\n" in index
+    assert index.startswith(
+        '---\ntitle: "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"\nhide:\n  - navigation'
+    )
+    head, body = split_front_matter(index)
+    assert "template: results-tab.html" in head
+    assert body.lstrip().startswith(
+        "<!-- Assembled by `qpda assemble` from the part list, tools/ and reviews/. -->\n"
+        "\nOpen-source tools"
+    )
+    assert "\n# " not in body
     assert (site / "docs" / "partlist.md").is_file()
     assert 'id="parts-catalog-data"' in (site / CATALOG_PAGE).read_text(encoding="utf-8")
     assert (site / "docs" / "assets" / "site.css").is_file()
@@ -51,7 +58,14 @@ def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: P
     replace_in(repo / BETA_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
     site = stage_site(repo)
     overview = (site / OVERVIEW_PAGE).read_text(encoding="utf-8")
-    assert "\n# Quantitative proteomics downstream analysis\n" in overview
+    head, body = split_front_matter(overview)
+    assert 'title: "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"' in head
+    assert "template: results-tab.html" in head
+    assert body.lstrip().startswith(
+        "*QPDAC is an agentic, part-by-part comparison of analysis tools.*"
+    )
+    assert "\n# " not in body
+    assert "Compare open-source tools" in overview
     assert "✓ ✓ ✗ for one criterion gives 2/3" in overview
     assert re.findall(r'^=== "(.+)"$', overview, re.MULTILINE) == [
         "All models",
@@ -89,6 +103,11 @@ def test_tool_configurations_have_one_alphabetical_tab_per_active_tool(repo: Pat
     replace_in(path, "papers:", "    parts: [ui]\npapers:")
     site = stage_site(repo)
     text = (site / TOOL_CONFIGURATIONS_PAGE).read_text(encoding="utf-8")
+    head, body = split_front_matter(text)
+    assert "title: Tool configurations" in head
+    assert "template: results-tab.html" in head
+    assert body.lstrip().startswith("Configured inputs for new reviews.")
+    assert "\n# " not in body
     assert re.findall(r'^=== "(.+)"$', text, re.MULTILINE) == ["Beta", "zeta suite"]
     tab = text.split('=== "zeta suite"\n\n')[1]
     assert tab.startswith("    [tools/alpha.yaml](tools/alpha.yaml)")
@@ -200,5 +219,3 @@ def test_bare_brackets_are_escaped_and_links_kept() -> None:
 def test_pages_without_front_matter() -> None:
     assert split_front_matter("# Title\n") == ("", "# Title\n")
     assert split_front_matter("---\ntitle: x\n") == ("", "---\ntitle: x\n")
-    assert titled("# Title <x>\n") == "# Title &lt;x>\n"
-    assert titled("---\nauthor: a\n---\nbody") == "---\nauthor: a\n---\n\nbody"

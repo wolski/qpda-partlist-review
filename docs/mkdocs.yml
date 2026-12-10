@@ -1,5 +1,5 @@
-site_name: QPDA
-site_description: Part-by-part, adversarially reviewed comparison of quantitative proteomics downstream analysis tools.
+site_name: Quantitative Proteomics Downstream Analysis Comparison (QPDAC)
+site_description: An agentic, part-by-part comparison of tools for quantitative proteomics downstream analysis.
 repo_url: https://github.com/wolski/qpda-partlist-review
 repo_name: wolski/qpda-partlist-review
 docs_dir: site-src
@@ -21,7 +21,7 @@ nav:
   - The form:
       - Parts catalog: docs/parts-catalog.md
       - Parts: docs/partlist.md
-      - Criteria: docs/criteria.md
+      - QPDA review criteria: docs/criteria.md
       - Features: docs/features.md
   - How it is done:
       - Running reviews: docs/running.md
