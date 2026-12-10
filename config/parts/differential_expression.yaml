@@ -1,5 +1,6 @@
 id: differential_expression
 title: Differential expression
+short_title: Diff. expression
 covers: Testing differences between conditions and reporting effect sizes and their uncertainty.
 prepaired_rows: [Differential-expression testing]
 criteria:

@@ -67,24 +67,45 @@ def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: P
     assert "\n# " not in body
     assert "Compare open-source tools" in overview
     assert "✓ ✓ ✗ for one criterion gives 2/3" in overview
+    assert (
+        '<div class="qpda-tiles">\n'
+        "<div><span>Tools compared</span><strong>2</strong></div>\n"
+        "<div><span>Analysis parts</span><strong>2</strong></div>\n"
+        "<div><span>Review criteria</span><strong>4</strong></div>\n"
+        "<div><span>Part reviews</span><strong>3</strong></div>\n"
+        "<div><span>Adversary checks</span><strong>1</strong></div>\n"
+        "</div>"
+    ) in overview
+    assert '<span class="qpda-score" data-level="0">0\N{EN DASH}19%</span>' in overview
+    assert '<span class="qpda-score" data-level="4">80\N{EN DASH}100%</span>' in overview
+    assert overview.index('??? note "How the score is computed"') < overview.index("=== ")
     assert re.findall(r'^=== "(.+)"$', overview, re.MULTILINE) == [
         "All models",
         "claude-opus-4-1",
         "claude-sonnet-4-5",
         "gpt-6.2-sol",
     ]
+    alpha = "[Alpha suite](tool-configurations.md#alpha-suite)"
+    beta = "[Beta](tool-configurations.md#beta)"
     assert (
         '=== "All models"\n\n'
-        "    | Tool | Total <small>(4)</small> | Normalisation <small>(3)</small> "
-        "| UI <small>(1)</small> |\n"
-        "    | --- | --- | --- | --- |\n"
-        "    | alpha | **3/6** | 3/6 | — |\n"
-        "    | beta | **0/2** | 0/2 | — |"
+        "    | Tool | Overall <small>(4)</small> "
+        "| [Normalisation](index.md#normalisation) <small>(3)</small> "
+        "| [UI](index.md#ui) <small>(1)</small> | Cited by |\n"
+        "    | --- | --- | --- | --- | --- |\n"
+        f'    | {alpha} <span class="qpda-models">2 models</span> '
+        f"| {_score(3, 6, 2, 50, total=True)} | {_score(3, 6, 2, 50)} | — | — |\n"
+        f'    | {beta} <span class="qpda-models">1 model</span> '
+        f"| {_score(0, 2, 0, 0, total=True)} | {_score(0, 2, 0, 0)} | — | — |"
     ) in overview
     _, opus, sonnet, gpt = re.split(r'^=== ".+"\n\n', overview, flags=re.MULTILINE)[1:]
-    assert "| alpha | **1** | 1 | — |" in opus
-    assert "| alpha | **2** | 2 | — |" in gpt
-    assert sonnet.index("| beta | **0** | 0 | — |") < sonnet.index("| alpha | **—** | — | — |")
+    assert "qpda-models" not in opus + sonnet + gpt
+    assert "Cited by" not in opus + sonnet + gpt
+    assert f"| {alpha} | {_score(1, 3, 1, 33, total=True)} | {_score(1, 3, 1, 33)} | — |" in opus
+    assert f"| {alpha} | {_score(2, 3, 3, 67, total=True)} | {_score(2, 3, 3, 67)} | — |" in gpt
+    assert sonnet.index(f"| {beta} | {_score(0, 2, 0, 0, total=True)} |") < sonnet.index(
+        f"| {alpha} | — | — | — |"
+    )
     comparison = (site / "index.md").read_text(encoding="utf-8")
     assert '=== "Overview"' not in comparison
     assert "| Tool | Total <small>" not in comparison
@@ -94,7 +115,35 @@ def test_overview_ranks_all_models_by_share_of_recorded_verdicts(repo: Path) -> 
     replace_in(repo / CODEX_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
     overview = (stage_site(repo) / OVERVIEW_PAGE).read_text(encoding="utf-8")
     aggregate = overview.split('=== "All models"\n\n')[1].split("\n=== ")[0]
-    assert aggregate.index("| beta | **1/2** |") < aggregate.index("| alpha | **2/6** |")
+    assert aggregate.index(
+        f"[Beta](tool-configurations.md#beta) {_models(1)} | {_score(1, 2, 2, 50, total=True)}"
+    ) < aggregate.index(
+        f"[Alpha suite](tool-configurations.md#alpha-suite) {_models(2)} | {_score(2, 6, 1, 33, total=True)}"
+    )
+
+
+def test_overview_headings_use_short_part_titles_and_link_to_their_tabs(repo: Path) -> None:
+    replace_in(
+        repo / "config/parts/normalisation.yaml",
+        "title: Normalisation\n",
+        "title: Normalisation\nshort_title: Norm.\n",
+    )
+    overview = (stage_site(repo) / OVERVIEW_PAGE).read_text(encoding="utf-8")
+    assert '| [Norm.](index.md#normalisation "Normalisation") <small>(3)</small> |' in overview
+    assert "| [UI](index.md#ui) <small>(1)</small> |" in overview
+    assert load_partlist(repo).part("ui").label() == "UI"
+
+
+def _score(ticks: int, votes: int, level: int, percent: int, *, total: bool = False) -> str:
+    kind = "qpda-score qpda-score--total" if total else "qpda-score"
+    return (
+        f'<span class="{kind}" data-level="{level}" title="{ticks} of {votes} verdicts are ✓">'
+        f"{percent}%</span>"
+    )
+
+
+def _models(number: int) -> str:
+    return f'<span class="qpda-models">{number} {"model" if number == 1 else "models"}</span>'
 
 
 def test_tool_configurations_have_one_alphabetical_tab_per_active_tool(repo: Path) -> None:
@@ -134,7 +183,9 @@ def test_excluded_parts_are_unscored_and_historical_reports_stay_available(repo:
     replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
     site = stage_site(repo)
     overview = (site / OVERVIEW_PAGE).read_text(encoding="utf-8")
-    assert "| alpha | **—** | Out of scope | — |" in overview
+    assert (
+        "| [Alpha suite](tool-configurations.md#alpha-suite) | — | Out of scope | — |" in overview
+    )
     comparison = (site / "index.md").read_text(encoding="utf-8")
     normalisation = comparison.split('=== "Normalisation"', 1)[1].split('=== "UI"', 1)[0]
     assert "Out of scope · alpha" in normalisation

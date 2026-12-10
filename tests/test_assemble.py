@@ -8,7 +8,7 @@ from textwrap import dedent
 
 import pytest
 
-from qpda_partlist_review.assemble import assemble, comparison_pages, short_name
+from qpda_partlist_review.assemble import assemble, comparison_pages, short_name, tab_anchor
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.profile import GitHistory, RepositoryStats, profile_tool
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
@@ -71,11 +71,11 @@ def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
     )
     assert "| Beta | [betapy](https://example.org/beta/betapy) | — | — | — | — |" in text
     assert "Paper citations" not in text
-    assert "\n## Paper citations from OpenAlex\n" in overview
-    assert (
-        "| Alpha suite | [10.1234/alpha.2024.1](https://doi.org/10.1234/alpha.2024.1) | 42 |"
-        in overview
-    )
+    assert "## Paper citations" not in overview
+    all_models = overview.split('=== "All models"\n\n')[1].split("\n=== ")[0]
+    assert all_models.splitlines()[0].endswith("| Cited by |")
+    assert '| [42](https://doi.org/10.1234/alpha.2024.1 "10.1234/alpha.2024.1") |' in all_models
+    assert all_models.splitlines()[3].endswith("| — |")  # beta: no profile, no citations
     assert "beta not profiled" in text
     assert (
         '=== "UI"\n\n'
@@ -250,6 +250,20 @@ def test_repository_without_reviews(repo: Path) -> None:
 )
 def test_short_name(implementation: str, name: str) -> None:
     assert short_name(implementation) == name
+
+
+@pytest.mark.parametrize(
+    ("title", "anchor"),
+    [
+        ("Missing values", "missing-values"),
+        ("Technical-effect correction", "technical-effect-correction"),
+        ("MS-DAP", "ms-dap"),
+        ("prolfqua + prolfquapp", "prolfqua--prolfquapp"),
+        ("gpt-6.2-sol", "gpt-62-sol"),
+    ],
+)
+def test_tab_anchor_matches_the_ids_pymdownx_gives_tabs(title: str, anchor: str) -> None:
+    assert tab_anchor(title) == anchor
 
 
 def test_link_text_is_escaped(repo: Path) -> None:

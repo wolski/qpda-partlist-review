@@ -62,6 +62,9 @@ SHORT_LENGTH = 30
 
 PROJECT_TITLE = "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"
 
+SCORE_LEVELS = 5
+"""Number of colour steps for an Overview score; step ``n`` covers ``n/5`` up to ``(n+1)/5``."""
+
 FRONT_MATTER = f"""\
 ---
 title: "{PROJECT_TITLE}"
@@ -395,6 +398,15 @@ def slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
+def tab_anchor(title: str) -> str:
+    """Return the id the site gives a content tab, e.g. "prolfqua + prolfquapp" -> "prolfqua--prolfquapp".
+
+    ``docs/mkdocs.yml`` has ``pymdownx.tabbed`` slugify tab titles in lower case: characters other
+    than word characters, hyphens and spaces are dropped, and each space becomes a hyphen.
+    """
+    return re.sub(r"[^\w\- ]", "", title.lower()).strip().replace(" ", "-")
+
+
 def _overview(
     partlist: Partlist,
     entries: list[ToolEntry],
@@ -411,6 +423,19 @@ def _overview(
             key=lambda panel: panel[0].casefold(),
         )
     )
+    total_criteria = sum(len(part.criteria) for part in partlist.parts)
+    adversaries = sum(len(run.adversaries) for run in runs)
+    tiles = [
+        ("Tools compared", len(entries)),
+        ("Analysis parts", len(partlist.parts)),
+        ("Review criteria", total_criteria),
+        ("Part reviews", len(runs)),
+        ("Adversary checks", adversaries),
+    ]
+    legend = " ".join(
+        f'<span class="qpda-score" data-level="{level}">{_level_range(level)}</span>'
+        for level in range(SCORE_LEVELS)
+    )
     lines = [
         "---",
         f'title: "{PROJECT_TITLE}"',
@@ -423,54 +448,88 @@ def _overview(
         "*QPDAC is an agentic, part-by-part comparison of analysis tools.*",
         "",
         "Compare open-source tools for processing proteomics quantification tables and testing "
-        "for differential expression. For each analysis step, reviewers read the code and "
-        "document which methods each tool offers and which review criteria it meets.",
+        "for differential expression. AI reviewers read each tool's code and judge, one analysis "
+        "step at a time, which review criteria it meets. Each cell shows the share of criteria "
+        "met; darker is better. Select a step for its criteria and evidence, or a tool for its "
+        "configuration.",
         "",
-        "All models ranks tools by the share of recorded verdicts that are checkmarks. "
-        "For example, ✓ ✓ ✗ for one criterion gives 2/3. Individual model tabs sort by total "
-        "checkmarks. The numbers under the column headings show how many criteria each part has.",
+        '<div class="qpda-tiles">',
+        *(f"<div><span>{label}</span><strong>{value:,}</strong></div>" for label, value in tiles),
+        "</div>",
         "",
-        "Out-of-scope parts and skipped reviews contribute no votes. Disputed checkmarks still count. "
-        "An em dash (—) marks missing data.",
+        f'<p class="qpda-legend">Share of criteria met: {legend}</p>',
         "",
-        "[Paper citations from OpenAlex](#paper-citations-from-openalex)",
+        '??? note "How the score is computed"',
+        "",
+        "    *All models* ranks tools by the share of recorded verdicts that are checkmarks. "
+        "For example, ✓ ✓ ✗ for one criterion gives 2/3. Hover over a cell for the counts. "
+        "The tabs of individual models sort by total checkmarks.",
+        "",
+        "    Tools reviewed by more models have more verdicts, so compare shares, not counts. "
+        "The numbers under the column headings show how many criteria each part has.",
+        "",
+        "    Out-of-scope parts and skipped reviews contribute no votes. "
+        "Disputed checkmarks still count. "
+        "An em dash (—) marks missing data. Citation counts come from OpenAlex.",
         "",
     ]
-    total_criteria = sum(len(part.criteria) for part in partlist.parts)
     header = [
         "Tool",
-        f"Total <small>({total_criteria})</small>",
-        *(f"{part.title} <small>({len(part.criteria)})</small>" for part in partlist.parts),
+        f"Overall <small>({total_criteria})</small>",
+        *(_part_heading(part) for part in partlist.parts),
     ]
     for index, (title, group) in enumerate(panels):
-        rows = _overview_rows(partlist, entries, group, show_denominator=index == 0)
-        table = _table(header, rows)
+        rows = _overview_rows(partlist, entries, group, all_models=index == 0)
+        if index == 0:
+            table = _table(
+                [*header, "Cited by"],
+                [[*row, _citations(entry, profiles[entry.tool])] for row, entry in rows],
+            )
+        else:
+            table = _table(header, [row for row, _ in rows])
         lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
-    papers: list[list[str]] = []
-    for entry in entries:
-        profile = profiles[entry.tool]
-        counts = (
-            {paper.doi: str(paper.cited_by_count) for paper in profile.papers} if profile else {}
-        )
-        papers.extend(
-            [entry.title, f"[{doi}](https://doi.org/{doi})", counts.get(doi, MISSING)]
-            for doi in entry.papers
-        )
-    return [
-        *lines,
-        "## Paper citations from OpenAlex",
-        "",
-        *_table(["Tool", "Paper (DOI)", "Cited by"], papers),
+    return lines
+
+
+def _level_range(level: int) -> str:
+    """Return the percentages a colour step covers, e.g. ``20\N{EN DASH}39%``."""
+    low = 100 * level // SCORE_LEVELS
+    high = 100 if level == SCORE_LEVELS - 1 else 100 * (level + 1) // SCORE_LEVELS - 1
+    return f"{low}\N{EN DASH}{high}%"
+
+
+def _part_heading(part: Part) -> str:
+    title = f' "{part.title}"' if part.label() != part.title else ""
+    target = f"index.md#{tab_anchor(part.title)}{title}"
+    return f"[{part.label()}]({target}) <small>({len(part.criteria)})</small>"
+
+
+def _citations(entry: ToolEntry, profile: ToolProfile | None) -> str:
+    counts = {paper.doi: paper.cited_by_count for paper in profile.papers} if profile else {}
+    links = [
+        f'[{counts[doi]:,}](https://doi.org/{doi} "{doi}")' for doi in entry.papers if doi in counts
     ]
+    return " + ".join(links) or MISSING
+
+
+def _score(ticks: int, votes: int, *, total: bool = False) -> str:
+    share = Fraction(ticks, votes)
+    level = min(SCORE_LEVELS - 1, int(share * SCORE_LEVELS))
+    percent = int(share * 100 + Fraction(1, 2))
+    kind = "qpda-score qpda-score--total" if total else "qpda-score"
+    title = f"{ticks} of {votes} verdicts are ✓"
+    return f'<span class="{kind}" data-level="{level}" title="{title}">{percent}%</span>'
 
 
 def _overview_rows(
-    partlist: Partlist, entries: list[ToolEntry], runs: list[ReviewRun], *, show_denominator: bool
-) -> list[list[str]]:
+    partlist: Partlist, entries: list[ToolEntry], runs: list[ReviewRun], *, all_models: bool
+) -> list[tuple[list[str], ToolEntry]]:
     counts: Counter[tuple[str | None, str]] = Counter()
     recorded: Counter[tuple[str | None, str]] = Counter()
+    models: dict[str, set[str]] = defaultdict(set)
     for run in runs:
         review = run.review
+        models[review.tool].add(run.model())
         ticks = sum(verdict.verdict == "✓" for verdict in review.verdicts)
         for part_id in (review.part, None):
             counts[part_id, review.tool] += ticks
@@ -480,27 +539,35 @@ def _overview_rows(
         votes = recorded[part_id, tool]
         if votes == 0:
             return MISSING
-        ticks = counts[part_id, tool]
-        if show_denominator:
-            return f"{ticks}/{votes}"
-        return str(ticks)
+        return _score(counts[part_id, tool], votes, total=part_id is None)
 
-    def total(tool: str) -> tuple[bool, Fraction | int]:
-        votes = recorded[None, tool]
-        ticks = counts[None, tool]
-        score = Fraction(ticks, votes) if show_denominator and votes else ticks
+    def name(entry: ToolEntry) -> str:
+        link = f"[{entry.title}](tool-configurations.md#{tab_anchor(entry.title)})"
+        number = len(models[entry.tool])
+        if not all_models or number == 0:
+            return link
+        plural = "model" if number == 1 else "models"
+        return f'{link} <span class="qpda-models">{number} {plural}</span>'
+
+    def rank(entry: ToolEntry) -> tuple[bool, Fraction | int]:
+        votes = recorded[None, entry.tool]
+        ticks = counts[None, entry.tool]
+        score = Fraction(ticks, votes) if all_models and votes else ticks
         return votes > 0, score
 
     return [
-        [
-            entry.tool,
-            f"**{cell(None, entry.tool)}**",
-            *(
-                cell(part.id, entry.tool) if entry.includes_in_comparison(part.id) else OUT_OF_SCOPE
-                for part in partlist.parts
-            ),
-        ]
-        for entry in sorted(entries, key=lambda entry: total(entry.tool), reverse=True)
+        (
+            [
+                name(entry),
+                cell(None, entry.tool),
+                *(
+                    cell(p.id, entry.tool) if entry.includes_in_comparison(p.id) else OUT_OF_SCOPE
+                    for p in partlist.parts
+                ),
+            ],
+            entry,
+        )
+        for entry in sorted(entries, key=rank, reverse=True)
     ]
 
 

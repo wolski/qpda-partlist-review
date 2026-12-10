@@ -68,6 +68,11 @@ class Part:
     criteria: tuple[Criterion, ...]
     features: tuple[Feature, ...]
     prepaired_rows: tuple[str, ...]
+    short_title: str | None = None
+
+    def label(self) -> str:
+        """Return the short title for narrow places such as table headers, else the title."""
+        return self.short_title or self.title
 
     def criterion_ids(self) -> tuple[str, ...]:
         """Return the criterion ids in part-list order."""
@@ -187,6 +192,7 @@ def _part(data: dict[str, object], where: str, vocabularies: dict[str, Vocabular
         criteria=criteria,
         features=features,
         prepaired_rows=texts(data, "prepaired_rows", where, optional=True),
+        short_title=optional_text(data, "short_title", where),
     )
 
 
