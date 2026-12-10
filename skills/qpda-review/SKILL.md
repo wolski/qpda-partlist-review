@@ -49,7 +49,7 @@ Read `./input/scope.json` for the exact strings to use as labels in `qpda.featur
    - Copy the row label exactly. Several entry points for one row go into one `implementation`, the main one first.
    - A method of this part that no row covers goes under `new_features`, with a neutral label naming the method, not the tool's function name (for example "variance-stabilising normalisation", not "normalizeVSN"). The maintainers decide whether it joins the part list.
 6. **Judge each criterion** of the part:
-   - **STD** (rOpenSci standards): read each cited code in `references/standards/general.md`, `eda.md` or `regression.md`. Standards are "should, where applicable" recommendations: ✓ when the part's main functions meet the cited codes, ✗ naming the specific gap.
+   - **STD** (rOpenSci standards): Open the standards linked from the criterion in the part list. Each link gives a bundled file and the line where the standard starts. Read that entry and any applicable subpoints. Standards are "should, where applicable" recommendations: ✓ when the part's main functions meet the cited codes, ✗ naming the specific gap.
    - **UNB** (unbiasedness): trace whether group labels (condition, group, contrast factor) enter this step before testing. Read the signature and the body. If they do, check whether the tool accounts for it, and where.
    - **PRV** (provenance): inspect what the output object or files actually contain, from the code that builds them, the tests, or a vignette.
    - **REP**, **UNC**: candidate families; judge them the same way.

@@ -5,6 +5,9 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+import pytest
+
+from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.sync import SKILLS, STANDARDS_URL, sync
 from support import REPO_ROOT, replace_in
 
@@ -29,7 +32,7 @@ def test_both_skills_get_the_same_partlist_reference(repo: Path) -> None:
     assert "## Normalisation\n\n- id: `normalisation`\n" in parts
     assert (
         "- **Normalisation method documentation** (`NRM-STD-DOC`) (STD, agreed): Each method is documented with a primary reference. "
-        "Standards: G1.0, G1.3.\n"
+        "Standards: [G1.0](standards/general.md#L3), [G1.3](standards/general.md#L4).\n"
     ) in parts
     assert "- **Reuse of interface settings** (`UI-REP-EXPORT`) (REP, candidate): " in parts
     assert "Standards: none." in parts
@@ -72,6 +75,12 @@ def test_docs_pages_are_tables_for_readers(repo: Path) -> None:
     )
     assert "| median centring |  |" in features
     assert "## UI\n\nNo feature rows yet.\n" in features
+
+
+def test_sync_requires_a_local_entry_for_each_cited_standard(repo: Path) -> None:
+    replace_in(repo / "standards/general.md", "[**G1.3**]{#G1_3}", "G1.3")
+    with pytest.raises(QpdaError, match=r"standards missing from standards/: G1\.3"):
+        sync(repo)
 
 
 def test_check_reports_drift_without_writing(repo: Path) -> None:

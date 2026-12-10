@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
+from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import Part, Partlist, load_partlist
 
 SKILLS = ("qpda-review", "qpda-adversary-review")
@@ -11,6 +13,9 @@ SKILLS = ("qpda-review", "qpda-adversary-review")
 
 STANDARDS_DIR = "standards"
 """Folder of the vendored standards text, at the root and in each skill's references."""
+
+STANDARD_ENTRY = re.compile(r"^\s*- \[\*\*([A-Z]+\d+\.\d+[a-z]*)\*\*\]\{#[^}]+\}")
+"""Start of a standard or sub-standard in the vendored rOpenSci Markdown."""
 
 STANDARDS_URL = "https://stats-devguide.ropensci.org/standards.html"
 """Published rOpenSci standards chapter."""
@@ -41,10 +46,20 @@ def render_pages(partlist: Partlist) -> dict[str, str]:
 def expected_files(root: Path) -> dict[Path, bytes]:
     """Return every file ``sync`` maintains under ``root``, with its expected content."""
     partlist = load_partlist(root)
-    reference = _partlist_reference(partlist).encode("utf-8")
     standards = {
         path.name: path.read_bytes() for path in sorted((root / STANDARDS_DIR).glob("*.md"))
     }
+    locations = _standard_locations(standards)
+    cited_codes = {
+        code
+        for part in partlist.parts
+        for criterion in part.criteria
+        for code in criterion.standards
+    }
+    missing = sorted(cited_codes - locations.keys())
+    if missing:
+        raise QpdaError(f"rOpenSci standards missing from {STANDARDS_DIR}/: {', '.join(missing)}")
+    reference = _partlist_reference(partlist, locations).encode("utf-8")
     files = {
         root / "docs" / name: text.encode("utf-8") for name, text in render_pages(partlist).items()
     }
@@ -87,7 +102,16 @@ def sync(root: Path, check: bool = False) -> list[Path]:
     return sorted(drift + stale)
 
 
-def _partlist_reference(partlist: Partlist) -> str:
+def _standard_locations(standards: dict[str, bytes]) -> dict[str, str]:
+    locations: dict[str, str] = {}
+    for name, content in standards.items():
+        for number, line in enumerate(content.decode("utf-8").splitlines(), start=1):
+            if match := STANDARD_ENTRY.match(line):
+                locations[match[1]] = f"{STANDARDS_DIR}/{name}#L{number}"
+    return locations
+
+
+def _partlist_reference(partlist: Partlist, locations: dict[str, str]) -> str:
     lines = ["# Part list", "", COMMENT, ""]
     for part in partlist.parts:
         lines += [
@@ -98,7 +122,7 @@ def _partlist_reference(partlist: Partlist) -> str:
             "",
             "### Criteria",
             "",
-            *_criteria_bullets(part),
+            *_criteria_bullets(part, locations),
             "",
             "### Feature rows",
             "",
@@ -119,11 +143,11 @@ def _partlist_reference(partlist: Partlist) -> str:
     return "\n".join(lines)
 
 
-def _criteria_bullets(part: Part) -> list[str]:
+def _criteria_bullets(part: Part, locations: dict[str, str]) -> list[str]:
     return [
         f"- {criterion.markdown_label()} ({criterion.family}, {criterion.status}): "
         f"{criterion.statement} "
-        f"Standards: {', '.join(criterion.standards) or 'none'}."
+        f"Standards: {', '.join(f'[{code}]({locations[code]})' for code in criterion.standards) or 'none'}."
         for criterion in part.criteria
     ]
 
