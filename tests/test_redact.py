@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
@@ -11,7 +12,9 @@ from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.redact import (
     codex_replacements,
     default_replacements,
+    pi_endpoint_replacements,
     redact_file,
+    redact_pi_settings,
     redact_text,
 )
 from support import BETA_RUN, CODEX_ACCOUNT_ID, CODEX_RUN, CODEX_USER_ID, DATA
@@ -98,3 +101,23 @@ def test_repository_folder_is_replaced(tmp_path: Path) -> None:
     replacements = default_replacements(run_dir, home=home, repository=repository)
     text, _ = redact_text(f"skill at {repository}/skills/x and {home}/.cache", replacements)
     assert text == "skill at <repository>/skills/x and <home>/.cache"
+
+
+def test_pi_provider_settings_are_redacted_from_command_output(tmp_path: Path) -> None:
+    endpoint = "http://private.example.org:8000/v1"
+    settings = {"providers": {"local-model": {"baseUrl": endpoint, "apiKey": "none"}}}
+    (tmp_path / "models.json").write_text(json.dumps(settings), encoding="utf-8")
+    prompt = json.dumps({"message": {"role": "user", "content": "Review the tool"}})
+    result = f"Settings:\n{json.dumps(settings)}\nReferenced host: private.example.org\nnone"
+    record = {"message": {"role": "toolResult", "content": [{"type": "text", "text": result}]}}
+    session = tmp_path / "session.jsonl"
+    session.write_text(f"{prompt}\n{json.dumps(record)}\n", encoding="utf-8")
+
+    redact_pi_settings(session, pi_endpoint_replacements(tmp_path))
+
+    kept_prompt, cleaned_result = session.read_text(encoding="utf-8").splitlines()
+    assert kept_prompt == prompt
+    assert json.loads(cleaned_result)["message"]["content"][0]["text"] == (
+        'Settings:\n{"providers": {"local-model": {"baseUrl": "<pi-provider-url>", '
+        '"apiKey": "<pi-provider-key>"}}}\nReferenced host: <pi-provider-host>\nnone'
+    )

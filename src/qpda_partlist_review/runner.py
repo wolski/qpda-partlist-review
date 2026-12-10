@@ -27,7 +27,13 @@ from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.prompts import PromptKind, render_prompt
-from qpda_partlist_review.redact import codex_replacements, default_replacements, redact_file
+from qpda_partlist_review.redact import (
+    codex_replacements,
+    default_replacements,
+    pi_endpoint_replacements,
+    redact_file,
+    redact_pi_settings,
+)
 from qpda_partlist_review.reports import (
     ADVERSARY_FILE,
     REPORT_FILE,
@@ -612,7 +618,7 @@ def run(
     started = time.time()
     _execute(command, run_dir, environment, timeout_s)
     duration = time.time() - started
-    _collect(root, tool, part, harness, checked, run_dir, destination, home, started)
+    _collect(root, tool, part, harness, checked, run_dir, destination, home, agent_dir, started)
     cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
     info = RunInfo(
         harness=harness,
@@ -707,6 +713,7 @@ def _collect(
     run_dir: Path,
     destination: Path,
     codex_home: Path,
+    pi_agent_dir: Path,
     started: float,
 ) -> None:
     name = REPORT_FILE if checked is None else ADVERSARY_FILE
@@ -740,6 +747,10 @@ def _collect(
     for source, target in ((produced, destination / name), (session, destination / SESSION_FILE)):
         shutil.copyfile(source, target)
         redact_file(target, replacements)
+    if harness == "pi":
+        endpoints = pi_endpoint_replacements(pi_agent_dir)
+        redact_file(destination / name, endpoints)
+        redact_pi_settings(destination / SESSION_FILE, endpoints)
 
 
 def _resolve_commit(component: Component) -> str:

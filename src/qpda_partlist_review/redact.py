@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
+from typing import cast
+from urllib.parse import urlsplit
 
+from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.sessions import claude_project_name, codex_session_meta
 
 RUN_DIR_MARK = "<run-dir>"
@@ -23,6 +28,9 @@ CODEX_ID_MARKS = {
     "creator_account_id": "<codex-account-id>",
 }
 """Replacement per identifier in a Codex ``session_meta`` record."""
+
+PI_API_KEY = re.compile(r'("apiKey"\s*:\s*)"(?:[^"\\]|\\.)*"')
+"""An API key field inside a Pi tool result containing provider settings."""
 
 
 def default_replacements(
@@ -80,6 +88,53 @@ def codex_replacements(session: Path, codex_home: Path) -> dict[str, str]:
         if isinstance(value, str) and value:
             replacements[value] = mark
     return replacements
+
+
+def pi_endpoint_replacements(agent_dir: Path) -> dict[str, str]:
+    """Return redactions for endpoints in the configured Pi provider settings."""
+    settings = agent_dir / "models.json"
+    if not settings.is_file():
+        return {}
+    parsed: object = json.loads(settings.read_text(encoding="utf-8"))
+    config = as_mapping(parsed) or {}
+    providers = as_mapping(config.get("providers")) or {}
+    replacements: dict[str, str] = {}
+    for provider in providers.values():
+        endpoint = (as_mapping(provider) or {}).get("baseUrl")
+        if isinstance(endpoint, str) and (host := urlsplit(endpoint).hostname):
+            replacements[endpoint] = "<pi-provider-url>"
+            replacements[host] = "<pi-provider-host>"
+    return replacements
+
+
+def _redact_pi_tool_result(line: str) -> str:
+    record: object = json.loads(line)
+    message = as_mapping((as_mapping(record) or {}).get("message")) or {}
+    content = message.get("content")
+    if message.get("role") != "toolResult" or not isinstance(content, list):
+        return line
+    for item in cast("list[object]", content):
+        block = as_mapping(item)
+        if block is not None and isinstance(value := block.get("text"), str):
+            block["text"] = PI_API_KEY.sub(r'\1"<pi-provider-key>"', value)
+    return json.dumps(record, ensure_ascii=False) + ("\n" if line.endswith("\n") else "")
+
+
+def redact_pi_settings(session: Path, replacements: dict[str, str]) -> None:
+    """Remove printed provider settings from a Pi session while preserving the prompt."""
+    if not replacements:
+        return
+    raw = session.read_text(encoding="utf-8")
+    if not any(endpoint in raw for endpoint in replacements):
+        return
+    cleaned = "".join(
+        _redact_pi_tool_result(line)
+        if '\\"apiKey\\"' in line and any(endpoint in line for endpoint in replacements)
+        else line
+        for line in raw.splitlines(keepends=True)
+    )
+    redacted, _ = redact_text(cleaned, replacements)
+    session.write_text(redacted, encoding="utf-8")
 
 
 def redact_text(text: str, replacements: dict[str, str]) -> tuple[str, list[str]]:
