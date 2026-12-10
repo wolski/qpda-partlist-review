@@ -71,7 +71,6 @@
 ### Criteria
 
 - **Normalisation method documentation** (`NRM-STD-DOC`) (STD, agreed): Each method is documented with a primary reference and its assumptions. Standards: [G1.0](standards/general.md#L60), [G1.3](standards/general.md#L110).
-- **Normalisation without group labels, or with their effect documented** (`NRM-UNB-LABELS`) (UNB, agreed): Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test. Standards: none.
 - **Retention of unnormalised values** (`NRM-PRV-RAW`) (PRV, agreed): Unnormalised values are kept alongside normalised ones. Standards: none.
 - **Normalisation tests** (`NRM-STD-TEST`) (STD, agreed): Methods are tested for correctness against known results, with a fixed seed where random. Standards: [G5.4](standards/general.md#L484), [G5.5](standards/general.md#L502).
 
@@ -93,6 +92,8 @@
     - Scope. Uses cyclic local regression to reduce intensity-dependent differences between samples.
 - column-sum (total-abundance) scaling
     - Scope. Scales sample abundances using the sum of their measured intensities.
+- normalisation within groups (uses group labels)
+    - Scope. Normalises samples within each experimental group, using the group labels.
 
 ## Missing values
 
@@ -162,7 +163,6 @@
 ### Criteria
 
 - **Summarisation method documentation** (`SUM-STD-DOC`) (STD, agreed): Each method is documented with a primary reference and its assumptions. Standards: [G1.0](standards/general.md#L60), [G1.3](standards/general.md#L110).
-- **Summarisation without group labels** (`SUM-UNB-LABELS`) (UNB, agreed): Summarisation does not use group labels. Standards: none.
 - **Traceability of protein summaries** (`SUM-PRV-LINK`) (PRV, agreed): Each protein value keeps the link to the precursors or peptides that produced it. Standards: none.
 - **Summarisation tests** (`SUM-STD-TEST`) (STD, agreed): Methods are tested against known results and edge cases (single peptide, all missing). Standards: [G5.4](standards/general.md#L484), [G5.8a](standards/general.md#L529), [G5.8c](standards/general.md#L532).
 
@@ -185,6 +185,8 @@
     - Scope. Iteratively apportions a shared peptide's intensity between candidate proteins in proportion to their estimated abundances.
 - arithmetic mean of all eligible peptide intensities
     - Scope. Averages eligible peptide intensities within each protein and sample.
+- summarisation using group labels
+    - Scope. Rolls peptide values up to proteins using the group labels, e.g. separately per condition.
 
 ## Differential expression
 

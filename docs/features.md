@@ -10,6 +10,12 @@ Feature rows record what a tool offers. They carry no verdict: a tool is not mar
 
 A method without a row is proposed by the review as a new row. Once it is merged into the part list, it is part of the form for every tool.
 
+Many common methods are disputed or unsafe for the test that follows. A row's class marks the method, not the tool, and its caution says why:
+
+- standard (no mark): established, valid under its usual assumptions
+- disputed: widely used, but valid only under assumptions that often fail or are debated
+- unsafe: breaks the test's error control unless the tool accounts for it
+
 ## IO
 
 - reads DIA-NN output
@@ -25,57 +31,63 @@ A method without a row is proposed by the review as a new row. Once it is merged
 
 ## Filtering
 
-- filter by q-value or score
-- filter by number of peptides per protein
-- filter by detection count across all samples
-- filter by detection count per group
-- filter by counts or proportions of selected quantification-status tags
-- filter samples by number or fraction of detected features
+| Feature | Class | Caution |
+| --- | --- | --- |
+| filter by q-value or score |  |  |
+| filter by number of peptides per protein |  |  |
+| filter by detection count across all samples |  |  |
+| filter by detection count per group | unsafe | Selects features whose groups already differ, so the filter is not independent of the test statistic. [10.1073/pnas.0914005107](https://doi.org/10.1073/pnas.0914005107) |
+| filter by counts or proportions of selected quantification-status tags |  |  |
+| filter samples by number or fraction of detected features |  |  |
 
 ## Normalisation
 
-| Feature | Row in the PrePAIReD table |
-| --- | --- |
-| choice among several normalisation methods | Normalisation method choice |
-| median or mean centring |  |
-| quantile normalisation |  |
-| variance-stabilising normalisation |  |
-| robust scaling (e.g. z-score with robust estimators) |  |
-| cyclic LOESS normalisation |  |
-| column-sum (total-abundance) scaling |  |
+| Feature | Class | Caution | Row in the PrePAIReD table |
+| --- | --- | --- | --- |
+| choice among several normalisation methods |  |  | Normalisation method choice |
+| median or mean centring |  |  |  |
+| quantile normalisation | disputed | Assumes that global differences between samples are technical; can remove biological variation. [10.1186/s13059-015-0679-0](https://doi.org/10.1186/s13059-015-0679-0) |  |
+| variance-stabilising normalisation |  |  |  |
+| robust scaling (e.g. z-score with robust estimators) |  |  |  |
+| cyclic LOESS normalisation |  |  |  |
+| column-sum (total-abundance) scaling |  |  |  |
+| normalisation within groups (uses group labels) | disputed | Removes or creates between-group differences before the test. |  |
 
 ## Missing values
 
-| Feature | Row in the PrePAIReD table |
-| --- | --- |
-| matrix imputation | Imputation |
-| left-censored imputation (e.g. down-shifted normal, minimum) |  |
-| kNN or random-forest imputation |  |
-| missingness-mechanism-specific imputation, chosen per value or per protein | Per-value missingness-type-specific imputation |
-| hierarchical or within-batch imputation | Hierarchical / within-batch imputation |
-| model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout) |  |
-| constant (fixed-value) imputation |  |
-| denoising autoencoder imputation |  |
-| variational autoencoder imputation |  |
-| collaborative filtering with sample and feature embeddings |  |
+| Feature | Class | Caution | Row in the PrePAIReD table |
+| --- | --- | --- | --- |
+| matrix imputation |  |  | Imputation |
+| left-censored imputation (e.g. down-shifted normal, minimum) | disputed | Assumes values are missing because of low abundance; random draws change the variance. [10.1021/acs.jproteome.5b00981](https://doi.org/10.1021/acs.jproteome.5b00981) |  |
+| kNN or random-forest imputation |  |  |  |
+| missingness-mechanism-specific imputation, chosen per value or per protein |  |  | Per-value missingness-type-specific imputation |
+| hierarchical or within-batch imputation |  |  | Hierarchical / within-batch imputation |
+| model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout) |  |  |  |
+| constant (fixed-value) imputation | unsafe | Identical invented values shrink the variance and inflate the test statistics. [10.1021/acs.jproteome.5b00981](https://doi.org/10.1021/acs.jproteome.5b00981) |  |
+| denoising autoencoder imputation |  |  |  |
+| variational autoencoder imputation |  |  |  |
+| collaborative filtering with sample and feature embeddings |  |  |  |
 
 ## Technical-effect correction
 
-| Feature | Row in the PrePAIReD table |
-| --- | --- |
-| technical effects handled as a corrected matrix | Matrix-level technical-effect correction |
-| technical effects handled as a model term |  |
-| run-order drift correction |  |
+| Feature | Class | Caution | Row in the PrePAIReD table |
+| --- | --- | --- | --- |
+| technical effects handled as a corrected matrix | disputed | A test on the corrected matrix overstates confidence when groups are unbalanced across batches. [10.1093/biostatistics/kxv027](https://doi.org/10.1093/biostatistics/kxv027) | Matrix-level technical-effect correction |
+| technical effects handled as a model term |  |  |  |
+| run-order drift correction |  |  |  |
 
 ## Summarisation
 
-- sum or top-N
-- median polish or Tukey's median polish
-- MaxLFQ
-- robust linear model per protein
-- peptide-level model without summarisation
-- iterative proportional redistribution of shared peptide intensities
-- arithmetic mean of all eligible peptide intensities
+| Feature | Class | Caution |
+| --- | --- | --- |
+| sum or top-N |  |  |
+| median polish or Tukey's median polish |  |  |
+| MaxLFQ |  |  |
+| robust linear model per protein |  |  |
+| peptide-level model without summarisation |  |  |
+| iterative proportional redistribution of shared peptide intensities |  |  |
+| arithmetic mean of all eligible peptide intensities |  |  |
+| summarisation using group labels | disputed | Protein values built per condition carry the group difference into the test. |
 
 ## Differential expression
 

@@ -8,10 +8,10 @@ A tool is reviewed one part at a time. Each part has its own criteria and featur
 | --- | --- | --- | --- |
 | IO (`io`) | Reading quantification tables (precursor, peptide, protein) from quantification software and writing results. | [3](criteria.md#io) | [10](features.md#io) |
 | Filtering (`filtering`) | Removing precursors, peptides, proteins or samples by score, detection count or other rules before analysis. | [4](criteria.md#filtering) | [6](features.md#filtering) |
-| Normalisation (`normalisation`) | Making intensities comparable across samples. | [4](criteria.md#normalisation) | [7](features.md#normalisation) |
+| Normalisation (`normalisation`) | Making intensities comparable across samples. | [3](criteria.md#normalisation) | [8](features.md#normalisation) |
 | Missing values (`missing_values`) | Handling values that are not observed, by imputing a matrix or within the statistical model. | [5](criteria.md#missing-values) | [10](features.md#missing-values) |
 | Technical-effect correction (`technical_effects`) | Batch, run-order drift and other technical effects, as a corrected matrix or as a model term. | [4](criteria.md#technical-effect-correction) | [3](features.md#technical-effect-correction) |
-| Summarisation (`summarisation`) | Rolling precursor or peptide values up to proteins. | [4](criteria.md#summarisation) | [7](features.md#summarisation) |
+| Summarisation (`summarisation`) | Rolling precursor or peptide values up to proteins. | [3](criteria.md#summarisation) | [8](features.md#summarisation) |
 | Differential expression (`differential_expression`) | Testing differences between conditions and reporting effect sizes and their uncertainty. | [6](criteria.md#differential-expression) | [8](features.md#differential-expression) |
 | Transparency (`transparency`) | What a user can see and trace about the processing of their data. | [3](criteria.md#transparency) | [4](features.md#transparency) |
 | Workflow (`workflow`) | Running a full analysis from inputs to results. | [3](criteria.md#workflow) | [5](features.md#workflow) |

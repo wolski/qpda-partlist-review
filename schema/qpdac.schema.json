@@ -75,12 +75,18 @@
     "feature": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "label", "description", "prepaired_row", "terms"],
+      "required": ["id", "label", "description", "prepaired_row", "class", "caution", "references", "terms"],
       "properties": {
         "id": { "$ref": "#/$defs/nullableString" },
         "label": { "type": "string" },
         "description": { "$ref": "#/$defs/nullableString" },
         "prepaired_row": { "$ref": "#/$defs/nullableString" },
+        "class": {
+          "enum": ["standard", "disputed", "unsafe"],
+          "description": "The method's standing: established; valid only under assumptions that often fail; known to break the test's error control unless the tool accounts for it."
+        },
+        "caution": { "$ref": "#/$defs/nullableString", "description": "Why the method is disputed or unsafe; null for standard rows." },
+        "references": { "type": "array", "items": { "type": "string" }, "description": "DOIs behind the caution." },
         "terms": {
           "type": "array",
           "items": {

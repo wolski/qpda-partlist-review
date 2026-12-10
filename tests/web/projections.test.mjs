@@ -48,6 +48,8 @@ test('a part lists one answer per model in model order, and leaves excluded tool
   const [documentation] = view.reasons
   assert.deepEqual(documentation.reasons.map(reason => `${reason.tool.id}/${reason.model.label}`), ['alpha/codex-gpt', 'alpha/pi-qwen', 'beta/codex-gpt'])
   const median = view.features[0]
+  assert.deepEqual([median.featureClass, median.caution, median.references], ['disputed', 'Assumes few changes.', ['10.1/x']])
+  assert.equal(view.proposed[0].featureClass, 'standard')
   assert.deepEqual(median.cells[0].map(mark => mark.kind), ['found', 'unclear'])
   assert.deepEqual(median.cells[1].map(mark => mark.kind), ['not found', 'missing'])
   assert.deepEqual(view.proposed.map(row => row.label), ['robust z-score'])
@@ -98,6 +100,8 @@ test('the catalog filters features and terms by every word of the search', () =>
   assert.deepEqual(queryWords('  MedianNormalization  scaling '), ['median', 'normalization', 'scaling'])
   assert.deepEqual(catalogFeatures(DATA, 'median scaling', '').map(section => section.part.id), ['normalisation'])
   assert.deepEqual(catalogFeatures(DATA, 'median', 'ui'), [])
+  assert.deepEqual(catalogFeatures(DATA, 'disputed', '').map(section => section.features.length), [1])
+  assert.deepEqual(catalogFeatures(DATA, 'standard', ''), [])
   assert.equal(catalogFeatures(DATA, '', '')[0].features[0].references[0].term.label, 'MedianNormalization')
   assert.deepEqual(catalogTerms(DATA, 'quantiles').map(entry => entry.term.id), ['T2'])
 })

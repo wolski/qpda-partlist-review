@@ -3,6 +3,7 @@ import type { TemplateResult } from '../../shared/lit.js'
 import { repositoryFile } from '../links.js'
 import { catalogFeatures, catalogTerms } from '../projections/catalog.js'
 import type { CatalogFeature } from '../projections/catalog.js'
+import { featureClassMark, referenceLinks } from '../render/feature-class.js'
 import { routeHash } from '../routes.js'
 import type { Export, Route } from '../types.js'
 
@@ -24,6 +25,9 @@ function featureRow ({ feature, references }: CatalogFeature): TemplateResult {
       ? '—'
       : references.map(ref => html`<div><a href=${routeHash({ view: 'catalog', mode: 'terms', term: { snapshot: ref.snapshot, id: ref.id } })}>${ref.term?.label ?? ref.id}</a>
           <small>${ref.relation === 'exact' ? 'Exact match' : `${ref.relation} term`}</small></div>`)}</td>
+    <td>${feature.class === 'standard'
+      ? ''
+      : html`${featureClassMark(feature.class, feature.caution)}<small>${feature.caution}${referenceLinks(feature.references)}</small>`}</td>
   </tr>`
 }
 
@@ -62,7 +66,7 @@ export function catalogView (data: Export, route: CatalogRoute, state: CatalogSt
             <p>${section.part.covers}</p>
             <div class="table-scroll">
               <table class="plain">
-                <thead><tr><th scope="col">Feature</th><th scope="col">What to look for</th><th scope="col">PSI references</th></tr></thead>
+                <thead><tr><th scope="col">Feature</th><th scope="col">What to look for</th><th scope="col">PSI references</th><th scope="col">Class</th></tr></thead>
                 <tbody>${section.features.map(featureRow)}</tbody>
               </table>
             </div>

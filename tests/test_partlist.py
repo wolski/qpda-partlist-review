@@ -50,6 +50,47 @@ def test_feature_metadata_resolves_to_the_pinned_catalog() -> None:
     assert ref.term.psi_ms_relation == "related"
 
 
+def test_feature_rows_carry_a_class_caution_and_references(repo: Path) -> None:
+    replace_in(
+        repo / "config/parts/normalisation.yaml",
+        "  - label: median centring",
+        "  - label: median centring\n    class: disputed\n    caution: Assumes few changes.\n"
+        "    references: [10.1/x]",
+    )
+    choice, median = load_partlist(repo).part("normalisation").features
+    assert (choice.feature_class, choice.caution, choice.references) == ("standard", None, ())
+    assert (median.feature_class, median.caution) == ("disputed", "Assumes few changes.")
+    assert median.references == ("10.1/x",)
+
+
+@pytest.mark.parametrize(
+    ("addition", "message"),
+    [
+        ("\n    class: risky", "is not one of"),
+        ("\n    class: unsafe", "caution is required exactly for disputed and unsafe rows"),
+        ("\n    caution: Use with care.", "caution is required exactly for disputed and unsafe"),
+    ],
+)
+def test_invalid_feature_class_is_rejected(repo: Path, addition: str, message: str) -> None:
+    replace_in(
+        repo / "config/parts/normalisation.yaml",
+        "  - label: median centring",
+        f"  - label: median centring{addition}",
+    )
+    with pytest.raises(QpdaError, match=message):
+        load_partlist(repo)
+
+
+def test_a_retired_criterion_cannot_stay_a_criterion(repo: Path) -> None:
+    replace_in(
+        repo / "config/parts/normalisation.yaml",
+        "criteria:\n",
+        "retired_criteria: [NRM-PRV-RAW]\ncriteria:\n",
+    )
+    with pytest.raises(QpdaError, match="NRM-PRV-RAW still a criterion"):
+        load_partlist(repo)
+
+
 def test_a_feature_cannot_link_to_an_unknown_snapshot(repo: Path) -> None:
     part = repo / "config/parts/normalisation.yaml"
     replace_in(

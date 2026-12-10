@@ -29,11 +29,24 @@ def _score(data: dict[str, Any], model: str | None, tool: str, part: str | None)
 
 
 def test_export_matches_the_schema(repo: Path) -> None:
+    replace_in(
+        repo / "config/parts/normalisation.yaml",
+        "  - label: median centring",
+        "  - label: median centring\n    class: unsafe\n    caution: Breaks the test.\n"
+        "    references: [10.1/x]",
+    )
     data = _export(repo)
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     jsonschema.validate(data, schema, cls=jsonschema.Draft202012Validator)
     assert data["build"] == {"commit": None, "dirty": None, "generated": "2026-12-10T17:00:00Z"}
     assert data["standards"]["pages"]["G1.0"] == "ropensci-general.md#G1_0"
+    choice, median = data["parts"][0]["features"]
+    assert (choice["class"], choice["caution"], choice["references"]) == ("standard", None, [])
+    assert (median["class"], median["caution"], median["references"]) == (
+        "unsafe",
+        "Breaks the test.",
+        ["10.1/x"],
+    )
 
 
 def test_scores_count_checkmarks_per_model_tool_and_part(repo: Path) -> None:

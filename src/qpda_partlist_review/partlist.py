@@ -30,6 +30,10 @@ PARTLIST_FILE = "config/partlist.yaml"
 STATUSES = ("agreed", "candidate")
 """Allowed criterion statuses."""
 
+FEATURE_CLASSES = ("standard", "disputed", "unsafe")
+"""Classes of a feature row's method: established; valid only under assumptions that often
+fail; known to break the test's error control unless the tool accounts for it."""
+
 
 @dataclass(frozen=True)
 class Criterion:
@@ -56,6 +60,12 @@ class Feature:
     id: str | None = None
     description: str | None = None
     psi_terms: tuple[TermReference, ...] = ()
+    feature_class: str = "standard"
+    """One of ``FEATURE_CLASSES``; ``class`` in the part file."""
+    caution: str | None = None
+    """Why the method is disputed or unsafe; required exactly for those classes."""
+    references: tuple[str, ...] = ()
+    """DOIs behind the caution."""
 
 
 @dataclass(frozen=True)
@@ -69,6 +79,9 @@ class Part:
     features: tuple[Feature, ...]
     prepaired_rows: tuple[str, ...]
     short_title: str | None = None
+    retired_criteria: tuple[str, ...] = ()
+    """Former criteria of the part: existing reports may hold verdicts for them, which are
+    read and dropped."""
 
     def label(self) -> str:
         """Return the short title for narrow places such as table headers, else the title."""
@@ -174,17 +187,16 @@ def load_partlist(root: Path) -> Partlist:
 def _part(data: dict[str, object], where: str, vocabularies: dict[str, Vocabulary]) -> Part:
     criteria = tuple(_criterion(item, label) for item, label in mappings(data, "criteria", where))
     features = tuple(
-        Feature(
-            label=text(item, "label", label),
-            prepaired_row=optional_text(item, "prepaired_row", label),
-            id=optional_text(item, "id", label),
-            description=optional_text(item, "description", label),
-            psi_terms=term_references(item, label, vocabularies),
-        )
+        _feature(item, label, vocabularies)
         for item, label in mappings(data, "features", where, optional=True)
     )
     unique([feature.label for feature in features], "feature label", where)
     unique([feature.id for feature in features if feature.id is not None], "feature id", where)
+    retired = texts(data, "retired_criteria", where, optional=True)
+    unique(list(retired), "retired criterion", where)
+    active = {criterion.id for criterion in criteria}.intersection(retired)
+    if active:
+        raise QpdaError(f"{where}.retired_criteria: {', '.join(sorted(active))} still a criterion")
     return Part(
         id=text(data, "id", where),
         title=text(data, "title", where),
@@ -193,6 +205,26 @@ def _part(data: dict[str, object], where: str, vocabularies: dict[str, Vocabular
         features=features,
         prepaired_rows=texts(data, "prepaired_rows", where, optional=True),
         short_title=optional_text(data, "short_title", where),
+        retired_criteria=retired,
+    )
+
+
+def _feature(data: dict[str, object], where: str, vocabularies: dict[str, Vocabulary]) -> Feature:
+    feature_class = one_of(
+        optional_text(data, "class", where) or "standard", FEATURE_CLASSES, f"{where}.class"
+    )
+    caution = optional_text(data, "caution", where)
+    if (caution is None) != (feature_class == "standard"):
+        raise QpdaError(f"{where}: a caution is required exactly for disputed and unsafe rows")
+    return Feature(
+        label=text(data, "label", where),
+        prepaired_row=optional_text(data, "prepaired_row", where),
+        id=optional_text(data, "id", where),
+        description=optional_text(data, "description", where),
+        psi_terms=term_references(data, where, vocabularies),
+        feature_class=feature_class,
+        caution=caution,
+        references=texts(data, "references", where, optional=True),
     )
 
 

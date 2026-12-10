@@ -65,7 +65,7 @@ export const DATA = {
       covers: 'Scaling samples.',
       yaml: 'id: normalisation\n',
       criteria: [criterion('NRM-DOC', 'Documentation'), criterion('NRM-TEST', 'Tests')],
-      features: [{ id: 'median', label: 'median centring', description: 'Centre on the median.', prepaired_row: null, terms: [{ snapshot: 'psi', id: 'T1', relation: 'exact' }] }]
+      features: [{ id: 'median', label: 'median centring', description: 'Centre on the median.', prepaired_row: null, class: 'disputed', caution: 'Assumes few changes.', references: ['10.1/x'], terms: [{ snapshot: 'psi', id: 'T1', relation: 'exact' }] }]
     },
     {
       id: 'ui',

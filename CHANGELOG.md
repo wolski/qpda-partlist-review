@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Mark feature rows whose method is disputed or unsafe for the test that follows, e.g. per-group detection filters and constant imputation, with a caution and references; the features guide, the Comparison and the Parts catalog show the mark.
+- Retire the group-label criteria of normalisation and summarisation (NRM-UNB-LABELS, SUM-UNB-LABELS) into disputed feature rows. Existing reports keep their verdicts on the two, which no longer count towards any score.
 - Publish the pinned copy of the rOpenSci standards that reviewers read as three guide pages, and link every cited standard there, from the criteria guide, the QPDA standards page and the Comparison, instead of the live rOpenSci site.
 - Add the QPDA standards page: for each of the 18 criteria without an rOpenSci standard, why it matters, what typically earns a ✗, and references. The criteria guide and the Comparison link each such criterion to it.
 - Rename seven more criteria so their titles state what a ✓ asserts, e.g. "Calibrated and reported uncertainty" and "Recorded input provenance".

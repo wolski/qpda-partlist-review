@@ -76,6 +76,25 @@ def test_docs_pages_are_tables_for_readers(repo: Path) -> None:
     assert "## UI\n\nNo feature rows yet.\n" in features
 
 
+def test_features_page_marks_disputed_and_unsafe_rows(repo: Path) -> None:
+    replace_in(
+        repo / "config/parts/normalisation.yaml",
+        "  - label: median centring",
+        "  - label: median centring\n    class: disputed\n    caution: Assumes few changes.\n"
+        "    references: [10.1/x]",
+    )
+    sync(repo)
+    features = (repo / "docs" / "features.md").read_text(encoding="utf-8")
+    assert "| Feature | Class | Caution | Row in the PrePAIReD table |" in features
+    assert "| choice among several normalisation methods |  |  | Normalisation method choice |" in (
+        features
+    )
+    assert (
+        "| median centring | disputed | Assumes few changes. [10.1/x](https://doi.org/10.1/x) |  |"
+        in features
+    )
+
+
 def test_sync_requires_a_local_entry_for_each_cited_standard(repo: Path) -> None:
     replace_in(repo / "standards/general.md", "[**G1.3**]{#G1_3}", "G1.3")
     with pytest.raises(QpdaError, match=r"standards missing from standards/: G1\.3"):

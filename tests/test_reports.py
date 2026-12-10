@@ -112,6 +112,23 @@ def test_load_adversary(repo: Path) -> None:
     assert adversary.not_run == ("none",)
 
 
+def test_verdicts_and_checks_on_retired_criteria_are_dropped(repo: Path) -> None:
+    part = repo / "config/parts/normalisation.yaml"
+    replace_in(
+        part,
+        "  - id: NRM-UNC-REPORT\n    title: Calibration and reporting of uncertainty\n"
+        "    family: UNC\n    status: candidate\n"
+        "    statement: Reported uncertainty is calibrated and documented.\n    standards: []\n",
+        "",
+    )
+    replace_in(part, "criteria:\n", "retired_criteria: [NRM-UNC-REPORT]\ncriteria:\n")
+    partlist = load_partlist(repo)
+    review = load_review(repo / ALPHA_RUN / "report.md", partlist)
+    assert [v.criterion for v in review.verdicts] == ["NRM-STD-DOC", "NRM-PRV-RAW"]
+    adversary = load_adversary(repo / ALPHA_ADVERSARY_RUN / "adversary.md", partlist)
+    assert [c.criterion for c in adversary.verdict_checks] == ["NRM-STD-DOC", "NRM-PRV-RAW"]
+
+
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [

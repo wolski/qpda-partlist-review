@@ -2,6 +2,7 @@ import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { guideAnchor, guidePage, reportPage, slug } from '../links.js'
 import { partView, sortRows, SYMBOLS } from '../projections/comparison.js'
+import { featureClassMark } from '../render/feature-class.js'
 import type { FeatureMark, FeatureRow, Mark, Sort } from '../projections/comparison.js'
 import type { Cell } from '../projections/overview.js'
 import { routeHash } from '../routes.js'
@@ -50,7 +51,7 @@ function featureTable (heading: string, rows: FeatureRow[], tools: Tool[], chose
         <tbody>
           ${rows.map(row => html`
             <tr>
-              <th scope="row">${row.label}${row.description ? html`<small>${row.description}</small>` : nothing}</th>
+              <th scope="row">${row.label}${featureClassMark(row.featureClass, row.caution)}${row.description ? html`<small>${row.description}</small>` : nothing}</th>
               ${row.cells.map((marks, index) => html`<td class=${tools[index]?.id === chosen ? 'chosen' : ''}>${marks.map(featureMark)}</td>`)}
             </tr>`)}
         </tbody>
@@ -87,6 +88,8 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
             <tr><td>no</td><td>feature not found</td></tr>
             <tr><td>?</td><td>the reviewer could not decide</td></tr>
             <tr><td>${DISPUTED}</td><td>an adversary review disputes the answer</td></tr>
+            <tr><td>${featureClassMark('disputed', null)}</td><td>feature row: a widely used method, valid only under assumptions that often fail; hover for the caution</td></tr>
+            <tr><td>${featureClassMark('unsafe', null)}</td><td>feature row: a method that breaks the test's error control unless the tool accounts for it</td></tr>
             <tr><td>—</td><td>no review yet</td></tr>
           </tbody>
         </table>

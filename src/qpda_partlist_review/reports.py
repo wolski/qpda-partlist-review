@@ -261,6 +261,7 @@ def load_review(path: Path, partlist: Partlist) -> Review:
         The review.
 
     The optional ``defects``, ``features`` and ``new_features`` lists are empty when absent.
+    Verdicts on retired criteria of the part are dropped.
     Archived proposals remain readable if their labels have since become feature rows.
 
     Raises:
@@ -277,7 +278,7 @@ def load_review(path: Path, partlist: Partlist) -> Review:
             verdict=one_of(text(item, "verdict", label), VERDICTS, f"{label}.verdict"),
             reason=text(item, "reason", label),
         )
-        for item, label in mappings(header, "verdicts", where)
+        for item, label in _current(mappings(header, "verdicts", where), part)
     )
     unique([verdict.criterion for verdict in verdicts], "verdict for criterion", where)
     features = tuple(
@@ -322,7 +323,7 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
         partlist: Part list to validate the part and criterion ids against.
 
     Returns:
-        The adversary review.
+        The adversary review, without checks on retired criteria of the part.
 
     Raises:
         QpdaError: If a key is missing, an outcome value is not allowed, or a criterion does not
@@ -338,7 +339,7 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
             outcome=one_of(text(item, "outcome", label), VERDICT_OUTCOMES, f"{label}.outcome"),
             reason=text(item, "reason", label),
         )
-        for item, label in mappings(header, "verdict_checks", where)
+        for item, label in _current(mappings(header, "verdict_checks", where), part)
     )
     unique([check.criterion for check in verdict_checks], "check for criterion", where)
     return AdversaryReview(
@@ -364,6 +365,15 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
         ),
         not_run=texts(header, "not_run", where, optional=True),
     )
+
+
+def _current(
+    items: list[tuple[dict[str, object], str]], part: Part
+) -> list[tuple[dict[str, object], str]]:
+    """Drop entries on retired criteria of ``part``, which reports written before still hold."""
+    return [
+        (item, label) for item, label in items if item.get("criterion") not in part.retired_criteria
+    ]
 
 
 def _criterion(data: dict[str, object], where: str, part: Part) -> str:

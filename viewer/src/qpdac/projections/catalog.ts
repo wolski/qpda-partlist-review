@@ -48,6 +48,7 @@ export function catalogFeatures (data: Export, query: string, partId: string): C
           references: feature.terms.map(ref => ({ snapshot: ref.snapshot, id: ref.id, relation: ref.relation, term: terms.get(key(ref.snapshot, ref.id)) }))
         }))
         .filter(({ feature, references }) => matches(words, part.title, part.id, feature.id, feature.label, feature.description, feature.prepaired_row,
+          feature.class === 'standard' ? null : feature.class, feature.caution,
           ...references.flatMap(ref => [ref.id, ref.term?.label, ref.term?.synonyms, ref.term?.definition])))
     }))
     .filter(section => section.features.length > 0)

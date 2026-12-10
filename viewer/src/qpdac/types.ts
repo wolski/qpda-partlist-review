@@ -17,11 +17,19 @@ export interface Criterion {
 
 export interface TermReference { snapshot: string; id: string; relation: string }
 
+/** A method's standing: established; valid only under assumptions that often fail; known to break the test's error control. */
+export type FeatureClass = 'standard' | 'disputed' | 'unsafe'
+
 export interface Feature {
   id: string | null
   label: string
   description: string | null
   prepaired_row: string | null
+  class: FeatureClass
+  /** Why the method is disputed or unsafe; null for standard rows. */
+  caution: string | null
+  /** DOIs behind the caution. */
+  references: string[]
   terms: TermReference[]
 }
 

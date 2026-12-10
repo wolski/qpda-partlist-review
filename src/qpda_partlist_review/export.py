@@ -120,6 +120,9 @@ def _part(root: Path, part: Part) -> Json:
                 "label": feature.label,
                 "description": feature.description,
                 "prepaired_row": feature.prepaired_row,
+                "class": feature.feature_class,
+                "caution": feature.caution,
+                "references": list(feature.references),
                 "terms": [
                     {"snapshot": ref.snapshot, "id": ref.term.id, "relation": ref.relation}
                     for ref in feature.psi_terms

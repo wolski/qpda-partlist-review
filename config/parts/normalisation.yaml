@@ -2,6 +2,7 @@ id: normalisation
 title: Normalisation
 covers: Making intensities comparable across samples.
 prepaired_rows: [Normalisation method choice]
+retired_criteria: [NRM-UNB-LABELS]
 criteria:
   - id: NRM-STD-DOC
     title: Normalisation method documentation
@@ -9,12 +10,6 @@ criteria:
     status: agreed
     statement: Each method is documented with a primary reference and its assumptions.
     standards: [G1.0, G1.3]
-  - id: NRM-UNB-LABELS
-    title: Normalisation without group labels, or with their effect documented
-    family: UNB
-    status: agreed
-    statement: Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test.
-    standards: []
   - id: NRM-PRV-RAW
     title: Retention of unnormalised values
     family: PRV
@@ -41,6 +36,9 @@ features:
         relation: narrower
   - id: quantile_normalisation
     label: quantile normalisation
+    class: disputed
+    caution: Assumes that global differences between samples are technical; can remove biological variation.
+    references: [10.1186/s13059-015-0679-0]
     description: Aligns empirical intensity distributions across samples by quantile.
     psi_terms:
       - snapshot: psi-quant-overlap
@@ -58,3 +56,8 @@ features:
   - id: total_abundance_scaling
     label: column-sum (total-abundance) scaling
     description: Scales sample abundances using the sum of their measured intensities.
+  - id: within_group_normalisation
+    label: normalisation within groups (uses group labels)
+    description: Normalises samples within each experimental group, using the group labels.
+    class: disputed
+    caution: Removes or creates between-group differences before the test.

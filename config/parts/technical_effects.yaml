@@ -31,6 +31,9 @@ criteria:
 features:
   - id: matrix_correction
     label: technical effects handled as a corrected matrix
+    class: disputed
+    caution: A test on the corrected matrix overstates confidence when groups are unbalanced across batches.
+    references: [10.1093/biostatistics/kxv027]
     description: Produces an intensity matrix with estimated technical effects removed.
     psi_terms:
       - snapshot: psi-quant-overlap

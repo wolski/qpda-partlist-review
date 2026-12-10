@@ -224,6 +224,13 @@ section.reasons .statement { margin: 0.2em 0; font-style: italic; }
 .mark.verdict-nc, .mark.absent, .mark.missing { color: var(--muted); }
 .mark.found code { font-size: 12px; }
 
+.feature-class { display: inline-block; margin-left: 0.5em; padding: 0 5px; border-radius: 3px; font-size: 11px; font-weight: 600; cursor: help; }
+.feature-class.disputed { background: #fdf1d6; color: #7a4f01; }
+.feature-class.unsafe { background: #fde2e1; color: #a4262c; }
+table.marks .feature-class { margin-left: 0; }
+td > .feature-class:first-child { margin-left: 0; }
+td > .feature-class + small { display: block; }
+
 ul.defects li { margin-bottom: 0.3em; }
 
 /* Tool configurations */

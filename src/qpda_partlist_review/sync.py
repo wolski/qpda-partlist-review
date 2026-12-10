@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import Part, Partlist, StandardsSource, load_partlist
+from qpda_partlist_review.partlist import Feature, Part, Partlist, StandardsSource, load_partlist
 
 SKILLS = ("qpda-review", "qpda-adversary-review")
 """Skill folders under ``skills/`` that receive the references."""
@@ -362,14 +362,40 @@ def _features_page(partlist: Partlist) -> str:
         "A method without a row is proposed by the review as a new row. Once it is merged into "
         "the part list, it is part of the form for every tool.",
         "",
+        "Many common methods are disputed or unsafe for the test that follows. A row's class "
+        "marks the method, not the tool, and its caution says why:",
+        "",
+        "- standard (no mark): established, valid under its usual assumptions",
+        "- disputed: widely used, but valid only under assumptions that often fail or are debated",
+        "- unsafe: breaks the test's error control unless the tool accounts for it",
+        "",
     ]
     for part in partlist.parts:
         lines += [f"## {part.title}", ""]
         if not part.features:
             lines += ["No feature rows yet.", ""]
-        elif any(feature.prepaired_row for feature in part.features):
-            rows = [[feature.label, feature.prepaired_row or ""] for feature in part.features]
-            lines += _page_table(["Feature", "Row in the PrePAIReD table"], rows)
-        else:
+            continue
+        header = ["Feature"]
+        cells = [[feature.label] for feature in part.features]
+        if any(feature.feature_class != "standard" for feature in part.features):
+            header += ["Class", "Caution"]
+            for row, feature in zip(cells, part.features, strict=True):
+                row += [_feature_class(feature), _caution(feature)]
+        if any(feature.prepaired_row for feature in part.features):
+            header.append("Row in the PrePAIReD table")
+            for row, feature in zip(cells, part.features, strict=True):
+                row.append(feature.prepaired_row or "")
+        if len(header) == 1:
             lines += [*(f"- {feature.label}" for feature in part.features), ""]
+        else:
+            lines += _page_table(header, cells)
     return "\n".join(lines)
+
+
+def _feature_class(feature: Feature) -> str:
+    return "" if feature.feature_class == "standard" else feature.feature_class
+
+
+def _caution(feature: Feature) -> str:
+    references = [f"[{doi}](https://doi.org/{doi})" for doi in feature.references]
+    return " ".join([feature.caution or "", *references]).strip()

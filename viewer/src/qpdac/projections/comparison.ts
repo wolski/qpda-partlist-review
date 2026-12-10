@@ -1,4 +1,4 @@
-import type { Criterion, Export, Finding, Model, Part, Run, Tool, VerdictValue } from '../types.js'
+import type { Criterion, Export, Feature, FeatureClass, Finding, Model, Part, Run, Tool, VerdictValue } from '../types.js'
 import { scoreCell } from './overview.js'
 import type { Cell } from './overview.js'
 
@@ -29,7 +29,14 @@ export interface Sort { key: string; descending: boolean }
 /** Tools in alphabetical order. */
 export const DEFAULT_SORT: Sort = { key: 'tool', descending: false }
 
-export interface FeatureRow { label: string; description: string | null; cells: FeatureMark[][] }
+export interface FeatureRow {
+  label: string
+  description: string | null
+  featureClass: FeatureClass
+  caution: string | null
+  references: string[]
+  cells: FeatureMark[][]
+}
 
 export interface PartDefect { tool: Tool; model: Model; summary: string; evidence: string; report: string }
 
@@ -90,9 +97,12 @@ export function partView (data: Export, partId: string): PartView {
     }))
   }))
 
-  const row = (label: string, description: string | null): FeatureRow => ({
+  const row = (label: string, description: string | null, feature?: Feature): FeatureRow => ({
     label,
     description,
+    featureClass: feature?.class ?? 'standard',
+    caution: feature?.caution ?? null,
+    references: feature?.references ?? [],
     cells: tools.map(tool => models.map(model => featureMark(model, runOf(tool, model), label)))
   })
   const known = new Set(part.features.map(feature => feature.label))
@@ -113,7 +123,7 @@ export function partView (data: Export, partId: string): PartView {
     criteria: part.criteria,
     rows,
     reasons,
-    features: part.features.map(feature => row(feature.label, feature.description)),
+    features: part.features.map(feature => row(feature.label, feature.description, feature)),
     proposed: proposals.map(label => row(label, null)),
     defects
   }

@@ -1,12 +1,14 @@
 # QPDA standards
 
-18 of the 37 criteria cite no rOpenSci standard. The others link to the pinned copy of the rOpenSci standards that reviewers read: [general](ropensci-general.md), [exploratory data analysis](ropensci-eda.md) and [regression](ropensci-regression.md). These 18 are QPDA's own, because the rOpenSci standards are written for statistical software in general and do not cover two risks specific to proteomics processing: steps that look at the group labels before the test, and outputs that lose what happened to each value. This page gives each of them the backing a standard would give: why it matters, what typically earns a ✗, and the literature behind it. What earns a ✓ is the "Met when" sentence in the [criteria guide](criteria.md).
+16 of the 35 criteria cite no rOpenSci standard. The others link to the pinned copy of the rOpenSci standards that reviewers read: [general](ropensci-general.md), [exploratory data analysis](ropensci-eda.md) and [regression](ropensci-regression.md). These 16 are QPDA's own, because the rOpenSci standards are written for statistical software in general and do not cover two risks specific to proteomics processing: steps that look at the group labels before the test, and outputs that lose what happened to each value. This page gives each of them the backing a standard would give: why it matters, what typically earns a ✗, and the literature behind it. What earns a ✓ is the "Met when" sentence in the [criteria guide](criteria.md).
 
 A ✓ always marks the desirable state. Reproducibility and uncertainty reporting are candidate families, still under discussion.
 
 ## Unbiasedness (UNB)
 
 A step that uses the group labels before the test changes what the test sees. Its p-values and false discovery rates hold only if the tool removes that effect or accounts for it in the test.
+
+Normalisation and summarisation that use the group labels are disputed [feature rows](features.md), not criteria: the comparison shows which tools offer them without scoring them.
 
 ### FLT-UNB-LABELS
 
@@ -15,13 +17,6 @@ A step that uses the group labels before the test changes what the test sees. It
 - Why: a filter such as "detected in at least one group" keeps features whose groups already differ, so the test runs on a selected sample. A filter only leaves the error rate intact when its statistic is independent of the test statistic under the null hypothesis.
 - Typical ✗: a per-group detection filter, with no word on what it does to the test.
 - Reference: Bourgon, Gentleman and Huber (2010), independent filtering. [doi:10.1073/pnas.0914005107](https://doi.org/10.1073/pnas.0914005107)
-
-### NRM-UNB-LABELS
-
-**Normalisation without group labels, or with their effect documented** · [Met when](criteria.md#normalisation)
-
-- Why: scaling within each group removes or creates differences between groups before the test sees them. The user can only judge that when the tool says so.
-- Typical ✗: within-condition normalisation offered next to global methods, with no note on its consequence for the test.
 
 ### MIS-UNB-LABELS
 
@@ -38,13 +33,6 @@ A step that uses the group labels before the test changes what the test sees. It
 - Why: batch correction that keeps the group differences estimates them first. When groups are unevenly spread over batches, the corrected matrix then overstates the confidence of any later test, because the degrees of freedom spent on the correction are forgotten. Modelling batch as a term in the test avoids this.
 - Typical ✗: a corrected matrix passed to a t-test or linear model with no adjustment of the degrees of freedom.
 - Reference: Nygaard, Rødland and Hovig (2016). [doi:10.1093/biostatistics/kxv027](https://doi.org/10.1093/biostatistics/kxv027)
-
-### SUM-UNB-LABELS
-
-**Summarisation without group labels** · [Met when](criteria.md#summarisation)
-
-- Why: a protein value built from peptides chosen for agreeing within groups already carries the group difference the test is meant to find.
-- Typical ✗: peptide selection or weighting by within-group consistency.
 
 ### DEA-UNB-MULTIPLE
 

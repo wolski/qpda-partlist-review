@@ -38,7 +38,6 @@ QPDA defines the criteria reviewers score. Where a criterion draws on the [rOpen
 | QPDA review criterion | Met when | Standard |
 | --- | --- | --- |
 | **Normalisation method documentation** (`NRM-STD-DOC`) | Each method is documented with a primary reference and its assumptions. | [G1.0 · Primary reference](ropensci-general.md#G1_0), [G1.3 · Statistical terminology](ropensci-general.md#G1_3) |
-| **Normalisation without group labels, or with their effect documented** (`NRM-UNB-LABELS`) | Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test. | [QPDA standard](qpda-standards.md#nrm-unb-labels) |
 | **Retention of unnormalised values** (`NRM-PRV-RAW`) | Unnormalised values are kept alongside normalised ones. | [QPDA standard](qpda-standards.md#nrm-prv-raw) |
 | **Normalisation tests** (`NRM-STD-TEST`) | Methods are tested for correctness against known results, with a fixed seed where random. | [G5.4 · Correctness tests](ropensci-general.md#G5_4), [G5.5 · Fixed random seeds in tests](ropensci-general.md#G5_5) |
 
@@ -66,7 +65,6 @@ QPDA defines the criteria reviewers score. Where a criterion draws on the [rOpen
 | QPDA review criterion | Met when | Standard |
 | --- | --- | --- |
 | **Summarisation method documentation** (`SUM-STD-DOC`) | Each method is documented with a primary reference and its assumptions. | [G1.0 · Primary reference](ropensci-general.md#G1_0), [G1.3 · Statistical terminology](ropensci-general.md#G1_3) |
-| **Summarisation without group labels** (`SUM-UNB-LABELS`) | Summarisation does not use group labels. | [QPDA standard](qpda-standards.md#sum-unb-labels) |
 | **Traceability of protein summaries** (`SUM-PRV-LINK`) | Each protein value keeps the link to the precursors or peptides that produced it. | [QPDA standard](qpda-standards.md#sum-prv-link) |
 | **Summarisation tests** (`SUM-STD-TEST`) | Methods are tested against known results and edge cases (single peptide, all missing). | [G5.4 · Correctness tests](ropensci-general.md#G5_4), [G5.8a · Zero-length data](ropensci-general.md#G5_8a), [G5.8c · All-missing or constant fields](ropensci-general.md#G5_8c) |
 

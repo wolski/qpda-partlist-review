@@ -38,6 +38,9 @@ features:
     description: Keeps features that meet a detection count across all samples.
   - id: group_detection_filter
     label: filter by detection count per group
+    class: unsafe
+    caution: Selects features whose groups already differ, so the filter is not independent of the test statistic.
+    references: [10.1073/pnas.0914005107]
     description: Keeps features according to a detection count calculated within experimental groups.
   - id: quantification_status
     label: filter by counts or proportions of selected quantification-status tags

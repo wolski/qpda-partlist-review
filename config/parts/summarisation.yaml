@@ -1,6 +1,7 @@
 id: summarisation
 title: Summarisation
 covers: Rolling precursor or peptide values up to proteins.
+retired_criteria: [SUM-UNB-LABELS]
 criteria:
   - id: SUM-STD-DOC
     title: Summarisation method documentation
@@ -8,12 +9,6 @@ criteria:
     status: agreed
     statement: Each method is documented with a primary reference and its assumptions.
     standards: [G1.0, G1.3]
-  - id: SUM-UNB-LABELS
-    title: Summarisation without group labels
-    family: UNB
-    status: agreed
-    statement: Summarisation does not use group labels.
-    standards: []
   - id: SUM-PRV-LINK
     title: Traceability of protein summaries
     family: PRV
@@ -60,3 +55,8 @@ features:
   - id: arithmetic_mean
     label: arithmetic mean of all eligible peptide intensities
     description: Averages eligible peptide intensities within each protein and sample.
+  - id: group_aware_summarisation
+    label: summarisation using group labels
+    description: Rolls peptide values up to proteins using the group labels, e.g. separately per condition.
+    class: disputed
+    caution: Protein values built per condition carry the group difference into the test.
