@@ -16,7 +16,7 @@ criteria:
     statement: Users can choose how missing values are handled (error, ignore with a warning, or impute).
     standards: [G2.14, G2.14a, G2.14b, G2.14c]
   - id: MIS-UNB-LABELS
-    title: Group-aware imputation and testing
+    title: Imputation without group labels, or with their effect accounted for
     family: UNB
     status: agreed
     statement: Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated).

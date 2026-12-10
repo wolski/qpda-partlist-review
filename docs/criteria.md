@@ -29,7 +29,7 @@ QPDA defines the criteria reviewers score. Where a criterion draws on the [rOpen
 | QPDA review criterion | Met when | rOpenSci Statistical Software Standards |
 | --- | --- | --- |
 | **Filter documentation** (`FLT-STD-DOC`) | The tool documents each filter’s rule and cites the primary reference when the filter implements a published method. | [G1.0 · Primary reference](https://stats-devguide.ropensci.org/standards.html#G1_0), [G1.3 · Statistical terminology](https://stats-devguide.ropensci.org/standards.html#G1_3) |
-| **Use of group labels in filtering** (`FLT-UNB-LABELS`) | Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering). |  |
+| **Filtering without group labels, or with their effect accounted for** (`FLT-UNB-LABELS`) | Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering). |  |
 | **Record of filtered data** (`FLT-PRV-RECORD`) | Every removed value, feature or sample is recorded with the rule that removed it and can be recovered. |  |
 | **Filter tests** (`FLT-STD-TEST`) | Filters are tested against known results and edge cases (empty input, all-missing rows). | [G5.4 · Correctness tests](https://stats-devguide.ropensci.org/standards.html#G5_4), [G5.8a · Zero-length data](https://stats-devguide.ropensci.org/standards.html#G5_8a), [G5.8c · All-missing or constant fields](https://stats-devguide.ropensci.org/standards.html#G5_8c) |
 
@@ -38,7 +38,7 @@ QPDA defines the criteria reviewers score. Where a criterion draws on the [rOpen
 | QPDA review criterion | Met when | rOpenSci Statistical Software Standards |
 | --- | --- | --- |
 | **Normalisation method documentation** (`NRM-STD-DOC`) | Each method is documented with a primary reference and its assumptions. | [G1.0 · Primary reference](https://stats-devguide.ropensci.org/standards.html#G1_0), [G1.3 · Statistical terminology](https://stats-devguide.ropensci.org/standards.html#G1_3) |
-| **Use of group labels in normalisation** (`NRM-UNB-LABELS`) | Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test. |  |
+| **Normalisation without group labels, or with their effect documented** (`NRM-UNB-LABELS`) | Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test. |  |
 | **Retention of unnormalised values** (`NRM-PRV-RAW`) | Unnormalised values are kept alongside normalised ones. |  |
 | **Normalisation tests** (`NRM-STD-TEST`) | Methods are tested for correctness against known results, with a fixed seed where random. | [G5.4 · Correctness tests](https://stats-devguide.ropensci.org/standards.html#G5_4), [G5.5 · Fixed random seeds in tests](https://stats-devguide.ropensci.org/standards.html#G5_5) |
 
@@ -48,7 +48,7 @@ QPDA defines the criteria reviewers score. Where a criterion draws on the [rOpen
 | --- | --- | --- |
 | **Detection of missing and undefined values** (`MIS-STD-CHECKS`) | Functions check for missing and undefined values and never assume their absence. | [G2.13 · Checks for missing data](https://stats-devguide.ropensci.org/standards.html#G2_13), [G2.15 · Missing values in calls to other routines](https://stats-devguide.ropensci.org/standards.html#G2_15), [G2.16 · Handling undefined values](https://stats-devguide.ropensci.org/standards.html#G2_16) |
 | **Options for handling missing values** (`MIS-STD-OPTIONS`) | Users can choose how missing values are handled (error, ignore with a warning, or impute). | [G2.14 · Options for handling missing data](https://stats-devguide.ropensci.org/standards.html#G2_14), [G2.14a · Error on missing data](https://stats-devguide.ropensci.org/standards.html#G2_14a), [G2.14b · Ignore missing data with a warning](https://stats-devguide.ropensci.org/standards.html#G2_14b), [G2.14c · Impute missing values](https://stats-devguide.ropensci.org/standards.html#G2_14c) |
-| **Group-aware imputation and testing** (`MIS-UNB-LABELS`) | Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated). |  |
+| **Imputation without group labels, or with their effect accounted for** (`MIS-UNB-LABELS`) | Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated). |  |
 | **Identification of imputed values** (`MIS-PRV-MARK`) | Each value in the output is marked as observed or imputed. |  |
 | **Imputation tests** (`MIS-STD-TEST`) | Imputation is tested against known values and edge cases (all-missing rows or groups). | [G5.4 · Correctness tests](https://stats-devguide.ropensci.org/standards.html#G5_4), [G5.8c · All-missing or constant fields](https://stats-devguide.ropensci.org/standards.html#G5_8c) |
 
@@ -66,7 +66,7 @@ QPDA defines the criteria reviewers score. Where a criterion draws on the [rOpen
 | QPDA review criterion | Met when | rOpenSci Statistical Software Standards |
 | --- | --- | --- |
 | **Summarisation method documentation** (`SUM-STD-DOC`) | Each method is documented with a primary reference and its assumptions. | [G1.0 · Primary reference](https://stats-devguide.ropensci.org/standards.html#G1_0), [G1.3 · Statistical terminology](https://stats-devguide.ropensci.org/standards.html#G1_3) |
-| **Independence from group labels** (`SUM-UNB-LABELS`) | Summarisation does not use group labels. |  |
+| **Summarisation without group labels** (`SUM-UNB-LABELS`) | Summarisation does not use group labels. |  |
 | **Traceability of protein summaries** (`SUM-PRV-LINK`) | Each protein value keeps the link to the precursors or peptides that produced it. |  |
 | **Summarisation tests** (`SUM-STD-TEST`) | Methods are tested against known results and edge cases (single peptide, all missing). | [G5.4 · Correctness tests](https://stats-devguide.ropensci.org/standards.html#G5_4), [G5.8a · Zero-length data](https://stats-devguide.ropensci.org/standards.html#G5_8a), [G5.8c · All-missing or constant fields](https://stats-devguide.ropensci.org/standards.html#G5_8c) |
 

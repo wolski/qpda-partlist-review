@@ -2,6 +2,7 @@
 
 ## 0.1.0
 
+- Name each group-label criterion by the property a ✓ asserts, e.g. "Filtering without group labels, or with their effect accounted for", so a green mark always means the desirable outcome.
 - Comparison lists tools as rows and criteria as columns, with the part's overall share; click a column heading to order the tools by name, overall share or one criterion. Reasons open per criterion below the table.
 - The comparison is now a TypeScript viewer at the site root, built like the apb-studio viewers: Overview heatmap with a model filter, Comparison per part with expandable reasons, a sortable Reviews table, Tool configurations with highlighted YAML, and the Parts catalog. Each view and selection has its own address.
 - `qpda export` writes the comparison as data, `qpdac.json`, described by `schema/qpdac.schema.json`; the export carries the scores, and the viewer computes none.

@@ -9,7 +9,7 @@ criteria:
     statement: The tool documents each filter’s rule and cites the primary reference when the filter implements a published method.
     standards: [G1.0, G1.3]
   - id: FLT-UNB-LABELS
-    title: Use of group labels in filtering
+    title: Filtering without group labels, or with their effect accounted for
     family: UNB
     status: agreed
     statement: Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering).

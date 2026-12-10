@@ -44,7 +44,7 @@
 ### Criteria
 
 - **Filter documentation** (`FLT-STD-DOC`) (STD, agreed): The tool documents each filter’s rule and cites the primary reference when the filter implements a published method. Standards: [G1.0](standards/general.md#L60), [G1.3](standards/general.md#L110).
-- **Use of group labels in filtering** (`FLT-UNB-LABELS`) (UNB, agreed): Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering). Standards: none.
+- **Filtering without group labels, or with their effect accounted for** (`FLT-UNB-LABELS`) (UNB, agreed): Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering). Standards: none.
 - **Record of filtered data** (`FLT-PRV-RECORD`) (PRV, agreed): Every removed value, feature or sample is recorded with the rule that removed it and can be recovered. Standards: none.
 - **Filter tests** (`FLT-STD-TEST`) (STD, agreed): Filters are tested against known results and edge cases (empty input, all-missing rows). Standards: [G5.4](standards/general.md#L484), [G5.8a](standards/general.md#L529), [G5.8c](standards/general.md#L532).
 
@@ -71,7 +71,7 @@
 ### Criteria
 
 - **Normalisation method documentation** (`NRM-STD-DOC`) (STD, agreed): Each method is documented with a primary reference and its assumptions. Standards: [G1.0](standards/general.md#L60), [G1.3](standards/general.md#L110).
-- **Use of group labels in normalisation** (`NRM-UNB-LABELS`) (UNB, agreed): Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test. Standards: none.
+- **Normalisation without group labels, or with their effect documented** (`NRM-UNB-LABELS`) (UNB, agreed): Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test. Standards: none.
 - **Retention of unnormalised values** (`NRM-PRV-RAW`) (PRV, agreed): Unnormalised values are kept alongside normalised ones. Standards: none.
 - **Normalisation tests** (`NRM-STD-TEST`) (STD, agreed): Methods are tested for correctness against known results, with a fixed seed where random. Standards: [G5.4](standards/general.md#L484), [G5.5](standards/general.md#L502).
 
@@ -103,7 +103,7 @@
 
 - **Detection of missing and undefined values** (`MIS-STD-CHECKS`) (STD, agreed): Functions check for missing and undefined values and never assume their absence. Standards: [G2.13](standards/general.md#L374), [G2.15](standards/general.md#L385), [G2.16](standards/general.md#L391).
 - **Options for handling missing values** (`MIS-STD-OPTIONS`) (STD, agreed): Users can choose how missing values are handled (error, ignore with a warning, or impute). Standards: [G2.14](standards/general.md#L377), [G2.14a](standards/general.md#L380), [G2.14b](standards/general.md#L381), [G2.14c](standards/general.md#L383).
-- **Group-aware imputation and testing** (`MIS-UNB-LABELS`) (UNB, agreed): Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated). Standards: none.
+- **Imputation without group labels, or with their effect accounted for** (`MIS-UNB-LABELS`) (UNB, agreed): Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated). Standards: none.
 - **Identification of imputed values** (`MIS-PRV-MARK`) (PRV, agreed): Each value in the output is marked as observed or imputed. Standards: none.
 - **Imputation tests** (`MIS-STD-TEST`) (STD, agreed): Imputation is tested against known values and edge cases (all-missing rows or groups). Standards: [G5.4](standards/general.md#L484), [G5.8c](standards/general.md#L532).
 
@@ -162,7 +162,7 @@
 ### Criteria
 
 - **Summarisation method documentation** (`SUM-STD-DOC`) (STD, agreed): Each method is documented with a primary reference and its assumptions. Standards: [G1.0](standards/general.md#L60), [G1.3](standards/general.md#L110).
-- **Independence from group labels** (`SUM-UNB-LABELS`) (UNB, agreed): Summarisation does not use group labels. Standards: none.
+- **Summarisation without group labels** (`SUM-UNB-LABELS`) (UNB, agreed): Summarisation does not use group labels. Standards: none.
 - **Traceability of protein summaries** (`SUM-PRV-LINK`) (PRV, agreed): Each protein value keeps the link to the precursors or peptides that produced it. Standards: none.
 - **Summarisation tests** (`SUM-STD-TEST`) (STD, agreed): Methods are tested against known results and edge cases (single peptide, all missing). Standards: [G5.4](standards/general.md#L484), [G5.8a](standards/general.md#L529), [G5.8c](standards/general.md#L532).
 

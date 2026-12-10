@@ -10,7 +10,7 @@ criteria:
     statement: Each method is documented with a primary reference and its assumptions.
     standards: [G1.0, G1.3]
   - id: NRM-UNB-LABELS
-    title: Use of group labels in normalisation
+    title: Normalisation without group labels, or with their effect documented
     family: UNB
     status: agreed
     statement: Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test.
