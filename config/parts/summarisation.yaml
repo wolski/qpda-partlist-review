@@ -60,3 +60,18 @@ features:
     description: Rolls peptide values up to proteins using the group labels, e.g. separately per condition.
     class: disputed
     caution: Protein values built per condition carry the group difference into the test.
+  - id: median_summarisation
+    label: median of peptide or precursor intensities
+    description: Takes the median of a protein's peptide or precursor intensities per sample.
+  - id: directlfq
+    label: directLFQ
+    description: Summarises peptide intensities into protein abundances using directLFQ.
+  - id: ibaq
+    label: iBAQ
+    description: Divides the summed protein intensity by the number of theoretically observable peptides (intensity-based absolute quantification).
+  - id: upstream_protein_quantities
+    label: protein quantities taken from the quantification software (no roll-up)
+    description: Uses the protein quantities reported by the quantification software instead of summarising peptides itself.
+  - id: ptm_site_summarisation
+    label: summarisation to PTM sites
+    description: Summarises peptide or precursor intensities to modification sites.

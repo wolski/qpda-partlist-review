@@ -28,6 +28,12 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 - reads Proline output
 - reads a generic long or wide table
 - writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
+- reads MSstats-format tables or objects
+- reads mzTab
+- reads Proteome Discoverer output
+- reads PEAKS output
+- writes result tables (CSV/TSV or Excel)
+- reads back a saved analysis container (e.g. MSnSet, MuData)
 
 ## Filtering
 
@@ -39,6 +45,12 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 | filter by detection count per group | unsafe | Selects features whose groups already differ, so the filter is not independent of the test statistic. [10.1073/pnas.0914005107](https://doi.org/10.1073/pnas.0914005107) |
 | filter by counts or proportions of selected quantification-status tags |  |  |
 | filter samples by number or fraction of detected features |  |  |
+| removal of contaminants and decoys |  |  |
+| filter samples or features by metadata or an identifier list |  |  |
+| exclusion of shared or non-proteotypic peptides |  |  |
+| precursor isolation-purity filter (isobaric labelling) |  |  |
+| automatic sample-outlier detection and removal |  |  |
+| minimum-intensity threshold (values below set to missing) | disputed | Turns low but measured values into missing values, which later steps impute or drop. |
 
 ## Normalisation
 
@@ -52,6 +64,8 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 | cyclic LOESS normalisation |  |  |  |
 | column-sum (total-abundance) scaling |  |  |  |
 | normalisation within groups (uses group labels) | disputed | Removes or creates between-group differences before the test. |  |
+| normalisation to reference or spike-in features (internal standards, external calibrants) |  |  |  |
+| adjustment of PTM-site intensities by their parent protein |  |  |  |
 
 ## Missing values
 
@@ -67,6 +81,12 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 | denoising autoencoder imputation |  |  |  |
 | variational autoencoder imputation |  |  |  |
 | collaborative filtering with sample and feature embeddings |  |  |  |
+| feature mean or median imputation | unsafe | One invented value per feature shrinks the variance and inflates the test statistics. [10.1021/acs.jproteome.5b00981](https://doi.org/10.1021/acs.jproteome.5b00981) |  |
+| imputation within groups (uses group labels) | unsafe | Imputing from a group's own values narrows its spread and lets invented values pass as measurements. [10.1021/acs.jproteome.5b00981](https://doi.org/10.1021/acs.jproteome.5b00981) |  |
+| low-rank or likelihood-based matrix imputation (e.g. BPCA, SVD, EM) |  |  |  |
+| multiple imputation (repeated draws, pooled) |  |  |  |
+| diagnostics of the missingness mechanism (e.g. MNAR vs MAR, detection limit) |  |  |  |
+| benchmarking of imputation methods on masked values |  |  |  |
 
 ## Technical-effect correction
 
@@ -75,6 +95,8 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 | technical effects handled as a corrected matrix | disputed | A test on the corrected matrix overstates confidence when groups are unbalanced across batches. [10.1093/biostatistics/kxv027](https://doi.org/10.1093/biostatistics/kxv027) | Matrix-level technical-effect correction |
 | technical effects handled as a model term |  |  |  |
 | run-order drift correction |  |  |  |
+| assessment of technical effects (e.g. PC regression, null-split check) |  |  |  |
+| internal reference scaling across isobaric plexes (IRS) |  |  |  |
 
 ## Summarisation
 
@@ -88,6 +110,11 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 | iterative proportional redistribution of shared peptide intensities |  |  |
 | arithmetic mean of all eligible peptide intensities |  |  |
 | summarisation using group labels | disputed | Protein values built per condition carry the group difference into the test. |
+| median of peptide or precursor intensities |  |  |
+| directLFQ |  |  |
+| iBAQ |  |  |
+| protein quantities taken from the quantification software (no roll-up) |  |  |
+| summarisation to PTM sites |  |  |
 
 ## Differential expression
 
@@ -101,6 +128,10 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 | Unmoderated two-sample t-tests (Student and Welch) |  |
 | Omnibus ANOVA-style test |  |
 | p-value pushing to limit the influence of imputed values per comparison |  |
+| permutation tests (label permutation) |  |
+| empirical-null or permutation-based FDR |  |
+| rank-based or robust tests (e.g. Wilcoxon, robust regression) |  |
+| time-course models (e.g. splines, group × time) |  |
 
 ## Transparency
 
@@ -110,6 +141,8 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 | automated per-step visual QC | Automated per-step visual QC |
 | analysis report (HTML or PDF) |  |
 | retention of intermediate dataset versions |  |
+| machine-readable processing record (steps, parameters, versions) |  |
+| stored per-sample normalisation factors |  |
 
 ## Workflow
 
@@ -120,6 +153,9 @@ Many common methods are disputed or unsafe for the test that follows. A row's cl
 | pre-execution parameter validation | Pre-execution parameter validation |
 | re-entry or restart from any step | Arbitrary module order / restart from any step |
 | workflow manager integration (Nextflow, Snakemake) |  |
+| end-to-end example notebooks or vignettes |  |
+| replay of a recorded analysis |  |
+| recorded software environment (e.g. renv lockfile) |  |
 
 ## UI
 

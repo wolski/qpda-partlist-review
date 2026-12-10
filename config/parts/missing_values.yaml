@@ -81,3 +81,27 @@ features:
   - id: collaborative_filtering_imputation
     label: collaborative filtering with sample and feature embeddings
     description: Predicts missing intensities using embeddings of samples and measured features.
+  - id: feature_mean_median_imputation
+    label: feature mean or median imputation
+    description: Replaces a feature's missing values with the mean or median of its observed values.
+    class: unsafe
+    caution: One invented value per feature shrinks the variance and inflates the test statistics.
+    references: [10.1021/acs.jproteome.5b00981]
+  - id: within_group_imputation
+    label: imputation within groups (uses group labels)
+    description: Imputes each group's missing values from that group's observed values.
+    class: unsafe
+    caution: Imputing from a group's own values narrows its spread and lets invented values pass as measurements.
+    references: [10.1021/acs.jproteome.5b00981]
+  - id: low_rank_imputation
+    label: low-rank or likelihood-based matrix imputation (e.g. BPCA, SVD, EM)
+    description: Imputes from a low-rank or multivariate model of the whole matrix, e.g. Bayesian PCA, iterative SVD or maximum likelihood.
+  - id: multiple_imputation
+    label: multiple imputation (repeated draws, pooled)
+    description: Imputes several completed matrices and pools the results, so the uncertainty of the imputation enters the estimates.
+  - id: missingness_diagnostics
+    label: diagnostics of the missingness mechanism (e.g. MNAR vs MAR, detection limit)
+    description: Characterises why values are missing, e.g. by relating missingness to intensity or estimating a detection limit.
+  - id: imputation_benchmarking
+    label: benchmarking of imputation methods on masked values
+    description: Compares imputation methods by masking observed values and measuring the error of their imputation.

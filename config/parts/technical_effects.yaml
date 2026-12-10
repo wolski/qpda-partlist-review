@@ -49,3 +49,9 @@ features:
   - id: run_order_drift_correction
     label: run-order drift correction
     description: Uses acquisition order or time to estimate and correct systematic signal drift.
+  - id: technical_effect_assessment
+    label: assessment of technical effects (e.g. PC regression, null-split check)
+    description: Measures how much technical factors explain the data, before or after a correction.
+  - id: internal_reference_scaling
+    label: internal reference scaling across isobaric plexes (IRS)
+    description: Aligns isobaric-labelling plexes through a reference channel shared by all plexes.

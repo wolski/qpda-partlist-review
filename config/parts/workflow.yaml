@@ -43,3 +43,12 @@ features:
   - id: workflow_manager
     label: workflow manager integration (Nextflow, Snakemake)
     description: Provides integration with a workflow manager such as Nextflow or Snakemake.
+  - id: example_notebooks
+    label: end-to-end example notebooks or vignettes
+    description: Provides worked analyses from input to results as notebooks or vignettes.
+  - id: analysis_replay
+    label: replay of a recorded analysis
+    description: Reruns a recorded analysis from its stored record, e.g. after changing a setting.
+  - id: recorded_environment
+    label: recorded software environment (e.g. renv lockfile)
+    description: Records the software environment used, e.g. as a lockfile or environment export.

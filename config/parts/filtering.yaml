@@ -48,3 +48,23 @@ features:
   - id: sample_detection
     label: filter samples by number or fraction of detected features
     description: Removes samples with too few observed features or too low a fraction of observed features.
+  - id: contaminant_decoy_removal
+    label: removal of contaminants and decoys
+    description: Removes contaminant and decoy entries, e.g. by identifier pattern or flag.
+  - id: metadata_filter
+    label: filter samples or features by metadata or an identifier list
+    description: Keeps or removes samples or features by annotation values or a supplied list of identifiers.
+  - id: shared_peptide_exclusion
+    label: exclusion of shared or non-proteotypic peptides
+    description: Excludes peptides or precursors that map to more than one protein or protein group.
+  - id: isolation_purity_filter
+    label: precursor isolation-purity filter (isobaric labelling)
+    description: Removes isobaric-labelling spectra whose precursor isolation purity is below a threshold.
+  - id: sample_outlier_removal
+    label: automatic sample-outlier detection and removal
+    description: Flags samples as outliers from quality metrics and removes them from the analysis.
+  - id: minimum_intensity_threshold
+    label: minimum-intensity threshold (values below set to missing)
+    description: Sets intensities below a threshold to missing.
+    class: disputed
+    caution: Turns low but measured values into missing values, which later steps impute or drop.

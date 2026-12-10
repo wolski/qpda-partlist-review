@@ -61,3 +61,9 @@ features:
     description: Normalises samples within each experimental group, using the group labels.
     class: disputed
     caution: Removes or creates between-group differences before the test.
+  - id: reference_feature_normalisation
+    label: normalisation to reference or spike-in features (internal standards, external calibrants)
+    description: Scales samples using features of known or assumed constant abundance, such as internal standards or spike-in calibrants.
+  - id: ptm_protein_adjustment
+    label: adjustment of PTM-site intensities by their parent protein
+    description: Corrects modified-site intensities for changes in the abundance of their parent protein.

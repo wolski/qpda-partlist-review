@@ -66,3 +66,15 @@ features:
   - id: imputation_p_value_pushing
     label: p-value pushing to limit the influence of imputed values per comparison
     description: Sets the p-value to 1 when too few values in the compared conditions were observed.
+  - id: permutation_tests
+    label: permutation tests (label permutation)
+    description: Tests differences against a null distribution obtained by permuting the sample labels.
+  - id: empirical_fdr
+    label: empirical-null or permutation-based FDR
+    description: Estimates false discovery rates from an empirical null distribution, e.g. from permutations or the observed statistics.
+  - id: rank_or_robust_tests
+    label: rank-based or robust tests (e.g. Wilcoxon, robust regression)
+    description: Uses rank-based tests or robust regression that down-weights outlying values.
+  - id: time_course_models
+    label: time-course models (e.g. splines, group × time)
+    description: Models changes over time, e.g. with splines or group-by-time interactions.

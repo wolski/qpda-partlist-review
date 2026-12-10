@@ -51,3 +51,21 @@ features:
   - id: writes_analysis_container
     label: writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
     description: Writes measurements and their sample and feature metadata to a container usable for downstream analysis.
+  - id: reads_msstats
+    label: reads MSstats-format tables or objects
+    description: Reads quantification tables in MSstats input format, or summarised MSstats or MSstatsTMT objects.
+  - id: reads_mztab
+    label: reads mzTab
+    description: Reads quantification results from mzTab files.
+  - id: reads_proteome_discoverer
+    label: reads Proteome Discoverer output
+    description: Reads Proteome Discoverer result tables.
+  - id: reads_peaks
+    label: reads PEAKS output
+    description: Reads PEAKS result tables.
+  - id: writes_result_tables
+    label: writes result tables (CSV/TSV or Excel)
+    description: Writes results as delimited text files or spreadsheets.
+  - id: reads_saved_container
+    label: reads back a saved analysis container (e.g. MSnSet, MuData)
+    description: Reloads a dataset the tool saved earlier, with its measurements and annotations.

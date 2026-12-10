@@ -35,6 +35,18 @@
     - Scope. Imports a user-supplied long or wide quantification table through a documented entry point.
 - writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
     - Scope. Writes measurements and their sample and feature metadata to a container usable for downstream analysis.
+- reads MSstats-format tables or objects
+    - Scope. Reads quantification tables in MSstats input format, or summarised MSstats or MSstatsTMT objects.
+- reads mzTab
+    - Scope. Reads quantification results from mzTab files.
+- reads Proteome Discoverer output
+    - Scope. Reads Proteome Discoverer result tables.
+- reads PEAKS output
+    - Scope. Reads PEAKS result tables.
+- writes result tables (CSV/TSV or Excel)
+    - Scope. Writes results as delimited text files or spreadsheets.
+- reads back a saved analysis container (e.g. MSnSet, MuData)
+    - Scope. Reloads a dataset the tool saved earlier, with its measurements and annotations.
 
 ## Filtering
 
@@ -62,6 +74,18 @@
     - Scope. Filters features by the number or fraction of entries carrying selected quantification statuses.
 - filter samples by number or fraction of detected features
     - Scope. Removes samples with too few observed features or too low a fraction of observed features.
+- removal of contaminants and decoys
+    - Scope. Removes contaminant and decoy entries, e.g. by identifier pattern or flag.
+- filter samples or features by metadata or an identifier list
+    - Scope. Keeps or removes samples or features by annotation values or a supplied list of identifiers.
+- exclusion of shared or non-proteotypic peptides
+    - Scope. Excludes peptides or precursors that map to more than one protein or protein group.
+- precursor isolation-purity filter (isobaric labelling)
+    - Scope. Removes isobaric-labelling spectra whose precursor isolation purity is below a threshold.
+- automatic sample-outlier detection and removal
+    - Scope. Flags samples as outliers from quality metrics and removes them from the analysis.
+- minimum-intensity threshold (values below set to missing)
+    - Scope. Sets intensities below a threshold to missing.
 
 ## Normalisation
 
@@ -94,6 +118,10 @@
     - Scope. Scales sample abundances using the sum of their measured intensities.
 - normalisation within groups (uses group labels)
     - Scope. Normalises samples within each experimental group, using the group labels.
+- normalisation to reference or spike-in features (internal standards, external calibrants)
+    - Scope. Scales samples using features of known or assumed constant abundance, such as internal standards or spike-in calibrants.
+- adjustment of PTM-site intensities by their parent protein
+    - Scope. Corrects modified-site intensities for changes in the abundance of their parent protein.
 
 ## Missing values
 
@@ -132,6 +160,18 @@
     - Scope. Predicts missing intensities by decoding a learned probabilistic representation of the data.
 - collaborative filtering with sample and feature embeddings
     - Scope. Predicts missing intensities using embeddings of samples and measured features.
+- feature mean or median imputation
+    - Scope. Replaces a feature's missing values with the mean or median of its observed values.
+- imputation within groups (uses group labels)
+    - Scope. Imputes each group's missing values from that group's observed values.
+- low-rank or likelihood-based matrix imputation (e.g. BPCA, SVD, EM)
+    - Scope. Imputes from a low-rank or multivariate model of the whole matrix, e.g. Bayesian PCA, iterative SVD or maximum likelihood.
+- multiple imputation (repeated draws, pooled)
+    - Scope. Imputes several completed matrices and pools the results, so the uncertainty of the imputation enters the estimates.
+- diagnostics of the missingness mechanism (e.g. MNAR vs MAR, detection limit)
+    - Scope. Characterises why values are missing, e.g. by relating missingness to intensity or estimating a detection limit.
+- benchmarking of imputation methods on masked values
+    - Scope. Compares imputation methods by masking observed values and measuring the error of their imputation.
 
 ## Technical-effect correction
 
@@ -154,6 +194,10 @@
     - Scope. Accounts for a technical factor as a covariate or blocking term in the model used for inference.
 - run-order drift correction
     - Scope. Uses acquisition order or time to estimate and correct systematic signal drift.
+- assessment of technical effects (e.g. PC regression, null-split check)
+    - Scope. Measures how much technical factors explain the data, before or after a correction.
+- internal reference scaling across isobaric plexes (IRS)
+    - Scope. Aligns isobaric-labelling plexes through a reference channel shared by all plexes.
 
 ## Summarisation
 
@@ -187,6 +231,16 @@
     - Scope. Averages eligible peptide intensities within each protein and sample.
 - summarisation using group labels
     - Scope. Rolls peptide values up to proteins using the group labels, e.g. separately per condition.
+- median of peptide or precursor intensities
+    - Scope. Takes the median of a protein's peptide or precursor intensities per sample.
+- directLFQ
+    - Scope. Summarises peptide intensities into protein abundances using directLFQ.
+- iBAQ
+    - Scope. Divides the summed protein intensity by the number of theoretically observable peptides (intensity-based absolute quantification).
+- protein quantities taken from the quantification software (no roll-up)
+    - Scope. Uses the protein quantities reported by the quantification software instead of summarising peptides itself.
+- summarisation to PTM sites
+    - Scope. Summarises peptide or precursor intensities to modification sites.
 
 ## Differential expression
 
@@ -220,6 +274,14 @@
     - Scope. Uses an omnibus F test to assess a difference across several conditions.
 - p-value pushing to limit the influence of imputed values per comparison
     - Scope. Sets the p-value to 1 when too few values in the compared conditions were observed.
+- permutation tests (label permutation)
+    - Scope. Tests differences against a null distribution obtained by permuting the sample labels.
+- empirical-null or permutation-based FDR
+    - Scope. Estimates false discovery rates from an empirical null distribution, e.g. from permutations or the observed statistics.
+- rank-based or robust tests (e.g. Wilcoxon, robust regression)
+    - Scope. Uses rank-based tests or robust regression that down-weights outlying values.
+- time-course models (e.g. splines, group × time)
+    - Scope. Models changes over time, e.g. with splines or group-by-time interactions.
 
 ## Transparency
 
@@ -242,6 +304,10 @@
     - Scope. Produces a human-readable analysis report in HTML or PDF.
 - retention of intermediate dataset versions
     - Scope. Saves intermediate datasets so users can inspect earlier processing steps.
+- machine-readable processing record (steps, parameters, versions)
+    - Scope. Records the steps, their parameters and the software versions in a machine-readable file kept with the results.
+- stored per-sample normalisation factors
+    - Scope. Keeps the factor or offset that normalisation applied to each sample.
 
 ## Workflow
 
@@ -266,6 +332,12 @@
     - Scope. Restarts or re-enters the workflow from an intermediate step.
 - workflow manager integration (Nextflow, Snakemake)
     - Scope. Provides integration with a workflow manager such as Nextflow or Snakemake.
+- end-to-end example notebooks or vignettes
+    - Scope. Provides worked analyses from input to results as notebooks or vignettes.
+- replay of a recorded analysis
+    - Scope. Reruns a recorded analysis from its stored record, e.g. after changing a setting.
+- recorded software environment (e.g. renv lockfile)
+    - Scope. Records the software environment used, e.g. as a lockfile or environment export.
 
 ## UI
 

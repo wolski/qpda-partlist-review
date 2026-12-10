@@ -2,6 +2,7 @@
 
 ## 0.1.0
 
+- Add 36 feature rows merged from the reviews' proposals, e.g. removal of contaminants and decoys, exclusion of shared peptides, median roll-up, directLFQ, multiple imputation, permutation tests and a machine-readable processing record. Three are marked: feature mean or median imputation and imputation within groups (unsafe), and the minimum-intensity threshold (disputed).
 - Mark feature rows whose method is disputed or unsafe for the test that follows, e.g. per-group detection filters and constant imputation, with a caution and references; the features guide, the Comparison and the Parts catalog show the mark.
 - Retire the group-label criteria of normalisation and summarisation (NRM-UNB-LABELS, SUM-UNB-LABELS) into disputed feature rows. Existing reports keep their verdicts on the two, which no longer count towards any score.
 - Publish the pinned copy of the rOpenSci standards that reviewers read as three guide pages, and link every cited standard there, from the criteria guide, the QPDA standards page and the Comparison, instead of the live rOpenSci site.
