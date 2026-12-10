@@ -75,8 +75,9 @@ def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: P
     ]
     assert (
         '=== "All models"\n\n'
-        "    | Tool | Total <small>(4)</small> | Normalisation <small>(3)</small> "
-        "| UI <small>(1)</small> |\n"
+        "    | Tool | Total <small>(4)</small> "
+        "| [Normalisation](index.md#normalisation) <small>(3)</small> "
+        "| [UI](index.md#ui) <small>(1)</small> |\n"
         "    | --- | --- | --- | --- |\n"
         "    | alpha | **3/6** | 3/6 | — |\n"
         "    | beta | **0/2** | 0/2 | — |"

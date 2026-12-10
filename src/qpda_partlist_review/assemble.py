@@ -383,7 +383,11 @@ def _commit_link(repo: str, date: str, revision: str) -> str:
 
 
 def slug(title: str) -> str:
-    """Return the anchor the site gives a heading, e.g. "Missing values" -> "missing-values"."""
+    """Return the anchor the site gives a heading or tab, e.g. "Missing values" -> "missing-values".
+
+    Comparison tabs get the same anchors because ``pymdownx.tabbed`` slugifies tab titles in lower
+    case (``docs/mkdocs.yml``), so a part's tab is reachable as ``index.md#<slug>``.
+    """
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
@@ -433,7 +437,10 @@ def _overview(
     header = [
         "Tool",
         f"Total <small>({total_criteria})</small>",
-        *(f"{part.title} <small>({len(part.criteria)})</small>" for part in partlist.parts),
+        *(
+            f"[{part.title}](index.md#{slug(part.title)}) <small>({len(part.criteria)})</small>"
+            for part in partlist.parts
+        ),
     ]
     for index, (title, group) in enumerate(panels):
         rows = _overview_rows(partlist, tools, group, show_denominator=index == 0)
