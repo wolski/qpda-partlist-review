@@ -132,7 +132,8 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
                 <button class="reasons-toggle" aria-expanded=${String(r.has(t.id))} @click=${()=>{i(t.id)}}
                   title="Show the reasons">reasons</button>
                 <small><a href=${c(`criteria`,l(f.title))}>${t.id}</a>${t.status===`candidate`?` · candidate`:``}
-                  ${t.standards.map(t=>X` · <a href=${u(e.standards.url,t)} title=${e.standards.labels[t]??t}>${t}</a>`)}</small>`))}
+                  ${t.standards.map(t=>X` · <a href=${u(e.standards.url,t)} title=${e.standards.labels[t]??t}>${t}</a>`)}
+                  ${t.standards.length===0?X` · <a href=${c(`qpda-standards`,t.id.toLowerCase())}>QPDA standard</a>`:Z}</small>`))}
             </tr>
           </thead>
           <tbody>

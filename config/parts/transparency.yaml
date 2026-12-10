@@ -4,7 +4,7 @@ covers: What a user can see and trace about the processing of their data.
 prepaired_rows: [Per-value filtering and imputation provenance, Automated per-step visual QC]
 criteria:
   - id: TRN-PRV-VALUE
-    title: History of individual values
+    title: Recorded history of each value
     family: PRV
     status: agreed
     statement: The output records each value's history (observed, filtered, imputed).

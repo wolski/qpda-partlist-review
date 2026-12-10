@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Add the QPDA standards page: for each of the 18 criteria without an rOpenSci standard, why it matters, what typically earns a ✗, and references. The criteria guide and the Comparison link each such criterion to it.
+- Rename seven more criteria so their titles state what a ✓ asserts, e.g. "Calibrated and reported uncertainty" and "Recorded input provenance".
 - Name each group-label criterion by the property a ✓ asserts, e.g. "Filtering without group labels, or with their effect accounted for", so a green mark always means the desirable outcome.
 - Comparison lists tools as rows and criteria as columns, with the part's overall share; click a column heading to order the tools by name, overall share or one criterion. Reasons open per criterion below the table.
 - The comparison is now a TypeScript viewer at the site root, built like the apb-studio viewers: Overview heatmap with a model filter, Comparison per part with expandable reasons, a sortable Reviews table, Tool configurations with highlighted YAML, and the Parts catalog. Each view and selection has its own address.

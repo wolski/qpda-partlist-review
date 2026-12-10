@@ -20,6 +20,7 @@ nav:
   - The form:
       - Parts: partlist.md
       - QPDA review criteria: criteria.md
+      - QPDA standards: qpda-standards.md
       - Features: features.md
   - How it is done:
       - Running reviews: running.md

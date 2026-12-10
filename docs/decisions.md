@@ -20,7 +20,7 @@ So the feature rows only record what exists, with a link to the code. Whether wh
 
 Most come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html). They were written by other people for another purpose, so nobody can say the criteria were shaped around one of the tools, including ours.
 
-Two families were added because they matter for this kind of software in particular. Unbiasedness asks whether a step uses the group labels before testing, as group-aware imputation and filtering do, and whether the tool accounts for it. Provenance asks whether the output records what happened to each value: observed, filtered or imputed.
+Two families were added because they matter for this kind of software in particular; [QPDA standards](qpda-standards.md) gives the reasons and the literature for each of their criteria. Unbiasedness asks whether a step uses the group labels before testing, as group-aware imputation and filtering do, and whether the tool accounts for it. Provenance asks whether the output records what happened to each value: observed, filtered or imputed.
 
 Reproducibility and uncertainty reporting are candidate families. They are in the form and marked as candidates until they have been discussed.
 

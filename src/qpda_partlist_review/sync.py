@@ -207,6 +207,10 @@ def _parts_page(partlist: Partlist) -> str:
     return "\n".join(lines)
 
 
+QPDA_STANDARDS_PAGE = "qpda-standards.md"
+"""Guide page with the rationale of each criterion that cites no rOpenSci standard."""
+
+
 def _standard_link(code: str, labels: dict[str, str]) -> str:
     label = f"{code} · {labels[code]}" if code in labels else code
     return f"[{label}]({STANDARDS_URL}#{code.replace('.', '_')})"
@@ -239,7 +243,8 @@ def _criteria_page(partlist: Partlist) -> str:
         *_page_table(["Family", "What it judges"], families),
         "QPDA defines the criteria reviewers score. Where a criterion draws on the "
         f"[rOpenSci Statistical Software Standards]({STANDARDS_URL}), the last column links "
-        "to each cited standard. `G` covers general "
+        "to each cited standard. The other criteria are QPDA's own; the last column links to "
+        f"their rationale in [QPDA standards]({QPDA_STANDARDS_PAGE}). `G` covers general "
         "standards, `EA` covers exploratory data analysis and summary statistics, and `RE` "
         "covers regression and supervised learning. Reviewers use the copy in "
         f"`{STANDARDS_DIR}/` of this repository. Candidate families are still under discussion.",
@@ -254,7 +259,8 @@ def _criteria_page(partlist: Partlist) -> str:
                 ", ".join(
                     _standard_link(code, partlist.standards_source.labels)
                     for code in criterion.standards
-                ),
+                )
+                or f"[QPDA standard]({QPDA_STANDARDS_PAGE}#{criterion.id.lower()})",
             ]
             for criterion in part.criteria
         ]
@@ -262,7 +268,7 @@ def _criteria_page(partlist: Partlist) -> str:
             f"## {part.title}",
             "",
             *_page_table(
-                ["QPDA review criterion", "Met when", "rOpenSci Statistical Software Standards"],
+                ["QPDA review criterion", "Met when", "Standard"],
                 rows,
             ),
         ]

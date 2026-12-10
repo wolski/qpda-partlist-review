@@ -10,8 +10,8 @@
 ### Criteria
 
 - **Input validation** (`IO-STD-INPUT`) (STD, agreed): Inputs are checked for length and type, with diagnostic messages, and feature or sample identifiers are checked for uniqueness. Standards: [G2.0](standards/general.md#L180), [G2.1](standards/general.md#L185), [G2.9](standards/general.md#L284), [EA2.1](standards/eda.md#L120).
-- **Output types and structure** (`IO-STD-OUTPUT`) (STD, agreed): The types and structure of returned or written results are documented and tested. Standards: [EA4.0](standards/eda.md#L217), [EA6.0](standards/eda.md#L293), [G4.0](standards/general.md#L441).
-- **Input provenance** (`IO-PRV-SOURCE`) (PRV, agreed): The source software, its version and the input files are recorded with the imported data. Standards: none.
+- **Documented and tested output types and structure** (`IO-STD-OUTPUT`) (STD, agreed): The types and structure of returned or written results are documented and tested. Standards: [EA4.0](standards/eda.md#L217), [EA6.0](standards/eda.md#L293), [G4.0](standards/general.md#L441).
+- **Recorded input provenance** (`IO-PRV-SOURCE`) (PRV, agreed): The source software, its version and the input files are recorded with the imported data. Standards: none.
 
 ### Feature rows
 
@@ -193,12 +193,12 @@
 
 ### Criteria
 
-- **Model specification and assumptions** (`DEA-STD-SPEC`) (STD, agreed): The model specification and its assumptions are documented and returned with the results. Standards: [RE1.0](standards/regression.md#L77), [RE1.4](standards/regression.md#L109), [RE4.4](standards/regression.md#L192).
-- **Effect estimates, precision and sample counts** (`DEA-STD-OUTPUT`) (STD, agreed): Results include coefficients, their standard errors or confidence intervals, and the number of observations per feature. Standards: [RE4.2](standards/regression.md#L189), [RE4.3](standards/regression.md#L190), [RE4.5](standards/regression.md#L194).
-- **Multiple testing and the influence of imputation** (`DEA-UNB-MULTIPLE`) (UNB, agreed): Multiple testing is controlled and documented, and the influence of imputed values on test statistics is documented. Standards: none.
+- **Documented model specification and assumptions** (`DEA-STD-SPEC`) (STD, agreed): The model specification and its assumptions are documented and returned with the results. Standards: [RE1.0](standards/regression.md#L77), [RE1.4](standards/regression.md#L109), [RE4.4](standards/regression.md#L192).
+- **Results with effect estimates, precision and sample counts** (`DEA-STD-OUTPUT`) (STD, agreed): Results include coefficients, their standard errors or confidence intervals, and the number of observations per feature. Standards: [RE4.2](standards/regression.md#L189), [RE4.3](standards/regression.md#L190), [RE4.5](standards/regression.md#L194).
+- **Controlled multiple testing and documented influence of imputation** (`DEA-UNB-MULTIPLE`) (UNB, agreed): Multiple testing is controlled and documented, and the influence of imputed values on test statistics is documented. Standards: none.
 - **Traceability of model results** (`DEA-PRV-INPUT`) (PRV, agreed): Each result links to the model, the contrast and the input values that produced it. Standards: none.
 - **Model and parameter recovery tests** (`DEA-STD-TEST`) (STD, agreed): Models are tested with exact or simulated relationships and parameter recovery. Standards: [RE7.0](standards/regression.md#L299), [RE7.1](standards/regression.md#L303), [G5.6](standards/general.md#L503).
-- **Calibration and reporting of uncertainty** (`DEA-UNC-REPORT`) (UNC, candidate): Reported uncertainty (standard errors, degrees of freedom, confidence intervals) is calibrated and documented, not only p-values. Standards: none.
+- **Calibrated and reported uncertainty** (`DEA-UNC-REPORT`) (UNC, candidate): Reported uncertainty (standard errors, degrees of freedom, confidence intervals) is calibrated and documented, not only p-values. Standards: none.
 
 ### Feature rows
 
@@ -226,7 +226,7 @@
 
 ### Criteria
 
-- **History of individual values** (`TRN-PRV-VALUE`) (PRV, agreed): The output records each value's history (observed, filtered, imputed). Standards: none.
+- **Recorded history of each value** (`TRN-PRV-VALUE`) (PRV, agreed): The output records each value's history (observed, filtered, imputed). Standards: none.
 - **Record of processing steps** (`TRN-PRV-STEP`) (PRV, agreed): Each processing step and its parameters are recorded with the output. Standards: none.
 - **Code to reproduce published results** (`TRN-STD-REPRO`) (STD, agreed): Code needed to reproduce the results claimed in the tool's publications is available. Standards: [G1.5](standards/general.md#L147).
 

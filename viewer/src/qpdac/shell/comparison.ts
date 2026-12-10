@@ -104,7 +104,8 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
                 <button class="reasons-toggle" aria-expanded=${String(open.has(criterion.id))} @click=${() => { toggle(criterion.id) }}
                   title="Show the reasons">reasons</button>
                 <small><a href=${guidePage('criteria', slug(part.title))}>${criterion.id}</a>${criterion.status === 'candidate' ? ' · candidate' : ''}
-                  ${criterion.standards.map(code => html` · <a href=${standardUrl(data.standards.url, code)} title=${data.standards.labels[code] ?? code}>${code}</a>`)}</small>`))}
+                  ${criterion.standards.map(code => html` · <a href=${standardUrl(data.standards.url, code)} title=${data.standards.labels[code] ?? code}>${code}</a>`)}
+                  ${criterion.standards.length === 0 ? html` · <a href=${guidePage('qpda-standards', criterion.id.toLowerCase())}>QPDA standard</a>` : nothing}</small>`))}
             </tr>
           </thead>
           <tbody>
