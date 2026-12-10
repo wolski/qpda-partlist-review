@@ -73,23 +73,18 @@ def load_vocabularies(data: dict[str, object], manifest: Path) -> dict[str, Voca
     return {v.id: v for v in vocabularies}
 
 
-def term_references(
-    data: dict[str, object], where: str, vocabularies: dict[str, Vocabulary]
-) -> tuple[TermReference, ...]:
-    """Resolve each feature reference against its declared vocabulary snapshot."""
-    references: list[TermReference] = []
-    for item, location in mappings(data, "psi_terms", where, optional=True):
-        snapshot = text(item, "snapshot", location)
-        term_id = text(item, "term_id", location)
-        vocabulary = vocabularies.get(snapshot)
-        if vocabulary is None:
-            raise QpdaError(f"{location}: unknown vocabulary snapshot {snapshot!r}")
-        if term_id not in vocabulary.terms:
-            raise QpdaError(f"{location}: unknown term {term_id!r} in {snapshot!r}")
-        relation = one_of(text(item, "relation", location), RELATIONS, f"{location}.relation")
-        references.append(TermReference(snapshot, vocabulary.terms[term_id], relation))
-    unique([f"{ref.snapshot}/{ref.term.id}" for ref in references], "PSI term reference", where)
-    return tuple(references)
+def term_reference(
+    link: dict[str, str], where: str, vocabularies: dict[str, Vocabulary]
+) -> TermReference:
+    """Resolve one row of the feature-term table against its declared vocabulary snapshot."""
+    snapshot, term_id = link["snapshot"], link["term_id"]
+    vocabulary = vocabularies.get(snapshot)
+    if vocabulary is None:
+        raise QpdaError(f"{where}: unknown vocabulary snapshot {snapshot!r}")
+    if term_id not in vocabulary.terms:
+        raise QpdaError(f"{where}: unknown term {term_id!r} in {snapshot!r}")
+    relation = one_of(link["relation"], RELATIONS, f"{where}: relation")
+    return TermReference(snapshot, vocabulary.terms[term_id], relation)
 
 
 def _vocabulary(data: dict[str, object], where: str, directory: Path) -> Vocabulary:

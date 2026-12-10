@@ -9,14 +9,3 @@ criteria:
     status: candidate
     statement: Settings chosen in the interface are recorded with the results and can be rerun without the interface.
     standards: []
-features:
-  - id: graphical_configuration
-    label: graphical configuration
-    description: Lets users configure analysis settings through a graphical interface.
-    prepaired_row: Graphical configuration
-  - id: web_application
-    label: web application
-    description: Provides a browser-based interface to the analysis tool.
-  - id: interactive_results
-    label: interactive result exploration
-    description: Lets users interactively inspect analysis results.

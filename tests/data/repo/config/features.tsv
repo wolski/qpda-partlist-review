@@ -1,0 +1,3 @@
+part	id	label	description	class	caution	references	prepaired_row
+normalisation	normalisation_choice	choice among several normalisation methods		standard			Normalisation method choice
+normalisation	median_centring	median centring		standard			

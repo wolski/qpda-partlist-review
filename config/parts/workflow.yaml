@@ -24,31 +24,3 @@ criteria:
     status: agreed
     statement: End-to-end tests run the workflow on example data.
     standards: [G5.10, G5.12]
-features:
-  - id: noninteractive_config_run
-    label: full run without interaction, from a configuration file
-    description: Runs the full analysis non-interactively from a configuration file.
-    prepaired_row: Containerised, non-interactive workflow execution
-  - id: container_image
-    label: container image (Docker, Apptainer)
-    description: Provides a container image for running the analysis with Docker or Apptainer.
-  - id: parameter_validation
-    label: pre-execution parameter validation
-    description: Checks analysis parameters before processing begins.
-    prepaired_row: Pre-execution parameter validation
-  - id: workflow_restart
-    label: re-entry or restart from any step
-    description: Restarts or re-enters the workflow from an intermediate step.
-    prepaired_row: Arbitrary module order / restart from any step
-  - id: workflow_manager
-    label: workflow manager integration (Nextflow, Snakemake)
-    description: Provides integration with a workflow manager such as Nextflow or Snakemake.
-  - id: example_notebooks
-    label: end-to-end example notebooks or vignettes
-    description: Provides worked analyses from input to results as notebooks or vignettes.
-  - id: analysis_replay
-    label: replay of a recorded analysis
-    description: Reruns a recorded analysis from its stored record, e.g. after changing a setting.
-  - id: recorded_environment
-    label: recorded software environment (e.g. renv lockfile)
-    description: Records the software environment used, e.g. as a lockfile or environment export.

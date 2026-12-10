@@ -247,9 +247,8 @@ def test_complete_review_passes(repo: Path) -> None:
 
 
 def test_fresh_review_must_report_an_accepted_feature_as_a_row(repo: Path) -> None:
-    part = repo / "config/parts/normalisation.yaml"
-    with part.open("a", encoding="utf-8") as stream:
-        stream.write("  - id: robust_z_score\n    label: robust z-score\n")
+    with (repo / "config/features.tsv").open("a", encoding="utf-8") as stream:
+        stream.write("normalisation\trobust_z_score\trobust z-score\t\tstandard\t\t\t\n")
     with pytest.raises(QpdaError, match="'robust z-score' is already a feature row"):
         _check(repo, ALPHA_RUN)
 

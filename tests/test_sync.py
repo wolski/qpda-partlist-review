@@ -9,7 +9,7 @@ import pytest
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.sync import SKILLS, sync
-from support import REPO_ROOT, replace_in
+from support import MEDIAN_ROW, REPO_ROOT, median_row, replace_in
 
 
 def test_sync_writes_docs_and_skill_references(repo: Path) -> None:
@@ -78,10 +78,9 @@ def test_docs_pages_are_tables_for_readers(repo: Path) -> None:
 
 def test_features_page_marks_disputed_and_unsafe_rows(repo: Path) -> None:
     replace_in(
-        repo / "config/parts/normalisation.yaml",
-        "  - label: median centring",
-        "  - label: median centring\n    class: disputed\n    caution: Assumes few changes.\n"
-        "    references: [10.1/x]",
+        repo / "config/features.tsv",
+        MEDIAN_ROW,
+        median_row("disputed", "Assumes few changes.", "10.1/x"),
     )
     sync(repo)
     features = (repo / "docs" / "features.md").read_text(encoding="utf-8")
@@ -103,7 +102,7 @@ def test_sync_requires_a_local_entry_for_each_cited_standard(repo: Path) -> None
 
 def test_check_reports_drift_without_writing(repo: Path) -> None:
     sync(repo)
-    replace_in(repo / "config/parts/normalisation.yaml", "median centring", "mean centring")
+    replace_in(repo / "config/features.tsv", "median centring", "mean centring")
     drift = sync(repo, check=True)
     assert set(drift) == {
         repo / "docs" / "features.md",

@@ -35,6 +35,15 @@ CODEX_ACCOUNT_ID = "00000000-0000-4000-8000-0000000000aa"
 """``creator_account_id`` in the session of ``CODEX_RUN``."""
 
 
+MEDIAN_ROW = "\tmedian centring\t\tstandard\t\t\t"
+"""Label to the end of the fixture's ``median centring`` row in config/features.tsv."""
+
+
+def median_row(feature_class: str, caution: str, references: str) -> str:
+    """Return ``MEDIAN_ROW`` with another class, caution and references."""
+    return f"\tmedian centring\t\t{feature_class}\t{caution}\t{references}\t"
+
+
 def replace_in(path: Path, old: str, new: str) -> None:
     """Replace the first occurrence of ``old`` in a text file, which must contain it."""
     content = path.read_text(encoding="utf-8")

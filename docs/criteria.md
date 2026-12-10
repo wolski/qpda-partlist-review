@@ -1,6 +1,6 @@
 # QPDA review criteria
 
-<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->
+<!-- Rendered from config/partlist.yaml, config/parts/ and config/features.tsv by `qpda sync`. -->
 
 A review gives each criterion one verdict: ✓ met, ✗ not met, or "not claimed" when the tool does not offer what the criterion is about. A criterion that is half met gets ✗, and the reason says which half.
 

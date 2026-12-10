@@ -1,6 +1,6 @@
 # Part list
 
-<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->
+<!-- Rendered from config/partlist.yaml, config/parts/ and config/features.tsv by `qpda sync`. -->
 
 ## IO
 

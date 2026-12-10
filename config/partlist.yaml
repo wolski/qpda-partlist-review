@@ -1,4 +1,5 @@
-# Manifest for the QPDA part list. Each part file defines its criteria and feature rows.
+# Manifest for the QPDA part list. Each part file defines its criteria; config/features.tsv
+# holds the feature rows of all parts, and config/feature_terms.tsv links them to PSI terms.
 # qpda sync generates the public tables and skill references from these files.
 #
 # Criterion families:

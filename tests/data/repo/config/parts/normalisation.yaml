@@ -21,7 +21,3 @@ criteria:
     status: candidate
     statement: Reported uncertainty is calibrated and documented.
     standards: []
-features:
-  - label: choice among several normalisation methods
-    prepaired_row: Normalisation method choice
-  - label: median centring

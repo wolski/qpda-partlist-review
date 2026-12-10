@@ -10,7 +10,7 @@ from typing import Any
 import jsonschema
 
 from qpda_partlist_review.export import EXPORT_FILE, export_data, write_export
-from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, REPO_ROOT, replace_in
+from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, MEDIAN_ROW, REPO_ROOT, median_row, replace_in
 
 SCHEMA = REPO_ROOT / "schema" / "qpdac.schema.json"
 
@@ -30,10 +30,7 @@ def _score(data: dict[str, Any], model: str | None, tool: str, part: str | None)
 
 def test_export_matches_the_schema(repo: Path) -> None:
     replace_in(
-        repo / "config/parts/normalisation.yaml",
-        "  - label: median centring",
-        "  - label: median centring\n    class: unsafe\n    caution: Breaks the test.\n"
-        "    references: [10.1/x]",
+        repo / "config/features.tsv", MEDIAN_ROW, median_row("unsafe", "Breaks the test.", "10.1/x")
     )
     data = _export(repo)
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))

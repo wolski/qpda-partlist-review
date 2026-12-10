@@ -23,7 +23,7 @@ Per pull request:
 - [ ] One tool per pull request
 - [ ] Tool entry: repositories, pinned versions, licences, languages, paper DOIs; nothing else
 - [ ] Every part reviewed; parts the tool does not offer are reported "not claimed"
-- [ ] New feature rows proposed by the reports added to the relevant files under `config/parts/`, then `qpda sync`
+- [ ] New feature rows proposed by the reports added to `config/features.tsv`, then `qpda sync`
 
 Merge gate (for maintainers):
 

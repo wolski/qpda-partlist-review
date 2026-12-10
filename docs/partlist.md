@@ -1,6 +1,6 @@
 # Parts
 
-<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->
+<!-- Rendered from config/partlist.yaml, config/parts/ and config/features.tsv by `qpda sync`. -->
 
 A tool is reviewed one part at a time. Each part has its own criteria and feature rows. A [tool entry](tool-entry.md) can exclude an entire part from the comparison. Within a reviewed part, a criterion can receive a "not claimed" verdict.
 

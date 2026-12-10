@@ -21,24 +21,3 @@ criteria:
     status: agreed
     statement: Code needed to reproduce the results claimed in the tool's publications is available.
     standards: [G1.5]
-features:
-  - id: per_value_provenance
-    label: per-value filtering and imputation provenance
-    description: Records which individual values were removed or imputed during processing.
-    prepaired_row: Per-value filtering and imputation provenance
-  - id: per_step_qc
-    label: automated per-step visual QC
-    description: Automatically generates visual quality checks for individual processing steps.
-    prepaired_row: Automated per-step visual QC
-  - id: analysis_report
-    label: analysis report (HTML or PDF)
-    description: Produces a human-readable analysis report in HTML or PDF.
-  - id: retains_intermediate_datasets
-    label: retention of intermediate dataset versions
-    description: Saves intermediate datasets so users can inspect earlier processing steps.
-  - id: processing_record
-    label: machine-readable processing record (steps, parameters, versions)
-    description: Records the steps, their parameters and the software versions in a machine-readable file kept with the results.
-  - id: stored_normalisation_factors
-    label: stored per-sample normalisation factors
-    description: Keeps the factor or offset that normalisation applied to each sample.

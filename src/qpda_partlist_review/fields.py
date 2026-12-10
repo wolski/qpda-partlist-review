@@ -1,4 +1,4 @@
-"""Typed access to parsed YAML and JSON documents.
+"""Typed access to parsed YAML and JSON documents, and to tab-separated tables.
 
 Every accessor takes a ``where`` label (file and position) so that errors name the place
 to fix.
@@ -174,6 +174,33 @@ def texts(data: dict[str, object], key: str, where: str, optional: bool = False)
         if not isinstance(value, str):
             raise QpdaError(f"{where}.{key}[{index}]: expected a string, got {value!r}")
     return tuple(cast("list[str]", values))
+
+
+def read_tsv(path: Path, columns: tuple[str, ...]) -> list[tuple[dict[str, str], str]]:
+    """Read a tab-separated table whose header is exactly ``columns``.
+
+    Args:
+        path: File to read.
+        columns: Expected column names, in order.
+
+    Returns:
+        Each row as a mapping from column to cell, with its ``path:line`` label.
+
+    Raises:
+        QpdaError: If the file is missing, the header differs, or a row has another cell count.
+    """
+    if not path.is_file():
+        raise QpdaError(f"{path}: file not found")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or tuple(lines[0].split("\t")) != columns:
+        raise QpdaError(f"{path}: expected the tab-separated columns {', '.join(columns)}")
+    rows: list[tuple[dict[str, str], str]] = []
+    for number, line in enumerate(lines[1:], start=2):
+        cells = line.split("\t")
+        if len(cells) != len(columns):
+            raise QpdaError(f"{path}:{number}: expected {len(columns)} cells, found {len(cells)}")
+        rows.append((dict(zip(columns, cells, strict=True)), f"{path}:{number}"))
+    return rows
 
 
 def one_of(value: str, allowed: tuple[str, ...], where: str) -> str:

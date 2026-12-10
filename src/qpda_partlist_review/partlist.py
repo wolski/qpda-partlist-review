@@ -1,4 +1,4 @@
-"""Parts, criteria and feature rows read from the manifest and its part files."""
+"""Parts and criteria read from the manifest and its part files; feature rows from one table."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from qpda_partlist_review.fields import (
     mappings,
     one_of,
     optional_text,
+    read_tsv,
     read_yaml,
     text,
     texts,
@@ -21,11 +22,32 @@ from qpda_partlist_review.vocabulary import (
     TermReference,
     Vocabulary,
     load_vocabularies,
-    term_references,
+    term_reference,
 )
 
 PARTLIST_FILE = "config/partlist.yaml"
 """Part-list manifest, relative to the repository root."""
+
+FEATURES_FILE = "config/features.tsv"
+"""Feature rows of all parts, one per line, in part-list order within each part."""
+
+FEATURE_COLUMNS = (
+    "part",
+    "id",
+    "label",
+    "description",
+    "class",
+    "caution",
+    "references",
+    "prepaired_row",
+)
+"""Columns of ``FEATURES_FILE``; ``references`` holds DOIs separated by semicolons."""
+
+FEATURE_TERMS_FILE = "config/feature_terms.tsv"
+"""Links from feature rows to PSI terms, one per line."""
+
+FEATURE_TERM_COLUMNS = ("feature", "snapshot", "term_id", "relation")
+"""Columns of ``FEATURE_TERMS_FILE``; ``feature`` is a feature id."""
 
 STATUSES = ("agreed", "candidate")
 """Allowed criterion statuses."""
@@ -55,17 +77,17 @@ class Criterion:
 class Feature:
     """One feature row of a part; ``prepaired_row`` names the matching PrePAIReD table row."""
 
+    id: str
     label: str
+    description: str | None
     prepaired_row: str | None
-    id: str | None = None
-    description: str | None = None
-    psi_terms: tuple[TermReference, ...] = ()
-    feature_class: str = "standard"
-    """One of ``FEATURE_CLASSES``; ``class`` in the part file."""
-    caution: str | None = None
+    feature_class: str
+    """One of ``FEATURE_CLASSES``; ``class`` in the features table."""
+    caution: str | None
     """Why the method is disputed or unsafe; required exactly for those classes."""
-    references: tuple[str, ...] = ()
+    references: tuple[str, ...]
     """DOIs behind the caution."""
+    psi_terms: tuple[TermReference, ...]
 
 
 @dataclass(frozen=True)
@@ -146,7 +168,7 @@ def find_root(start: Path) -> Path:
 
 
 def load_partlist(root: Path) -> Partlist:
-    """Read and validate the manifest and its ordered part files under ``root``.
+    """Read and validate the manifest, its ordered part files and the feature tables.
 
     Args:
         root: Repository root.
@@ -174,57 +196,80 @@ def load_partlist(root: Path) -> Partlist:
     )
     paths = [manifest.parent / name for name in texts(data, "parts", where)]
     vocabularies = load_vocabularies(data, manifest)
-    parts = tuple(
-        _part(mapping(read_yaml(path), str(path)), str(path), vocabularies) for path in paths
-    )
+    features = _features(root, vocabularies)
+    parts = tuple(_part(mapping(read_yaml(path), str(path)), str(path), features) for path in paths)
     unique([part.id for part in parts], "part id", where)
+    unknown = set(features).difference(part.id for part in parts)
+    if unknown:
+        raise QpdaError(f"{FEATURES_FILE}: unknown part {', '.join(sorted(unknown))}")
     unique([c.id for part in parts for c in part.criteria], "criterion id", where)
     return Partlist(
-        standards_source=standards_source, parts=parts, vocabularies=tuple(vocabularies.values())
+        standards_source=standards_source,
+        parts=parts,
+        vocabularies=tuple(vocabularies.values()),
     )
 
 
-def _part(data: dict[str, object], where: str, vocabularies: dict[str, Vocabulary]) -> Part:
+def _part(data: dict[str, object], where: str, features: dict[str, tuple[Feature, ...]]) -> Part:
     criteria = tuple(_criterion(item, label) for item, label in mappings(data, "criteria", where))
-    features = tuple(
-        _feature(item, label, vocabularies)
-        for item, label in mappings(data, "features", where, optional=True)
-    )
-    unique([feature.label for feature in features], "feature label", where)
-    unique([feature.id for feature in features if feature.id is not None], "feature id", where)
+    part_id = text(data, "id", where)
     retired = texts(data, "retired_criteria", where, optional=True)
     unique(list(retired), "retired criterion", where)
     active = {criterion.id for criterion in criteria}.intersection(retired)
     if active:
         raise QpdaError(f"{where}.retired_criteria: {', '.join(sorted(active))} still a criterion")
     return Part(
-        id=text(data, "id", where),
+        id=part_id,
         title=text(data, "title", where),
         covers=text(data, "covers", where),
         criteria=criteria,
-        features=features,
+        features=features.get(part_id, ()),
         prepaired_rows=texts(data, "prepaired_rows", where, optional=True),
         short_title=optional_text(data, "short_title", where),
         retired_criteria=retired,
     )
 
 
-def _feature(data: dict[str, object], where: str, vocabularies: dict[str, Vocabulary]) -> Feature:
-    feature_class = one_of(
-        optional_text(data, "class", where) or "standard", FEATURE_CLASSES, f"{where}.class"
-    )
-    caution = optional_text(data, "caution", where)
-    if (caution is None) != (feature_class == "standard"):
+def _features(root: Path, vocabularies: dict[str, Vocabulary]) -> dict[str, tuple[Feature, ...]]:
+    """Return the feature rows by part id, each with its PSI term links."""
+    rows = read_tsv(root / FEATURES_FILE, FEATURE_COLUMNS)
+    unique([row["id"] for row, _ in rows], "feature id", FEATURES_FILE)
+    links: dict[str, list[TermReference]] = {}
+    for link, where in read_tsv(root / FEATURE_TERMS_FILE, FEATURE_TERM_COLUMNS):
+        links.setdefault(link["feature"], []).append(term_reference(link, where, vocabularies))
+    unknown = set(links).difference(row["id"] for row, _ in rows)
+    if unknown:
+        raise QpdaError(f"{FEATURE_TERMS_FILE}: unknown feature {', '.join(sorted(unknown))}")
+    for feature, references in links.items():
+        unique(
+            [f"{ref.snapshot}/{ref.term.id}" for ref in references],
+            "PSI term reference",
+            f"{FEATURE_TERMS_FILE}: {feature}",
+        )
+    features: dict[str, list[Feature]] = {}
+    for row, where in rows:
+        terms = tuple(links.get(row["id"], ()))
+        features.setdefault(row["part"], []).append(_feature(row, where, terms))
+    for part, items in features.items():
+        unique([feature.label for feature in items], "feature label", f"{FEATURES_FILE}: {part}")
+    return {part: tuple(items) for part, items in features.items()}
+
+
+def _feature(row: dict[str, str], where: str, psi_terms: tuple[TermReference, ...]) -> Feature:
+    if not row["id"] or not row["label"]:
+        raise QpdaError(f"{where}: a feature row needs an id and a label")
+    feature_class = one_of(row["class"], FEATURE_CLASSES, f"{where}: class")
+    if (row["caution"] == "") != (feature_class == "standard"):
         raise QpdaError(f"{where}: a caution is required exactly for disputed and unsafe rows")
     return Feature(
-        label=text(data, "label", where),
-        prepaired_row=optional_text(data, "prepaired_row", where),
-        id=optional_text(data, "id", where),
-        description=optional_text(data, "description", where),
-        psi_terms=term_references(data, where, vocabularies),
+        id=row["id"],
+        label=row["label"],
+        description=row["description"] or None,
+        prepaired_row=row["prepaired_row"] or None,
         feature_class=feature_class,
-        caution=caution,
-        references=texts(data, "references", where, optional=True),
+        caution=row["caution"] or None,
+        references=tuple(doi.strip() for doi in row["references"].split(";") if doi.strip()),
+        psi_terms=psi_terms,
     )
 
 

@@ -32,7 +32,10 @@ CHAPTER_LINKS = {
 }
 """Links from the vendored chapters to other chapters of the rOpenSci book."""
 
-COMMENT = "<!-- Rendered from config/partlist.yaml and config/parts/ by `qpda sync`. -->"
+COMMENT = (
+    "<!-- Rendered from config/partlist.yaml, config/parts/ and config/features.tsv "
+    "by `qpda sync`. -->"
+)
 """Maintainer note for generated Markdown."""
 
 FAMILIES = {

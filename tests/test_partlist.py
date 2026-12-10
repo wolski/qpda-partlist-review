@@ -9,7 +9,7 @@ import pytest
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import find_root, load_partlist
-from support import REPO_ROOT, replace_in
+from support import MEDIAN_ROW, REPO_ROOT, median_row, replace_in
 
 
 def test_load_partlist_reads_parts_criteria_and_features(repo: Path) -> None:
@@ -52,31 +52,62 @@ def test_feature_metadata_resolves_to_the_pinned_catalog() -> None:
 
 def test_feature_rows_carry_a_class_caution_and_references(repo: Path) -> None:
     replace_in(
-        repo / "config/parts/normalisation.yaml",
-        "  - label: median centring",
-        "  - label: median centring\n    class: disputed\n    caution: Assumes few changes.\n"
-        "    references: [10.1/x]",
+        repo / "config/features.tsv",
+        MEDIAN_ROW,
+        median_row("disputed", "Assumes few changes.", "10.1/x; 10.1/y"),
     )
     choice, median = load_partlist(repo).part("normalisation").features
-    assert (choice.feature_class, choice.caution, choice.references) == ("standard", None, ())
+    assert (choice.id, choice.feature_class, choice.caution) == (
+        "normalisation_choice",
+        "standard",
+        None,
+    )
+    assert choice.references == ()
     assert (median.feature_class, median.caution) == ("disputed", "Assumes few changes.")
-    assert median.references == ("10.1/x",)
+    assert median.references == ("10.1/x", "10.1/y")
 
 
 @pytest.mark.parametrize(
-    ("addition", "message"),
+    ("feature_class", "caution", "message"),
     [
-        ("\n    class: risky", "is not one of"),
-        ("\n    class: unsafe", "caution is required exactly for disputed and unsafe rows"),
-        ("\n    caution: Use with care.", "caution is required exactly for disputed and unsafe"),
+        ("risky", "", 'class: "risky" is not one of'),
+        ("unsafe", "", "caution is required exactly for disputed and unsafe rows"),
+        ("standard", "Use with care.", "caution is required exactly for disputed and unsafe"),
     ],
 )
-def test_invalid_feature_class_is_rejected(repo: Path, addition: str, message: str) -> None:
-    replace_in(
-        repo / "config/parts/normalisation.yaml",
-        "  - label: median centring",
-        f"  - label: median centring{addition}",
-    )
+def test_invalid_feature_class_is_rejected(
+    repo: Path, feature_class: str, caution: str, message: str
+) -> None:
+    replace_in(repo / "config/features.tsv", MEDIAN_ROW, median_row(feature_class, caution, ""))
+    with pytest.raises(QpdaError, match=message):
+        load_partlist(repo)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        (
+            "\tmedian centring\t",
+            "\tchoice among several normalisation methods\t",
+            "duplicate feature label",
+        ),
+        (
+            "median_centring\t",
+            "normalisation_choice\t",
+            "duplicate feature id 'normalisation_choice'",
+        ),
+        ("normalisation\tmedian_centring", "nowhere\tmedian_centring", "unknown part nowhere"),
+        ("normalisation\tmedian_centring", "normalisation\t", "needs an id and a label"),
+        ("part\tid\t", "part\tkey\t", "expected the tab-separated columns part, id"),
+        (
+            MEDIAN_ROW,
+            "\tmedian centring\t\tstandard",
+            r"features\.tsv:3: expected 8 cells, found 5",
+        ),
+    ],
+)
+def test_invalid_features_table_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
+    replace_in(repo / "config/features.tsv", old, new)
     with pytest.raises(QpdaError, match=message):
         load_partlist(repo)
 
@@ -92,28 +123,44 @@ def test_a_retired_criterion_cannot_stay_a_criterion(repo: Path) -> None:
 
 
 def test_a_feature_cannot_link_to_an_unknown_snapshot(repo: Path) -> None:
-    part = repo / "config/parts/normalisation.yaml"
-    replace_in(
-        part,
-        "  - label: median centring",
-        """  - label: median centring
-    psi_terms:
-      - snapshot: missing-snapshot
-        term_id: missing-term
-        relation: exact""",
-    )
+    with (repo / "config/feature_terms.tsv").open("a", encoding="utf-8") as stream:
+        stream.write("median_centring\tmissing-snapshot\tmissing-term\texact\n")
     with pytest.raises(QpdaError, match="unknown vocabulary snapshot 'missing-snapshot'"):
         load_partlist(repo)
 
 
-def test_a_feature_cannot_link_to_an_unknown_term(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        (
+            "R8Y2pCA0SWM8tL7WuES2vzl",
+            "missing-term",
+            "unknown term 'missing-term' in 'psi-quant-overlap'",
+        ),
+        ("maxlfq\t", "nowhere\t", "feature_terms.tsv: unknown feature nowhere"),
+        (
+            "R8Y2pCA0SWM8tL7WuES2vzl\texact",
+            "R8Y2pCA0SWM8tL7WuES2vzl\tsame",
+            'relation: "same" is not one of',
+        ),
+    ],
+)
+def test_invalid_feature_term_link_is_rejected(
+    tmp_path: Path, old: str, new: str, message: str
+) -> None:
     shutil.copytree(REPO_ROOT / "config", tmp_path / "config")
-    replace_in(
-        tmp_path / "config/parts/summarisation.yaml",
-        "term_id: R8Y2pCA0SWM8tL7WuES2vzl",
-        "term_id: missing-term",
-    )
-    with pytest.raises(QpdaError, match="unknown term 'missing-term' in 'psi-quant-overlap'"):
+    replace_in(tmp_path / "config/feature_terms.tsv", old, new)
+    with pytest.raises(QpdaError, match=message):
+        load_partlist(tmp_path)
+
+
+def test_a_feature_links_each_term_once(tmp_path: Path) -> None:
+    shutil.copytree(REPO_ROOT / "config", tmp_path / "config")
+    terms = tmp_path / "config/feature_terms.tsv"
+    content = terms.read_text(encoding="utf-8")
+    maxlfq = next(line for line in content.splitlines() if line.startswith("maxlfq\t"))
+    terms.write_text(f"{content}{maxlfq}\n", encoding="utf-8")
+    with pytest.raises(QpdaError, match="duplicate PSI term reference"):
         load_partlist(tmp_path)
 
 
@@ -148,12 +195,6 @@ def test_criterion_status_is_validated(repo: Path) -> None:
             "id: NRM-PRV-RAW",
             "id: NRM-STD-DOC",
             "duplicate criterion id 'NRM-STD-DOC'",
-        ),
-        (
-            "parts/normalisation.yaml",
-            "label: median centring",
-            "label: choice among several normalisation methods",
-            "duplicate feature",
         ),
         ("parts/ui.yaml", "title: UI\n", "", "missing key 'title'"),
         (
