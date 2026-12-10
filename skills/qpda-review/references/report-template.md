@@ -1,6 +1,6 @@
 # Report template: `report.md`
 
-One file per tool × part. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>`), as plain Markdown. Fill every field and every section; write "none" rather than leaving one out. The YAML block is machine-read by the qpda package: keep the keys and the verdict values exactly as below.
+One file per tool × part. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>`), as plain Markdown. The qpda package reads the YAML block. Fill the required fields, follow the omission rules for optional fields, and keep the keys and verdict values exactly as below. Fill every Markdown section and write "none" for sections without entries.
 
 ## YAML header
 
@@ -15,7 +15,7 @@ qpda:
   tool: <tool id from the prompt>
   part: <part id from the prompt>
   components:
-    - name: <component>
+    - name: <component name from the prompt, including capitalisation>
       repository: <URL from the prompt>
       version: <tag or commit from the prompt>
       commit: <full commit SHA you actually checked out (git rev-parse HEAD)>

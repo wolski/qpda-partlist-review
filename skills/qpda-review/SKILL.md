@@ -26,7 +26,7 @@ Adapted from the rOpenSci review skills (run-package-review, package-review, run
 
 ## Inputs
 
-From the prompt: the tool id, the part id, and one or more components as `- <name>: <repository> at <version>`, where version is a tag or a full commit SHA.
+From the prompt: the tool id, the part id, and one or more components as `- <name>: <repository> at <version>`, where version is a tag or a full commit SHA. Copy each component name exactly, including its capitalisation.
 
 Read `./input/scope.json` for the exact strings to use as labels in `qpda.features`. Copy the entire string for each label, including any example or qualifier in parentheses.
 
