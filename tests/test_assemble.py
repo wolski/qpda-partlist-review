@@ -44,7 +44,9 @@ BETA_EVIDENCE = "https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e
 def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
     _profile_alpha(repo)
     text, overview = comparison_pages(repo)
-    assert text.startswith('---\ntitle: "QPDA tools compared part by part"\nhide:\n  - navigation')
+    assert text.startswith(
+        '---\ntitle: "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"\nhide:\n  - navigation'
+    )
     assert (
         "Each cell gives one answer per model, in this order: 1. claude-opus-4-1, "
         "2. gpt-6.2-sol, 3. claude-sonnet-4-5."
@@ -79,7 +81,7 @@ def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
         '=== "UI"\n\n'
         "    | Criterion | alpha | beta |\n"
         "    | --- | --- | --- |\n"
-        "    | [UI-REP-EXPORT](docs/criteria.md#ui) (candidate) | — | — |\n\n"
+        "    | [**Reuse of interface settings** (`UI-REP-EXPORT`)](docs/criteria.md#ui) (candidate) | — | — |\n\n"
         "    No feature rows." in text
     )
 
@@ -130,11 +132,11 @@ def test_verdicts_link_to_their_reports_in_a_fixed_order(repo: Path) -> None:
     table = (
         "| Criterion | alpha | beta |\n"
         "| --- | --- | --- |\n"
-        f"| [NRM-STD-DOC](docs/criteria.md#normalisation) | [✓]({claude}) [✓]({codex}) — "
+        f"| [**Normalisation method documentation** (`NRM-STD-DOC`)](docs/criteria.md#normalisation) | [✓]({claude}) [✓]({codex}) — "
         f"| — — [✗]({beta}) |\n"
-        f"| [NRM-PRV-RAW](docs/criteria.md#normalisation) | [✗]({claude})† [✓]({codex}) — "
+        f"| [**Retention of unnormalised values** (`NRM-PRV-RAW`)](docs/criteria.md#normalisation) | [✗]({claude})† [✓]({codex}) — "
         f"| — — [✓]({beta}) |\n"
-        f"| [NRM-UNC-REPORT](docs/criteria.md#normalisation) (candidate) | [n/c]({claude}) "
+        f"| [**Calibration and reporting of uncertainty** (`NRM-UNC-REPORT`)](docs/criteria.md#normalisation) (candidate) | [n/c]({claude}) "
         f"[n/c]({codex}) — | — |\n"
     )
     assert table in tab
@@ -169,7 +171,10 @@ def test_runs_without_verdicts_have_no_reasons(repo: Path) -> None:
         head, tail = content.split("  verdicts:\n", 1)
         report.write_text(head + "  verdicts: []\n  dropped:\n" + tail, encoding="utf-8")
     text = assemble(repo).read_text(encoding="utf-8")
-    assert "| [NRM-STD-DOC](docs/criteria.md#normalisation) | — | — |" in text
+    assert (
+        "| [**Normalisation method documentation** (`NRM-STD-DOC`)](docs/criteria.md#normalisation) | — | — |"
+        in text
+    )
     assert '??? note "Reasons"' not in text
 
 
@@ -200,7 +205,10 @@ def test_repository_without_reviews(repo: Path) -> None:
     shutil.rmtree(repo / "reviews")
     text = assemble(repo).read_text(encoding="utf-8")
     assert "\n\nNo reviews yet.\n\n??? note" in text
-    assert "| [NRM-STD-DOC](docs/criteria.md#normalisation) | — | — |" in text
+    assert (
+        "| [**Normalisation method documentation** (`NRM-STD-DOC`)](docs/criteria.md#normalisation) | — | — |"
+        in text
+    )
     assert "| median centring | — | — |" in text
     details = _review_details(text)
     assert "## Reports\n\nNo reviews yet." in details

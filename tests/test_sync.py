@@ -28,10 +28,10 @@ def test_both_skills_get_the_same_partlist_reference(repo: Path) -> None:
     assert adversary.read_text(encoding="utf-8") == parts
     assert "## Normalisation\n\n- id: `normalisation`\n" in parts
     assert (
-        "- NRM-STD-DOC (STD, agreed): Each method is documented with a primary reference. "
+        "- **Normalisation method documentation** (`NRM-STD-DOC`) (STD, agreed): Each method is documented with a primary reference. "
         "Standards: G1.0, G1.3.\n"
     ) in parts
-    assert "- UI-REP-EXPORT (REP, candidate): " in parts
+    assert "- **Reuse of interface settings** (`UI-REP-EXPORT`) (REP, candidate): " in parts
     assert "Standards: none." in parts
     assert (
         "### Feature rows\n\n- choice among several normalisation methods\n- median centring\n"
@@ -50,17 +50,22 @@ def test_docs_pages_are_tables_for_readers(repo: Path) -> None:
     assert "| Normalisation | Normalisation method choice |" in parts
     assert "at commit `abcdef0` (CC0-1.0)" in parts
     criteria = (repo / "docs" / "criteria.md").read_text(encoding="utf-8")
+    assert criteria.startswith("# QPDA review criteria\n")
+    assert (
+        "| QPDA review criterion | Met when | rOpenSci Statistical Software Standards |" in criteria
+    )
     assert "| STD | rOpenSci statistical software standards |" in criteria
     assert "| REP | Reproducibility: " in criteria
     assert "| UNB |" not in criteria
     assert (
-        "| NRM-STD-DOC | Each method is documented with a primary reference. | "
-        f"[G1.0]({STANDARDS_URL}#G1_0), [G1.3]({STANDARDS_URL}#G1_3) |"
+        "| **Normalisation method documentation** (`NRM-STD-DOC`) | Each method is documented with a primary reference. | "
+        f"[G1.0 · Primary reference]({STANDARDS_URL}#G1_0), [G1.3 · Statistical terminology]({STANDARDS_URL}#G1_3) |"
     ) in criteria
     assert (
-        "| NRM-PRV-RAW | Unnormalised values are kept alongside normalised ones. |  |" in criteria
+        "| **Retention of unnormalised values** (`NRM-PRV-RAW`) | Unnormalised values are kept alongside normalised ones. |  |"
+        in criteria
     )
-    assert "| UI-REP-EXPORT (candidate) | " in criteria
+    assert "| **Reuse of interface settings** (`UI-REP-EXPORT`) (candidate) | " in criteria
     features = (repo / "docs" / "features.md").read_text(encoding="utf-8")
     assert (
         "| choice among several normalisation methods | Normalisation method choice |" in features

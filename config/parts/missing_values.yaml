@@ -4,26 +4,31 @@ covers: Handling values that are not observed, by imputing a matrix or within th
 prepaired_rows: [Imputation, Per-value missingness-type-specific imputation, Hierarchical / within-batch imputation]
 criteria:
   - id: MIS-STD-CHECKS
+    title: Detection of missing and undefined values
     family: STD
     status: agreed
     statement: Functions check for missing and undefined values and never assume their absence.
     standards: [G2.13, G2.15, G2.16]
   - id: MIS-STD-OPTIONS
+    title: Options for handling missing values
     family: STD
     status: agreed
     statement: Users can choose how missing values are handled (error, ignore with a warning, or impute).
     standards: [G2.14, G2.14a, G2.14b, G2.14c]
   - id: MIS-UNB-LABELS
+    title: Group-aware imputation and testing
     family: UNB
     status: agreed
     statement: Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated).
     standards: []
   - id: MIS-PRV-MARK
+    title: Identification of imputed values
     family: PRV
     status: agreed
     statement: Each value in the output is marked as observed or imputed.
     standards: []
   - id: MIS-STD-TEST
+    title: Imputation tests
     family: STD
     status: agreed
     statement: Imputation is tested against known values and edge cases (all-missing rows or groups).

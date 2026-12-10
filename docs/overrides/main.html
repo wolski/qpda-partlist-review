@@ -1,5 +1,13 @@
 {% extends "base.html" %}
 
+{% block htmltitle %}
+  {% if page.title == config.site_name %}
+    <title>{{ config.site_name }}</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
 {% block footer %}
   <section id="fgcz" class="qpda-attribution" aria-label="Institutional attribution">
     <div class="qpda-attribution__inner md-grid">

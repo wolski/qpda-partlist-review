@@ -81,7 +81,7 @@ def stage_site(root: Path) -> Path:
     if target.exists():
         shutil.rmtree(target)
     (target / "docs").mkdir(parents=True)
-    _write(root / COMPARISON_FILE, titled(comparison))
+    _write(root / COMPARISON_FILE, escape_tags(comparison))
     _write(target / OVERVIEW_PAGE, overview)
     _write(target / TOOL_CONFIGURATIONS_PAGE, tool_configurations)
     for page in sorted((root / "docs").glob("*.md")):
@@ -158,14 +158,6 @@ def split_front_matter(text: str) -> tuple[str, str]:
             if lines[end].rstrip() in ("---", "..."):
                 return "\n".join(lines[: end + 1]), "\n".join(lines[end + 1 :])
     return "", text
-
-
-def titled(text: str) -> str:
-    """Return a page with the title of its front matter as heading and its body escaped."""
-    head, body = split_front_matter(text)
-    match = re.search(r"""^title:\s*["']?(.*?)["']?\s*$""", head, flags=re.MULTILINE)
-    heading = f"# {escape_tags(match.group(1))}\n" if match else ""
-    return f"{head}\n\n{heading}{escape_tags(body)}" if head else escape_tags(body)
 
 
 def results_first(body: str) -> str:

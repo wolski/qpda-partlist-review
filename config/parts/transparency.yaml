@@ -4,16 +4,19 @@ covers: What a user can see and trace about the processing of their data.
 prepaired_rows: [Per-value filtering and imputation provenance, Automated per-step visual QC]
 criteria:
   - id: TRN-PRV-VALUE
+    title: History of individual values
     family: PRV
     status: agreed
     statement: The output records each value's history (observed, filtered, imputed).
     standards: []
   - id: TRN-PRV-STEP
+    title: Record of processing steps
     family: PRV
     status: agreed
     statement: Each processing step and its parameters are recorded with the output.
     standards: []
   - id: TRN-STD-REPRO
+    title: Code to reproduce published results
     family: STD
     status: agreed
     statement: Code needed to reproduce the results claimed in the tool's publications is available.

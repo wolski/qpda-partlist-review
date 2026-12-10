@@ -18,3 +18,6 @@
 - Add PrePAIReD to the tool configurations.
 - Give review runs exact feature labels and adversary runs the exact report identity and check list used by validation.
 - Discover new tools automatically and run their missing Qwen, DeepSeek, and Codex reviews by default.
+- Show Quantitative Proteomics Downstream Analysis Comparison (QPDAC) in the site header and browser title. Overview opens with the italic QPDAC introduction, and Comparison and Tool configurations open directly with their content.
+- Show readable criterion names alongside their review IDs and label links to individual rOpenSci Statistical Software Standards.
+- Tighten the spacing below the navigation on Overview, Comparison and Tool configurations.

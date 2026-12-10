@@ -5,6 +5,10 @@ standards_source:
   commit: abcdef0123456789abcdef0123456789abcdef01
   licence: CC0-1.0
   files: [standards/general.Rmd]
+  # Short QPDA link labels for the cited rOpenSci standards.
+  labels:
+    G1.0: Primary reference
+    G1.3: Statistical terminology
 
 parts:
   - parts/normalisation.yaml

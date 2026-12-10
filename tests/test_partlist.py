@@ -31,6 +31,10 @@ def test_real_partlist_is_valid() -> None:
     partlist = load_partlist(REPO_ROOT)
     assert partlist.parts
     assert all(part.criteria for part in partlist.parts)
+    for part in partlist.parts:
+        for criterion in part.criteria:
+            assert criterion.title, criterion.id
+            assert set(criterion.standards) <= partlist.standards_source.labels.keys()
 
 
 def test_feature_metadata_resolves_to_the_pinned_catalog() -> None:

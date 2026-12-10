@@ -4,6 +4,7 @@ covers: Interactive use, graphical or web.
 prepaired_rows: [Graphical configuration]
 criteria:
   - id: UI-REP-EXPORT
+    title: Reuse of interface settings
     family: REP
     status: candidate
     statement: Settings chosen in the interface are recorded with the results and can be rerun without the interface.
