@@ -1,4 +1,4 @@
-"""Publishing the built site: copy ``docs/site/`` to a web folder with rsync over SSH.
+"""Deploying the published site: copy ``build/site/`` to a web folder with rsync over SSH.
 
 The target is not part of this repository; it is read from the environment.
 """
@@ -11,9 +11,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.publish import PUBLISHED_SITE
 
-SITE_DIR = Path("docs/site")
-"""Folder of the built site, relative to the repository root."""
+SITE_DIR = PUBLISHED_SITE
+"""Folder of the published site, relative to the repository root."""
 
 TARGET_VARIABLE = "QPDA_DEPLOY_TARGET"
 """Environment variable naming the deploy target, as ``<user>@<host>:/<path>/``."""

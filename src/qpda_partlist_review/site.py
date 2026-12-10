@@ -1,4 +1,8 @@
-"""Stage the comparison, guides and report pages for the site under ``docs/site-src/``."""
+"""Stage the guides and report pages for the Zensical site under ``docs/site-src/``.
+
+The published site serves this build under ``docs/``; the comparison itself is the viewer,
+which reads ``qpda export``.
+"""
 
 from __future__ import annotations
 
@@ -6,36 +10,39 @@ import re
 import shutil
 from pathlib import Path
 
-from qpda_partlist_review.assemble import (
-    COMPARISON_FILE,
-    comparison_pages,
-    tool_configurations_markdown,
-)
-from qpda_partlist_review.catalog import CATALOG_PAGE, catalog_page
 from qpda_partlist_review.check import SESSION_FILE
 from qpda_partlist_review.fields import as_mapping
-from qpda_partlist_review.partlist import PARTLIST_FILE, Partlist, load_partlist
+from qpda_partlist_review.partlist import Partlist, load_partlist
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, front_matter
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, load_run_info
-from qpda_partlist_review.tools import TOOLS_DIR, tool_ids, tool_path
+from qpda_partlist_review.tools import tool_ids
 
-SITE_SOURCE = COMPARISON_FILE.parent
+SITE_SOURCE = Path("docs/site-src")
 """Staged site source, relative to the repository root."""
 
-OVERVIEW_PAGE = Path("overview.md")
-"""Generated overview page, relative to the staged site source."""
+INDEX_PAGE = Path("index.md")
+"""Start page of the guides, relative to the staged site source."""
 
-TOOL_CONFIGURATIONS_PAGE = Path("tool-configurations.md")
-"""Generated tool configurations page, relative to the staged site source."""
+INDEX = """\
+---
+title: Guides
+---
+
+# QPDAC guides
+
+How the Quantitative Proteomics Downstream Analysis Comparison is built: the parts, criteria and
+features a review fills in, how the reviews are run, and why. Every review report is a page of this
+site, linked from the comparison.
+
+<a href="../">Open the comparison</a>
+"""
+"""Start page of the guides; the link leads back to the viewer one folder up."""
 
 ASSETS_DIR = "assets"
-"""Folder of the site's style sheet, below ``docs/``."""
+"""Folder of the site's style sheet and logos, below ``docs/``."""
 
 HIDE_NAVIGATION = "hide:\n  - navigation"
 """Front matter lines that give a page the full width: reports are not in the navigation."""
-
-CONFIG_FILES = (PARTLIST_FILE, "config/review-grid.yaml")
-"""Configuration files linked from the guides and staged as downloads."""
 
 TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)(?!!--)")
 """A "<" that would open an HTML tag; reports use such text for placeholders like <run-dir>."""
@@ -57,14 +64,14 @@ RESULTS_FIRST = (
 
 
 def stage_site(root: Path) -> Path:
-    """Assemble the comparison and collect the site source under ``docs/site-src/``.
+    """Collect the guides and report pages under ``docs/site-src/``.
 
-    The folder is emptied first. It receives the comparison as ``index.md``, the overview,
-    the tool configurations, the guide pages and their linked files, and every review and adversary
-    review of an active tool at its path under ``reviews/``, with its
-    session file and ``run.json`` next to it. Reviews of tools archived under ``tools/archived/``
-    stay in the repository but are left off the site. Report pages are rewritten for reading, see
-    :func:`report_page`; the files under ``reviews/`` stay as the agents wrote them.
+    The folder is emptied first. It receives a start page, the guides from ``docs/`` at its
+    root, their style sheet and logos, and every review and adversary review of an active
+    tool at its path under ``reviews/``, with its session file and ``run.json`` next to it.
+    Reviews of tools archived under ``tools/archived/`` stay in the repository but are left
+    off the site. Report pages are rewritten for reading, see :func:`report_page`; the files
+    under ``reviews/`` stay as the agents wrote them.
 
     Args:
         root: Repository root.
@@ -73,34 +80,18 @@ def stage_site(root: Path) -> Path:
         The staged folder.
 
     Raises:
-        QpdaError: If assembling the comparison fails or a report has no valid front matter.
+        QpdaError: If the part list is invalid or a report has no valid front matter.
     """
-    comparison, overview = comparison_pages(root)
     partlist = load_partlist(root)
-    tool_configurations = tool_configurations_markdown(root, partlist)
     target = root / SITE_SOURCE
     if target.exists():
         shutil.rmtree(target)
-    (target / "docs").mkdir(parents=True)
-    _write(root / COMPARISON_FILE, escape_tags(comparison))
-    _write(target / OVERVIEW_PAGE, overview)
-    _write(target / TOOL_CONFIGURATIONS_PAGE, tool_configurations)
+    target.mkdir(parents=True)
+    _write(target / INDEX_PAGE, INDEX)
     for page in sorted((root / "docs").glob("*.md")):
-        shutil.copyfile(page, target / "docs" / page.name)
+        shutil.copyfile(page, target / page.name)
     if (root / "docs" / ASSETS_DIR).is_dir():
-        shutil.copytree(root / "docs" / ASSETS_DIR, target / "docs" / ASSETS_DIR)
-    shutil.copytree(root / "config/parts", target / "config/parts")
-    for name in CONFIG_FILES:
-        if (root / name).is_file():
-            shutil.copyfile(root / name, target / name)
-    (target / TOOLS_DIR).mkdir()
-    for tool in tool_ids(root):
-        shutil.copyfile(tool_path(root, tool), tool_path(target, tool))
-    for vocabulary in partlist.vocabularies:
-        path = Path(PARTLIST_FILE).parent / vocabulary.path
-        (target / path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(root / path, target / path)
-    _write(target / CATALOG_PAGE, catalog_page(partlist))
+        shutil.copytree(root / "docs" / ASSETS_DIR, target / ASSETS_DIR)
     reports = (
         report
         for tool in tool_ids(root)

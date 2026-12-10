@@ -1,5 +1,5 @@
 site_name: Quantitative Proteomics Downstream Analysis Comparison (QPDAC)
-site_description: An agentic, part-by-part comparison of tools for quantitative proteomics downstream analysis.
+site_description: Guides and review reports of an agentic, part-by-part comparison of tools for quantitative proteomics downstream analysis.
 repo_url: https://github.com/wolski/qpda-partlist-review
 repo_name: wolski/qpda-partlist-review
 docs_dir: site-src
@@ -14,36 +14,26 @@ theme:
     - navigation.top
     - toc.follow
 
+# Published under docs/ of the site; the comparison viewer is one folder up.
 nav:
-  - Overview: overview.md
-  - Comparison: index.md
-  - Tool configurations: tool-configurations.md
+  - Guides: index.md
   - The form:
-      - Parts catalog: docs/parts-catalog.md
-      - Parts: docs/partlist.md
-      - QPDA review criteria: docs/criteria.md
-      - Features: docs/features.md
+      - Parts: partlist.md
+      - QPDA review criteria: criteria.md
+      - Features: features.md
   - How it is done:
-      - Running reviews: docs/running.md
-      - Tool entry: docs/tool-entry.md
-      - Decisions and their reasons: docs/decisions.md
-      - Why not a ticked table: docs/negative_example.md
-      - Term requests: docs/term_requests.md
+      - Running reviews: running.md
+      - Tool entry: tool-entry.md
+      - Decisions and their reasons: decisions.md
+      - Why not a ticked table: negative_example.md
+      - Term requests: term_requests.md
+  - Comparison: ../
 
 extra_css:
-  - docs/assets/site.css
-  - docs/assets/parts-catalog.css
-
-extra_javascript:
-  - docs/assets/parts-catalog.js
+  - assets/site.css
 
 markdown_extensions:
   - admonition
   - tables
   - pymdownx.details
   - pymdownx.superfences
-  - pymdownx.tabbed:
-      alternate_style: true
-      slugify: !!python/object/apply:pymdownx.slugs.slugify
-        kwds:
-          case: lower

@@ -1,0 +1,29 @@
+{
+  "name": "qpdac-viewer",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build",
+    "test": "cd .. && tsx --test tests/web/*.test.mjs",
+    "sync": "npm run build && node scripts/sync-assets.mjs",
+    "check:assets": "npm run build && node scripts/sync-assets.mjs --check"
+  },
+  "dependencies": {
+    "@lezer/highlight": "1.2.5",
+    "@lezer/yaml": "1.0.4",
+    "lit": "3.2.1",
+    "tabulator-tables": "6.5.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.6",
+    "@types/tabulator-tables": "6.3.6",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.0"
+  }
+}

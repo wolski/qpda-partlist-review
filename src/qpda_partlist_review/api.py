@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from qpda_partlist_review.assemble import assemble
 from qpda_partlist_review.check import CheckResult, check_prompt
 from qpda_partlist_review.deploy import deploy
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.export import export_data, write_export
 from qpda_partlist_review.partlist import (
     Criterion,
     Feature,
@@ -16,6 +16,7 @@ from qpda_partlist_review.partlist import (
 )
 from qpda_partlist_review.profile import GitHistory, fetch_json, git_history, profile_tool
 from qpda_partlist_review.prompts import PromptKind, prompt_kind, render_prompt
+from qpda_partlist_review.publish import PUBLISHED_SITE, VIEW_PORT, publish_site, serve
 from qpda_partlist_review.redact import default_replacements, redact_file, redact_text
 from qpda_partlist_review.reports import AdversaryReview, Review, load_adversary, load_review
 from qpda_partlist_review.runner import (
@@ -35,6 +36,8 @@ from qpda_partlist_review.tools import Component, ToolEntry, load_tool
 
 __all__ = [
     "HARNESSES",
+    "PUBLISHED_SITE",
+    "VIEW_PORT",
     "AdversaryReview",
     "CheckResult",
     "Component",
@@ -50,11 +53,11 @@ __all__ = [
     "RunResult",
     "SessionFormat",
     "ToolEntry",
-    "assemble",
     "check_prompt",
     "claude_command",
     "default_replacements",
     "deploy",
+    "export_data",
     "fetch_json",
     "find_root",
     "first_user_message",
@@ -68,11 +71,14 @@ __all__ = [
     "pi_command",
     "profile_tool",
     "prompt_kind",
+    "publish_site",
     "redact_file",
     "redact_text",
     "render_prompt",
     "run",
+    "serve",
     "session_format",
     "stage_site",
     "sync",
+    "write_export",
 ]

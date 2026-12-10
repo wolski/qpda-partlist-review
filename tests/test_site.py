@@ -1,4 +1,4 @@
-"""Tests for staging the site source."""
+"""Tests for staging the guides and report pages."""
 
 from __future__ import annotations
 
@@ -6,11 +6,9 @@ import re
 import shutil
 from pathlib import Path
 
-from qpda_partlist_review.catalog import CATALOG_PAGE
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.site import (
-    OVERVIEW_PAGE,
-    TOOL_CONFIGURATIONS_PAGE,
+    INDEX_PAGE,
     escape_tags,
     report_page,
     results_first,
@@ -22,31 +20,20 @@ from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace
 LINK = re.compile(r"\]\(([^)#]+)(?:#[^)]*)?\)")
 
 
-def test_site_has_the_comparison_docs_reports_and_downloads(repo: Path) -> None:
+def test_site_has_an_index_the_guides_assets_and_reports(repo: Path) -> None:
     (repo / "docs" / "assets").mkdir(parents=True)
     (repo / "docs" / "assets" / "site.css").write_text("body {}\n", encoding="utf-8")
     for name in ("partlist.md", "criteria.md", "running.md"):
         (repo / "docs" / name).write_text("# Page\n", encoding="utf-8")
-    (repo / "config/review-grid.yaml").write_text("models: []\n", encoding="utf-8")
     site = stage_site(repo)
     assert site == repo / "docs" / "site-src"
-    index = (site / "index.md").read_text(encoding="utf-8")
-    assert index.startswith(
-        '---\ntitle: "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"\nhide:\n  - navigation'
-    )
-    head, body = split_front_matter(index)
-    assert "template: results-tab.html" in head
-    assert body.lstrip().startswith(
-        "<!-- Assembled by `qpda assemble` from the part list, tools/ and reviews/. -->\n"
-        "\nOpen-source tools"
-    )
-    assert "\n# " not in body
-    assert (site / "docs" / "partlist.md").is_file()
-    assert 'id="parts-catalog-data"' in (site / CATALOG_PAGE).read_text(encoding="utf-8")
-    assert (site / "docs" / "assets" / "site.css").is_file()
-    assert (site / "config/review-grid.yaml").is_file()
-    assert (site / "tools/alpha.yaml").read_bytes() == (repo / "tools/alpha.yaml").read_bytes()
-    assert load_partlist(site) == load_partlist(repo)
+    index = (site / INDEX_PAGE).read_text(encoding="utf-8")
+    assert index.startswith("---\ntitle: Guides\n---\n")
+    assert '<a href="../">Open the comparison</a>' in index
+    assert (site / "partlist.md").read_text(encoding="utf-8") == "# Page\n"
+    assert (site / "assets" / "site.css").is_file()
+    assert not (site / "config").exists()
+    assert not (site / "tools").exists()
     for run in (ALPHA_RUN, BETA_RUN, CODEX_RUN):
         assert (site / run / "report.md").is_file()
         assert (site / run / "session.jsonl").is_file()
@@ -54,149 +41,19 @@ def test_site_has_the_comparison_docs_reports_and_downloads(repo: Path) -> None:
     assert (site / ALPHA_ADVERSARY_RUN / "adversary.md").is_file()
 
 
-def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: Path) -> None:
-    replace_in(repo / BETA_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
-    site = stage_site(repo)
-    overview = (site / OVERVIEW_PAGE).read_text(encoding="utf-8")
-    head, body = split_front_matter(overview)
-    assert 'title: "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"' in head
-    assert "template: results-tab.html" in head
-    assert body.lstrip().startswith(
-        "*QPDAC is an agentic, part-by-part comparison of analysis tools.*"
-    )
-    assert "\n# " not in body
-    assert "Compare open-source tools" in overview
-    assert "✓ ✓ ✗ for one criterion gives 2/3" in overview
-    assert (
-        '<div class="qpda-tiles">\n'
-        "<div><span>Tools compared</span><strong>2</strong></div>\n"
-        "<div><span>Analysis parts</span><strong>2</strong></div>\n"
-        "<div><span>Review criteria</span><strong>4</strong></div>\n"
-        "<div><span>Part reviews</span><strong>3</strong></div>\n"
-        "<div><span>Adversary checks</span><strong>1</strong></div>\n"
-        "</div>"
-    ) in overview
-    assert '<span class="qpda-score" data-level="0">0\N{EN DASH}19%</span>' in overview
-    assert '<span class="qpda-score" data-level="4">80\N{EN DASH}100%</span>' in overview
-    assert overview.index('??? note "How the score is computed"') < overview.index("=== ")
-    assert re.findall(r'^=== "(.+)"$', overview, re.MULTILINE) == [
-        "All models",
-        "claude-opus-4-1",
-        "claude-sonnet-4-5",
-        "gpt-6.2-sol",
-    ]
-    alpha = "[Alpha suite](tool-configurations.md#alpha-suite)"
-    beta = "[Beta](tool-configurations.md#beta)"
-    assert (
-        '=== "All models"\n\n'
-        "    | Tool | Overall <small>(4)</small> "
-        "| [Normalisation](index.md#normalisation) <small>(3)</small> "
-        "| [UI](index.md#ui) <small>(1)</small> | Cited by |\n"
-        "    | --- | --- | --- | --- | --- |\n"
-        f'    | {alpha} <span class="qpda-models">2 models</span> '
-        f"| {_score(3, 6, 2, 50, total=True)} | {_score(3, 6, 2, 50)} | — | — |\n"
-        f'    | {beta} <span class="qpda-models">1 model</span> '
-        f"| {_score(0, 2, 0, 0, total=True)} | {_score(0, 2, 0, 0)} | — | — |"
-    ) in overview
-    _, opus, sonnet, gpt = re.split(r'^=== ".+"\n\n', overview, flags=re.MULTILINE)[1:]
-    assert "qpda-models" not in opus + sonnet + gpt
-    assert "Cited by" not in opus + sonnet + gpt
-    assert f"| {alpha} | {_score(1, 3, 1, 33, total=True)} | {_score(1, 3, 1, 33)} | — |" in opus
-    assert f"| {alpha} | {_score(2, 3, 3, 67, total=True)} | {_score(2, 3, 3, 67)} | — |" in gpt
-    assert sonnet.index(f"| {beta} | {_score(0, 2, 0, 0, total=True)} |") < sonnet.index(
-        f"| {alpha} | — | — | — |"
-    )
-    comparison = (site / "index.md").read_text(encoding="utf-8")
-    assert '=== "Overview"' not in comparison
-    assert "| Tool | Total <small>" not in comparison
-
-
-def test_overview_ranks_all_models_by_share_of_recorded_verdicts(repo: Path) -> None:
-    replace_in(repo / CODEX_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
-    overview = (stage_site(repo) / OVERVIEW_PAGE).read_text(encoding="utf-8")
-    aggregate = overview.split('=== "All models"\n\n')[1].split("\n=== ")[0]
-    assert aggregate.index(
-        f"[Beta](tool-configurations.md#beta) {_models(1)} | {_score(1, 2, 2, 50, total=True)}"
-    ) < aggregate.index(
-        f"[Alpha suite](tool-configurations.md#alpha-suite) {_models(2)} | {_score(2, 6, 1, 33, total=True)}"
-    )
-
-
-def test_overview_headings_use_short_part_titles_and_link_to_their_tabs(repo: Path) -> None:
-    replace_in(
-        repo / "config/parts/normalisation.yaml",
-        "title: Normalisation\n",
-        "title: Normalisation\nshort_title: Norm.\n",
-    )
-    overview = (stage_site(repo) / OVERVIEW_PAGE).read_text(encoding="utf-8")
-    assert '| [Norm.](index.md#normalisation "Normalisation") <small>(3)</small> |' in overview
-    assert "| [UI](index.md#ui) <small>(1)</small> |" in overview
-    assert load_partlist(repo).part("ui").label() == "UI"
-
-
-def _score(ticks: int, votes: int, level: int, percent: int, *, total: bool = False) -> str:
-    kind = "qpda-score qpda-score--total" if total else "qpda-score"
-    return (
-        f'<span class="{kind}" data-level="{level}" title="{ticks} of {votes} verdicts are ✓">'
-        f"{percent}%</span>"
-    )
-
-
-def _models(number: int) -> str:
-    return f'<span class="qpda-models">{number} {"model" if number == 1 else "models"}</span>'
-
-
-def test_tool_configurations_have_one_alphabetical_tab_per_active_tool(repo: Path) -> None:
-    path = repo / "tools/alpha.yaml"
-    replace_in(path, "title: Alpha suite", "title: zeta suite")
-    replace_in(path, "papers:", "    parts: [ui]\npapers:")
-    site = stage_site(repo)
-    text = (site / TOOL_CONFIGURATIONS_PAGE).read_text(encoding="utf-8")
-    head, body = split_front_matter(text)
-    assert "title: Tool configurations" in head
-    assert "template: results-tab.html" in head
-    assert body.lstrip().startswith("Configured inputs for new reviews.")
-    assert "\n# " not in body
-    assert re.findall(r'^=== "(.+)"$', text, re.MULTILINE) == ["Beta", "zeta suite"]
-    tab = text.split('=== "zeta suite"\n\n')[1]
-    assert tab.startswith("    [tools/alpha.yaml](tools/alpha.yaml)")
-    assert "| [alphalib](https://example.org/alpha/alphalib) | `v1.2.0` | All parts |" in tab
-    assert (
-        "| [alphaapp](https://example.org/alpha/alphaapp) | "
-        "`0123456789abcdef0123456789abcdef01234567` | UI |" in tab
-    )
-
-
 def test_site_leaves_out_archived_tool_reports(repo: Path) -> None:
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
     site = stage_site(repo)
-    text = (site / TOOL_CONFIGURATIONS_PAGE).read_text(encoding="utf-8")
-    assert '=== "Beta"' not in text
     assert not (site / "reviews/beta").exists()
     assert (repo / BETA_RUN / "report.md").is_file()
     assert (site / ALPHA_RUN / "report.md").is_file()
 
 
-def test_excluded_parts_are_unscored_and_historical_reports_stay_available(repo: Path) -> None:
+def test_reports_of_excluded_parts_keep_their_pages(repo: Path) -> None:
     replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
     site = stage_site(repo)
-    overview = (site / OVERVIEW_PAGE).read_text(encoding="utf-8")
-    assert (
-        "| [Alpha suite](tool-configurations.md#alpha-suite) | — | Out of scope | — |" in overview
-    )
-    comparison = (site / "index.md").read_text(encoding="utf-8")
-    normalisation = comparison.split('=== "Normalisation"', 1)[1].split('=== "UI"', 1)[0]
-    assert "Out of scope · alpha" in normalisation
-    assert "| Criterion | beta |" in normalisation
-    assert "| Criterion | alpha | beta |" not in normalisation
-    assert f"{ALPHA_RUN.as_posix()}/report.md" not in comparison
-    configuration = (site / TOOL_CONFIGURATIONS_PAGE).read_text(encoding="utf-8")
-    assert "Excluded from comparison · Normalisation" in configuration
-    assert (
-        "| [alphalib](https://example.org/alpha/alphalib) | `v1.2.0` | All parts |" in configuration
-    )
     assert (site / ALPHA_RUN / "report.md").is_file()
     assert (site / ALPHA_ADVERSARY_RUN / "adversary.md").is_file()
 
@@ -248,12 +105,7 @@ def test_relative_links_of_staged_pages_resolve(repo: Path) -> None:
     for name in ("criteria.md", "running.md", "tool-entry.md"):
         (repo / "docs" / name).write_text("# Page\n", encoding="utf-8")
     site = stage_site(repo)
-    pages = [
-        site / "index.md",
-        site / TOOL_CONFIGURATIONS_PAGE,
-        *site.rglob("report.md"),
-        *site.rglob("adversary.md"),
-    ]
+    pages = [site / "index.md", *site.rglob("report.md"), *site.rglob("adversary.md")]
     for page in pages:
         for target in LINK.findall(page.read_text(encoding="utf-8")):
             if not target.startswith(("http://", "https://")):

@@ -1,56 +1,27 @@
-"""Assembly of all reviews into the site's comparison page."""
+"""Assembly of the reviews into the comparison: which tools, parts and reviews it shows.
+
+``qpda export`` writes the result as data; the viewer draws it.
+"""
 
 from __future__ import annotations
 
 import re
-from collections import Counter, defaultdict
 from dataclasses import dataclass
-from fractions import Fraction
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import Part, Partlist, load_partlist
-from qpda_partlist_review.profile import GitHistory, ToolProfile, load_profile
+from qpda_partlist_review.partlist import Partlist, load_partlist
+from qpda_partlist_review.profile import ToolProfile, load_profile
 from qpda_partlist_review.reports import (
     ADVERSARY_FILE,
     REPORT_FILE,
     AdversaryReview,
-    Defect,
     Review,
-    Verdict,
     load_adversary,
     load_review,
 )
 from qpda_partlist_review.runinfo import RunInfo, load_run_info
-from qpda_partlist_review.tools import (
-    ARCHIVED_TOOLS_DIR,
-    Component,
-    ToolEntry,
-    load_tool,
-    tool_ids,
-    tool_path,
-)
-
-COMPARISON_FILE = Path("docs/site-src/index.md")
-"""Assembled comparison, relative to the repository root."""
-
-MARK = "†"
-"""Marks a verdict disputed, or a feature found a false claim, by an adversary review."""
-
-MISSING = "—"
-"""Cell content for a value that does not exist."""
-
-OUT_OF_SCOPE = "Out of scope"
-"""Cell content for a part the tool entry excludes from the comparison."""
-
-NOT_FOUND = "no"
-"""Feature cell entry of a run that looked for the feature and did not find it."""
-
-UNCLEAR = "?"
-"""Feature cell entry of a run that could not decide whether the tool offers the feature."""
-
-VERDICT_SYMBOLS = {"✓": "✓", "✗": "✗", "not claimed": "n/c"}
-"""Verdicts as listed in a verdict cell, where runs are separated by spaces."""
+from qpda_partlist_review.tools import ARCHIVED_TOOLS_DIR, ToolEntry, load_tool, tool_ids
 
 IDENTIFIER = re.compile(
     r"(?<![\w.$:/\"'])[A-Za-z][A-Za-z0-9_]*(?:(?:\.|::|\$)[A-Za-z_][A-Za-z0-9_]*)*"
@@ -58,22 +29,12 @@ IDENTIFIER = re.compile(
 """A name in a feature's implementation, such as ``impute.counts`` or ``DataSet.preprocess``."""
 
 SHORT_LENGTH = 30
-"""Length of a feature cell's text when the implementation names no identifier."""
+"""Length of a feature's short name when the implementation names no identifier."""
 
 PROJECT_TITLE = "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"
 
 SCORE_LEVELS = 5
-"""Number of colour steps for an Overview score; step ``n`` covers ``n/5`` up to ``(n+1)/5``."""
-
-FRONT_MATTER = f"""\
----
-title: "{PROJECT_TITLE}"
-hide:
-  - navigation
-template: results-tab.html
----
-<!-- Assembled by `qpda assemble` from the part list, tools/ and reviews/. -->
-"""
+"""Number of colour steps for a score; step ``n`` covers ``n/5`` up to ``(n+1)/5``."""
 
 
 @dataclass(frozen=True)
@@ -108,18 +69,10 @@ class ReviewRun:
         """Return the model id without its provider, e.g. ``Qwen4-35B-A3B-FP8``."""
         return self.model().rsplit("/", 1)[-1]
 
-    def model_label(self) -> str:
-        """Return the model id, with the effort level when ``run.json`` records one."""
-        return self.info.model_label() if self.info else self.review.model
-
     def name(self) -> str:
         """Return ``<harness>/<model>`` without the harness version, e.g. ``codex/gpt-6.2-sol``."""
         harness = self.info.harness if self.info else self.review.harness.split(" ", 1)[0]
         return f"{harness}/{self.model()}"
-
-    def link(self) -> str:
-        """Return a Markdown link from :meth:`name` to the report."""
-        return f"[{self.name()}]({self.path.as_posix()})"
 
     def disputed(self) -> frozenset[str]:
         """Return the criteria whose verdicts any adversary review disputed."""
@@ -159,33 +112,26 @@ def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
     return runs
 
 
-def assemble(root: Path) -> Path:
-    """Write the comparison under ``docs/site-src/``.
+@dataclass(frozen=True)
+class Comparison:
+    """The active tools, their profiles, and the reviews the comparison shows."""
 
-    Returns:
-        Path of the written file.
-    """
-    markdown, _ = comparison_pages(root)
-    path = root / COMPARISON_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(markdown, encoding="utf-8")
-    return path
+    partlist: Partlist
+    entries: tuple[ToolEntry, ...]
+    profiles: dict[str, ToolProfile | None]
+    runs: tuple[ReviewRun, ...]
+    """Reviews of active tools on the parts their entries include, ordered by part."""
 
 
-def comparison_pages(root: Path) -> tuple[str, str]:
-    """Render the comparison and its overview from the same part list and reviews.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        Markdown for the comparison page and the overview page, respectively.
+def load_comparison(root: Path) -> Comparison:
+    """Read the part list, the active tool entries and their profiles, and every review.
 
     Raises:
-        QpdaError: If any input is invalid.
+        QpdaError: If any input is invalid, or reviews exist for a tool with neither an active
+            nor an archived entry.
     """
     partlist = load_partlist(root)
-    entries = [load_tool(root, tool_id) for tool_id in tool_ids(root)]
+    entries = tuple(load_tool(root, tool_id) for tool_id in tool_ids(root))
     by_tool = {entry.tool: entry for entry in entries}
     profiles = {entry.tool: load_profile(root, entry.tool) for entry in entries}
     runs = collect_runs(root, partlist)
@@ -195,29 +141,15 @@ def comparison_pages(root: Path) -> tuple[str, str]:
     )
     if unknown:
         raise QpdaError(f"reviews of {', '.join(unknown)} have no tool entry in tools/")
-    ordered = [
+    ordered = tuple(
         run
         for part in partlist.parts
         for run in runs
         if run.review.part == part.id
         and run.review.tool in by_tool
         and by_tool[run.review.tool].includes_in_comparison(part.id)
-    ]
-    order = sorted({run.label for run in ordered})
-    details = [
-        *_details_section(partlist, ordered),
-        *_defects_section(partlist, ordered),
-    ]
-    lines = [
-        FRONT_MATTER,
-        *_tables_section(partlist, entries, ordered, order, _profile_section(entries, profiles)),
-        '=== "Review details"',
-        "",
-        *(f"    {line}" if line else "" for line in details),
-    ]
-    comparison = "\n".join(lines).rstrip("\n") + "\n"
-    overview = "\n".join(_overview(partlist, entries, ordered, profiles))
-    return comparison, overview
+    )
+    return Comparison(partlist, entries, profiles, ordered)
 
 
 def short_name(implementation: str) -> str:
@@ -251,513 +183,12 @@ def _check_place(path: Path, root: Path, tool: str, part: str) -> None:
         )
 
 
-def _cell(value: str) -> str:
-    return value.replace("|", "\\|").replace("\n", " ")
+def adversary_findings(run: AdversaryRun, target: Review) -> list[str]:
+    """Summarize an adversary review of ``target``: disputes, false claims, unchecked items.
 
-
-def _inline(value: str) -> str:
-    return " ".join(value.split())
-
-
-def _table(header: list[str], rows: list[list[str]]) -> list[str]:
-    return [
-        "| " + " | ".join(_cell(value) for value in header) + " |",
-        "| " + " | ".join("---" for _ in header) + " |",
-        *("| " + " | ".join(_cell(value) for value in row) + " |" for row in rows),
-        "",
-    ]
-
-
-def tool_configurations_markdown(root: Path, partlist: Partlist) -> str:
-    """Render the tool configurations page in alphabetical display-name order."""
-    entries = [load_tool(root, tool) for tool in tool_ids(root)]
-    lines = [
-        "---",
-        "title: Tool configurations",
-        "hide:",
-        "  - navigation",
-        "template: results-tab.html",
-        "---",
-        "",
-        "Configured inputs for new reviews. Each report records the commits it used.",
-        "",
-    ]
-    for entry in sorted(entries, key=lambda entry: entry.title.casefold()):
-        path = tool_path(Path(), entry.tool).as_posix()
-        rows = [
-            [
-                f"[{_link_text(component.name)}]({component.repository})",
-                f"`{component.version}`",
-                "All parts"
-                if component.parts is None
-                else ", ".join(partlist.part(part).title for part in component.parts),
-                component.licence,
-                component.language,
-            ]
-            for component in entry.components
-        ]
-        panel = [
-            f"[{path}]({path})",
-            "",
-        ]
-        if entry.excluded_parts:
-            names = ", ".join(partlist.part(part).title for part in entry.excluded_parts)
-            panel += [f"Excluded from comparison · {names}", ""]
-        panel += _table(["Repository", "Version pin", "Review parts", "Licence", "Language"], rows)
-        if entry.papers:
-            papers = ", ".join(f"[{doi}](https://doi.org/{doi})" for doi in entry.papers)
-            panel += [f"Papers · {papers}", ""]
-        lines += [f'=== "{entry.title}"', "", *(f"    {line}" if line else "" for line in panel)]
-    return "\n".join(lines).rstrip("\n") + "\n"
-
-
-def _profile_section(
-    entries: list[ToolEntry], profiles: dict[str, ToolProfile | None]
-) -> list[str]:
-    components: list[list[str]] = []
-    measured: list[str] = []
-    for entry in entries:
-        profile = profiles[entry.tool]
-        measured.append(f"{entry.tool} {profile.measured_on if profile else 'not profiled'}")
-        history = (
-            {(c.name, c.repository, c.version): c.history for c in profile.components}
-            if profile
-            else {}
-        )
-        components += [
-            _component_row(entry.title, c, history.get((c.name, c.repository, c.version)))
-            for c in entry.components
-        ]
-    header = [
-        "Tool",
-        "Repository",
-        "First commit",
-        "Last commit",
-        "Commits",
-        "Contributors",
-        "Tags",
-        "First AI attribution",
-        "Source LOC",
-        "CI configs",
-        "Test coverage",
-    ]
-    return [
-        "Statistics are measured at each [tool configuration](tool-configurations.md)'s pinned "
-        "revision. AI attribution counts explicit commit trailers. "
-        "[How stats are measured](docs/tool-entry.md#repository-statistics).",
-        "",
-        *_table(header, components),
-        f"Profile dates · {', '.join(measured) or 'no tools'}",
-        "",
-    ]
-
-
-def _component_row(tool: str, component: Component, history: GitHistory | None) -> list[str]:
-    repo = component.repository.rstrip("/").removesuffix(".git")
-    row = [tool, f"[{_link_text(component.name)}]({repo})"]
-    if history is None:
-        return [*row, *[MISSING] * 9]
-    counts = [history.commits, history.contributors, history.tags]
-    stats = history.stats
-    first = (
-        _commit_link(repo, history.first_commit, stats.first_revision)
-        if stats
-        else history.first_commit
-    )
-    last = (
-        _commit_link(repo, history.last_commit, stats.last_revision)
-        if stats
-        else history.last_commit
-    )
-    row += [first, last, *(str(count) for count in counts)]
-    if stats is None:
-        return [*row, *[MISSING] * 4]
-    ai = "None found"
-    if stats.first_ai_date and stats.first_ai_revision:
-        ai = _commit_link(repo, stats.first_ai_date, stats.first_ai_revision)
-        ai += f" ({stats.ai_commits} attributed)"
-    ci = str(len(stats.ci_paths))
-    coverage = "Configured, no report" if stats.coverage_configured else "Unavailable"
-    if stats.coverage_percent is not None:
-        coverage = f"{stats.coverage_percent:g}%"
-        if stats.coverage_source:
-            source = stats.coverage_source
-            if not source.startswith("https://") and repo.startswith("https://github.com/"):
-                source = f"{repo}/blob/{stats.revision}/{source}"
-            if source.startswith("https://"):
-                coverage = f"[{coverage}]({source})"
-    return [*row, ai, f"{stats.source_lines:,}", ci, coverage]
-
-
-def _commit_link(repo: str, date: str, revision: str) -> str:
-    return f"[{date}]({repo}/commit/{revision})" if repo.startswith("https://github.com/") else date
-
-
-def slug(title: str) -> str:
-    """Return the anchor the site gives a heading, e.g. "Missing values" -> "missing-values"."""
-    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
-
-
-def tab_anchor(title: str) -> str:
-    """Return the id the site gives a content tab, e.g. "prolfqua + prolfquapp" -> "prolfqua--prolfquapp".
-
-    ``docs/mkdocs.yml`` has ``pymdownx.tabbed`` slugify tab titles in lower case: characters other
-    than word characters, hyphens and spaces are dropped, and each space becomes a hyphen.
+    Returns:
+        Findings such as "1 of 4 verdicts disputed" and "2 unchecked features".
     """
-    return re.sub(r"[^\w\- ]", "", title.lower()).strip().replace(" ", "-")
-
-
-def _overview(
-    partlist: Partlist,
-    entries: list[ToolEntry],
-    runs: list[ReviewRun],
-    profiles: dict[str, ToolProfile | None],
-) -> list[str]:
-    models: dict[str, list[ReviewRun]] = defaultdict(list)
-    for run in runs:
-        models[run.model()].append(run)
-    panels = [("All models", runs)]
-    panels.extend(
-        sorted(
-            ((group[0].short_model(), group) for group in models.values()),
-            key=lambda panel: panel[0].casefold(),
-        )
-    )
-    total_criteria = sum(len(part.criteria) for part in partlist.parts)
-    adversaries = sum(len(run.adversaries) for run in runs)
-    tiles = [
-        ("Tools compared", len(entries)),
-        ("Analysis parts", len(partlist.parts)),
-        ("Review criteria", total_criteria),
-        ("Part reviews", len(runs)),
-        ("Adversary checks", adversaries),
-    ]
-    legend = " ".join(
-        f'<span class="qpda-score" data-level="{level}">{_level_range(level)}</span>'
-        for level in range(SCORE_LEVELS)
-    )
-    lines = [
-        "---",
-        f'title: "{PROJECT_TITLE}"',
-        "hide:",
-        "  - navigation",
-        "  - toc",
-        "template: results-tab.html",
-        "---",
-        "",
-        "*QPDAC is an agentic, part-by-part comparison of analysis tools.*",
-        "",
-        "Compare open-source tools for processing proteomics quantification tables and testing "
-        "for differential expression. AI reviewers read each tool's code and judge, one analysis "
-        "step at a time, which review criteria it meets. Each cell shows the share of criteria "
-        "met; darker is better. Select a step for its criteria and evidence, or a tool for its "
-        "configuration.",
-        "",
-        '<div class="qpda-tiles">',
-        *(f"<div><span>{label}</span><strong>{value:,}</strong></div>" for label, value in tiles),
-        "</div>",
-        "",
-        f'<p class="qpda-legend">Share of criteria met: {legend}</p>',
-        "",
-        '??? note "How the score is computed"',
-        "",
-        "    *All models* ranks tools by the share of recorded verdicts that are checkmarks. "
-        "For example, ✓ ✓ ✗ for one criterion gives 2/3. Hover over a cell for the counts. "
-        "The tabs of individual models sort by total checkmarks.",
-        "",
-        "    Tools reviewed by more models have more verdicts, so compare shares, not counts. "
-        "The numbers under the column headings show how many criteria each part has.",
-        "",
-        "    Out-of-scope parts and skipped reviews contribute no votes. "
-        "Disputed checkmarks still count. "
-        "An em dash (—) marks missing data. Citation counts come from OpenAlex.",
-        "",
-    ]
-    header = [
-        "Tool",
-        f"Overall <small>({total_criteria})</small>",
-        *(_part_heading(part) for part in partlist.parts),
-    ]
-    for index, (title, group) in enumerate(panels):
-        rows = _overview_rows(partlist, entries, group, all_models=index == 0)
-        if index == 0:
-            table = _table(
-                [*header, "Cited by"],
-                [[*row, _citations(entry, profiles[entry.tool])] for row, entry in rows],
-            )
-        else:
-            table = _table(header, [row for row, _ in rows])
-        lines += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in table)]
-    return lines
-
-
-def _level_range(level: int) -> str:
-    """Return the percentages a colour step covers, e.g. ``20\N{EN DASH}39%``."""
-    low = 100 * level // SCORE_LEVELS
-    high = 100 if level == SCORE_LEVELS - 1 else 100 * (level + 1) // SCORE_LEVELS - 1
-    return f"{low}\N{EN DASH}{high}%"
-
-
-def _part_heading(part: Part) -> str:
-    title = f' "{part.title}"' if part.label() != part.title else ""
-    target = f"index.md#{tab_anchor(part.title)}{title}"
-    return f"[{part.label()}]({target}) <small>({len(part.criteria)})</small>"
-
-
-def _citations(entry: ToolEntry, profile: ToolProfile | None) -> str:
-    counts = {paper.doi: paper.cited_by_count for paper in profile.papers} if profile else {}
-    links = [
-        f'[{counts[doi]:,}](https://doi.org/{doi} "{doi}")' for doi in entry.papers if doi in counts
-    ]
-    return " + ".join(links) or MISSING
-
-
-def _score(ticks: int, votes: int, *, total: bool = False) -> str:
-    share = Fraction(ticks, votes)
-    level = min(SCORE_LEVELS - 1, int(share * SCORE_LEVELS))
-    percent = int(share * 100 + Fraction(1, 2))
-    kind = "qpda-score qpda-score--total" if total else "qpda-score"
-    title = f"{ticks} of {votes} verdicts are ✓"
-    return f'<span class="{kind}" data-level="{level}" title="{title}">{percent}%</span>'
-
-
-def _overview_rows(
-    partlist: Partlist, entries: list[ToolEntry], runs: list[ReviewRun], *, all_models: bool
-) -> list[tuple[list[str], ToolEntry]]:
-    counts: Counter[tuple[str | None, str]] = Counter()
-    recorded: Counter[tuple[str | None, str]] = Counter()
-    models: dict[str, set[str]] = defaultdict(set)
-    for run in runs:
-        review = run.review
-        models[review.tool].add(run.model())
-        ticks = sum(verdict.verdict == "✓" for verdict in review.verdicts)
-        for part_id in (review.part, None):
-            counts[part_id, review.tool] += ticks
-            recorded[part_id, review.tool] += len(review.verdicts)
-
-    def cell(part_id: str | None, tool: str) -> str:
-        votes = recorded[part_id, tool]
-        if votes == 0:
-            return MISSING
-        return _score(counts[part_id, tool], votes, total=part_id is None)
-
-    def name(entry: ToolEntry) -> str:
-        link = f"[{entry.title}](tool-configurations.md#{tab_anchor(entry.title)})"
-        number = len(models[entry.tool])
-        if not all_models or number == 0:
-            return link
-        plural = "model" if number == 1 else "models"
-        return f'{link} <span class="qpda-models">{number} {plural}</span>'
-
-    def rank(entry: ToolEntry) -> tuple[bool, Fraction | int]:
-        votes = recorded[None, entry.tool]
-        ticks = counts[None, entry.tool]
-        score = Fraction(ticks, votes) if all_models and votes else ticks
-        return votes > 0, score
-
-    return [
-        (
-            [
-                name(entry),
-                cell(None, entry.tool),
-                *(
-                    cell(p.id, entry.tool) if entry.includes_in_comparison(p.id) else OUT_OF_SCOPE
-                    for p in partlist.parts
-                ),
-            ],
-            entry,
-        )
-        for entry in sorted(entries, key=rank, reverse=True)
-    ]
-
-
-def _tables_section(
-    partlist: Partlist,
-    entries: list[ToolEntry],
-    ordered: list[ReviewRun],
-    order: list[str],
-    profiles: list[str],
-) -> list[str]:
-    names = [next(run.short_model() for run in ordered if run.label == label) for label in order]
-    answers = (
-        "Each cell gives one answer per model, in this order: "
-        + ", ".join(f"{number}. {name}" for number, name in enumerate(names, start=1))
-        + "."
-        if names
-        else "No reviews yet."
-    )
-    lines = [
-        "Open-source tools for the downstream analysis of quantitative proteomics data, reviewed "
-        "one part at a time by AI agents that read the code at a pinned commit. A second model "
-        "then tries to refute each review. [How the reviews are run](docs/running.md).",
-        "",
-        answers,
-        "",
-        '??? note "How to read the tables"',
-        "",
-        "    | Mark | Meaning |",
-        "    | --- | --- |",
-        "    | ✓ | criterion met; the mark links to the report |",
-        "    | ✗ | criterion not met |",
-        f"    | {VERDICT_SYMBOLS['not claimed']} | not claimed: the tool does not offer this |",
-        "    | a function name | feature found; the name links to the code |",
-        f"    | {NOT_FOUND} | feature not found |",
-        f"    | {UNCLEAR} | the reviewer could not decide |",
-        f"    | {MARK} | an adversary review disputes the answer |",
-        f"    | {MISSING} | no review yet |",
-        "    | (candidate) | criterion from a family still under discussion |",
-        "",
-        '=== "Repository stats"',
-        "",
-        *(f"    {line}" if line else "" for line in profiles),
-    ]
-    for part in partlist.parts:
-        tools = [entry.tool for entry in entries if entry.includes_in_comparison(part.id)]
-        excluded = [entry.tool for entry in entries if not entry.includes_in_comparison(part.id)]
-        runs = [run for run in ordered if run.review.part == part.id]
-        by_tool = {tool: [_run_of(runs, tool, label) for label in order] for tool in tools}
-        panel = [
-            *_part_criteria(part, tools, by_tool),
-            *_part_reasons(part, by_tool),
-            *_part_features(part, tools, by_tool, runs),
-        ]
-        if excluded:
-            panel[:0] = [f"{OUT_OF_SCOPE} · {', '.join(excluded)}", ""]
-        lines += [f'=== "{part.title}"', "", *(f"    {line}" if line else "" for line in panel)]
-    return lines
-
-
-def _part_criteria(
-    part: Part, tools: list[str], by_tool: dict[str, list[ReviewRun | None]]
-) -> list[str]:
-    rows = [
-        [
-            f"[{criterion.markdown_label()}](docs/criteria.md#{slug(part.title)})"
-            + (" (candidate)" if criterion.status == "candidate" else ""),
-            *(_verdict_cell(by_tool[tool], criterion.id) for tool in tools),
-        ]
-        for criterion in part.criteria
-    ]
-    return _table(["Criterion", *tools], rows)
-
-
-def _part_features(
-    part: Part,
-    tools: list[str],
-    by_tool: dict[str, list[ReviewRun | None]],
-    runs: list[ReviewRun],
-) -> list[str]:
-    labels = list(part.feature_labels())
-    proposals = {feature.label for run in runs for feature in run.review.new_features}
-    new = sorted(proposals.difference(labels))
-    if not labels and not new:
-        return ["No feature rows.", ""]
-
-    def rows(row_labels: list[str]) -> list[list[str]]:
-        return [
-            [label, *(_feature_cell(by_tool[tool], label) for tool in tools)]
-            for label in row_labels
-        ]
-
-    lines = _table(["Feature", *tools], rows(labels)) if labels else []
-    if new:
-        proposed = _table(["Proposed feature (new)", *tools], rows(new))
-        lines += [
-            f'??? note "Feature rows proposed by the reviews: {len(new)}"',
-            "",
-            *(f"    {line}" if line else "" for line in proposed),
-        ]
-    return lines
-
-
-def _cell_entries(entries: list[str], separator: str) -> str:
-    """Join the answers of all runs; one "no review yet" mark when no run has an answer."""
-    if all(entry == MISSING for entry in entries):
-        return MISSING
-    return separator.join(entries)
-
-
-def _feature_cell(runs: list[ReviewRun | None], label: str) -> str:
-    return _cell_entries([_feature(run, label) if run else MISSING for run in runs], "; ")
-
-
-def _feature(run: ReviewRun, label: str) -> str:
-    feature = run.review.feature(label)
-    if feature is None:
-        return MISSING
-    if not feature.found():
-        return f"[{UNCLEAR if feature.unclear() else NOT_FOUND}]({run.path.as_posix()})"
-    mark = MARK if label in run.false_claims() else ""
-    return f"[{_link_text(short_name(feature.implementation))}]({feature.evidence}){mark}"
-
-
-def _link_text(value: str) -> str:
-    """Escape what would end a link text: "[" and "]"."""
-    return re.sub(r"([\[\]])", r"\\\1", value)
-
-
-def _part_reasons(part: Part, by_tool: dict[str, list[ReviewRun | None]]) -> list[str]:
-    reasons = [
-        _reason_line(criterion.id, tool, run, verdict)
-        for criterion in part.criteria
-        for tool, runs in by_tool.items()
-        for run in runs
-        if run is not None and (verdict := run.review.verdict(criterion.id)) is not None
-    ]
-    if not reasons:
-        return []
-    return ['??? note "Reasons"', "", *(f"    {reason}" for reason in reasons), ""]
-
-
-def _run_of(runs: list[ReviewRun], tool: str, label: str) -> ReviewRun | None:
-    for run in runs:
-        if (run.review.tool, run.label) == (tool, label):
-            return run
-    return None
-
-
-def _verdict_cell(runs: list[ReviewRun | None], criterion: str) -> str:
-    return _cell_entries([_verdict(run, criterion) if run else MISSING for run in runs], " ")
-
-
-def _verdict(run: ReviewRun, criterion: str) -> str:
-    verdict = run.review.verdict(criterion)
-    if verdict is None:
-        return MISSING
-    mark = MARK if criterion in run.disputed() else ""
-    return f"[{VERDICT_SYMBOLS[verdict.verdict]}]({run.path.as_posix()}){mark}"
-
-
-def _reason_line(criterion: str, tool: str, run: ReviewRun, verdict: Verdict) -> str:
-    mark = MARK if criterion in run.disputed() else ""
-    link = f"[{run.short_model()}]({run.path.as_posix()})"
-    return f"- {criterion}, {tool}, {link}: {verdict.verdict}{mark} {_inline(verdict.reason)}"
-
-
-def _details_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
-    lines = ["## Reports", ""]
-    if not ordered:
-        return [*lines, "No reviews yet.", ""]
-    rows = [
-        [
-            run.review.tool,
-            partlist.part(run.review.part).title,
-            f"[{run.short_model()}]({run.path.as_posix()})",
-            run.harness() + (f", effort {run.info.effort}" if run.info and run.info.effort else ""),
-            "; ".join(_adversary_summary(adversary, run.review) for adversary in run.adversaries)
-            or "none yet",
-        ]
-        for run in ordered
-    ]
-    lines += [
-        "Every review, with the adversary reviews that checked it.",
-        "",
-        *_table(["Tool", "Part", "Review by", "Harness", "Checked by"], rows),
-    ]
-    return lines
-
-
-def _adversary_summary(run: AdversaryRun, target: Review) -> str:
     review = run.review
     verdicts = {verdict.criterion for verdict in target.verdicts}
     checked = verdicts.intersection(check.criterion for check in review.verdict_checks)
@@ -782,35 +213,4 @@ def _adversary_summary(run: AdversaryRun, target: Review) -> str:
         findings.append(
             f"{unchecked_features} unchecked feature{'s' if unchecked_features != 1 else ''}"
         )
-    name = review.model.rsplit("/", 1)[-1]
-    return f"[{name}]({run.path.as_posix()}): {', '.join(findings)}"
-
-
-def _defects_section(partlist: Partlist, ordered: list[ReviewRun]) -> list[str]:
-    lines = [
-        "## Defects noticed",
-        "",
-        "Places where a tool's code contradicts its own documentation. Reviews judge the "
-        "documented design, so a defect never changes a verdict; it is listed here for the "
-        "tool's authors.",
-        "",
-    ]
-    tools = sorted({run.review.tool for run in ordered if run.review.defects})
-    if not tools:
-        return [*lines, "None noticed.", ""]
-    for tool in tools:
-        runs = [run for run in ordered if run.review.tool == tool]
-        lines += [f"### {tool}", ""]
-        lines += [_defect_item(partlist, run, d) for run in runs for d in run.review.defects]
-        lines.append("")
-    return lines
-
-
-def _defect_item(partlist: Partlist, run: ReviewRun, defect: Defect) -> str:
-    title = partlist.part(run.review.part).title
-    evidence = defect.evidence.strip()
-    if re.fullmatch(r"https?://\S+", evidence):
-        evidence = f"[evidence]({evidence})"
-    else:
-        evidence = f"evidence: {_inline(evidence)}"
-    return f"- {title}, {run.link()}: {_inline(defect.summary)} ({evidence})"
+    return findings

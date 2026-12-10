@@ -22,7 +22,10 @@ def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
         "check-prompt",
         "redact",
         "profile",
-        "assemble",
+        "export",
+        "site",
+        "publish",
+        "view",
         "sync",
     ):
         assert command in out
@@ -118,9 +121,36 @@ def test_profile(
     assert capsys.readouterr().out.strip().endswith("alpha.profile.json")
 
 
-def test_assemble(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["--root", str(repo), "assemble"]) == 0
-    assert capsys.readouterr().out.strip() == str(repo / "docs" / "site-src" / "index.md")
+def test_export(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(repo), "export"]) == 0
+    path = repo / "build" / "data" / "qpdac.json"
+    assert capsys.readouterr().out.strip() == str(path)
+    assert path.is_file()
+
+
+def test_publish_writes_viewer_export_and_guides(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    guides = repo / "docs" / "site"
+    guides.mkdir(parents=True)
+    (guides / "index.html").write_text("<html>guides</html>", encoding="utf-8")
+    assert main(["--root", str(repo), "publish"]) == 0
+    site = repo / "build" / "site"
+    assert capsys.readouterr().out.strip() == str(site)
+    assert "<qpdac-app>" in (site / "index.html").read_text(encoding="utf-8")
+    assert (site / "data" / "qpdac.json").is_file()
+    assert (site / "docs" / "index.html").read_text(encoding="utf-8") == "<html>guides</html>"
+
+
+def test_publish_needs_the_guides_and_an_empty_folder(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["--root", str(repo), "publish"]) == 2
+    assert "run qpda site, then the Zensical build" in capsys.readouterr().err
+    (repo / "full").mkdir()
+    (repo / "full" / "file").write_text("x", encoding="utf-8")
+    assert main(["--root", str(repo), "publish", "full"]) == 2
+    assert "publish into an empty folder" in capsys.readouterr().err
 
 
 def test_site(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -36,7 +36,7 @@ rule primary_reviews:
 
 rule all:
     input:
-        site="docs/site/index.html",
+        site="build/site/index.html",
 
 
 # Reviews are expensive: inputs are ancient(), so editing a tool entry, the part list or a
@@ -93,7 +93,7 @@ rule profile:
         "{QPDA} profile {wildcards.tool} > {log:q} 2>&1"
 
 
-rule assemble:
+rule site:
     input:
         partlist="config/partlist.yaml",
         parts=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "config/parts").glob("*.yaml")),
@@ -101,25 +101,14 @@ rule assemble:
         reviews=review_targets(ROOT, config),
         adversary=adversary_targets(ROOT, config),
         profiles=expand("tools/{tool}.profile.json", tool=tool_ids(ROOT, config)),
-    output:
-        comparison="docs/site-src/index.md",
-    log:
-        "logs/assemble.log",
-    shell:
-        "{QPDA} assemble > {log:q} 2>&1"
-
-
-rule site:
-    input:
-        comparison="docs/site-src/index.md",
         config="docs/mkdocs.yml",
-        review_grid="config/review-grid.yaml",
         pages=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "docs").glob("*.md")),
         stylesheet="docs/assets/site.css",
         footer="docs/overrides/main.html",
         logos=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "docs/assets/institutions").iterdir()),
+        viewer="src/qpda_partlist_review/viewer/web/index.html",
     output:
-        site="docs/site/index.html",
+        site="build/site/index.html",
     log:
         "logs/site.log",
     shell:

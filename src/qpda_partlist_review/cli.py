@@ -10,8 +10,9 @@ from pathlib import Path
 
 from qpda_partlist_review.api import (
     HARNESSES,
+    PUBLISHED_SITE,
+    VIEW_PORT,
     QpdaError,
-    assemble,
     check_prompt,
     default_replacements,
     deploy,
@@ -19,11 +20,14 @@ from qpda_partlist_review.api import (
     parse_harness,
     profile_tool,
     prompt_kind,
+    publish_site,
     redact_file,
     render_prompt,
     run,
+    serve,
     stage_site,
     sync,
+    write_export,
 )
 
 type Handler = Callable[[argparse.Namespace, Path], int]
@@ -78,13 +82,23 @@ def _profile(args: argparse.Namespace, root: Path) -> int:
     return 0
 
 
-def _assemble(args: argparse.Namespace, root: Path) -> int:
-    print(assemble(root))
+def _export(args: argparse.Namespace, root: Path) -> int:
+    print(write_export(root, root / args.out))
     return 0
 
 
 def _site(args: argparse.Namespace, root: Path) -> int:
     print(stage_site(root))
+    return 0
+
+
+def _publish(args: argparse.Namespace, root: Path) -> int:
+    print(publish_site(root, root / args.site))
+    return 0
+
+
+def _view(args: argparse.Namespace, root: Path) -> int:
+    serve(root / args.site, port=args.port)
     return 0
 
 
@@ -156,16 +170,38 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("tool", help="tool id")
     command.set_defaults(handler=_profile)
 
-    command = commands.add_parser("assemble", help="write the comparison to docs/site-src/index.md")
-    command.set_defaults(handler=_assemble)
+    command = commands.add_parser("export", help="write the comparison as data to qpdac.json")
+    command.add_argument(
+        "--out", type=Path, default=Path("build/data"), help="folder (default: build/data)"
+    )
+    command.set_defaults(handler=_export)
 
     command = commands.add_parser(
-        "site", help="assemble and stage the site source in docs/site-src/"
+        "site", help="stage the guides and report pages in docs/site-src/"
     )
     command.set_defaults(handler=_site)
 
     command = commands.add_parser(
-        "deploy", help="copy the built site in docs/site/ to a web folder"
+        "publish", help="write the viewer, the export and the built guides into a folder"
+    )
+    command.add_argument(
+        "site",
+        nargs="?",
+        type=Path,
+        default=PUBLISHED_SITE,
+        help=f"empty folder (default: {PUBLISHED_SITE})",
+    )
+    command.set_defaults(handler=_publish)
+
+    command = commands.add_parser("view", help="serve the published site until interrupted")
+    command.add_argument(
+        "--site", type=Path, default=PUBLISHED_SITE, help=f"folder (default: {PUBLISHED_SITE})"
+    )
+    command.add_argument("--port", type=int, default=VIEW_PORT, help=f"port (default: {VIEW_PORT})")
+    command.set_defaults(handler=_view)
+
+    command = commands.add_parser(
+        "deploy", help=f"copy the published site in {PUBLISHED_SITE}/ to a web folder"
     )
     command.add_argument("--target", help="<user>@<host>:/<path>/ (default: $QPDA_DEPLOY_TARGET)")
     command.set_defaults(handler=_deploy)

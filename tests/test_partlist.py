@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from qpda_partlist_review.catalog import catalog_page
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import find_root, load_partlist
 from support import REPO_ROOT, replace_in
@@ -49,7 +48,6 @@ def test_feature_metadata_resolves_to_the_pinned_catalog() -> None:
     assert ref.term.label == "MaxLFQ"
     assert ref.term.parents == "UserAppliedAggregation"
     assert ref.term.psi_ms_relation == "related"
-    assert '"id": "R8Y2pCA0SWM8tL7WuES2vzl"' in catalog_page(partlist)
 
 
 def test_a_feature_cannot_link_to_an_unknown_snapshot(repo: Path) -> None:

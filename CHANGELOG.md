@@ -2,6 +2,10 @@
 
 ## 0.1.0
 
+- The comparison is now a TypeScript viewer at the site root, built like the apb-studio viewers: Overview heatmap with a model filter, Comparison per part with expandable reasons, a sortable Reviews table, Tool configurations with highlighted YAML, and the Parts catalog. Each view and selection has its own address.
+- `qpda export` writes the comparison as data, `qpdac.json`, described by `schema/qpdac.schema.json`; the export carries the scores, and the viewer computes none.
+- `qpda publish` writes the viewer, the export and the guides into one folder for a plain file server, and `qpda view` serves it; `qpda deploy` copies that folder. Guides and report pages move from the site root to `docs/`.
+- Remove `qpda assemble` and the Markdown pages for Overview, Comparison, Tool configurations and Parts catalog. The site no longer serves raw YAML files; the viewer shows them.
 - Show the Overview as a heatmap of the share of criteria met, with counts on hover, summary tiles, citation counts per tool, and part headings that link to their Comparison tabs (contributed by Jonas Grossmann).
 - Limit the comparison to AlphaPeptTools, DAPAR + ProStaR, DEprot, mSMU, PIMMS, prolfqua + prolfquapp, ProteoBridge and ProteoPy for the first outreach round; DEP, directLFQ, MS-DAP, MSstats, NormalyzerDE, Pirat, PrePAIReD, proBatch, ProteinBatcher and QFeatures move to `tools/archived/`.
 - Leave review pages of archived tools off the site.

@@ -30,7 +30,7 @@ A criterion that is half met gets ✗, and the one-line reason says which half i
 
 ### Why is there no overall score or ranking?
 
-Overview shows recorded ✓ marks by tool and part. The individual model tabs show counts alongside the number of criteria. All models shows checkmarks out of recorded verdicts, so skipped reviews contribute no votes. The detailed comparison shows the individual verdicts and reasons.
+Overview shows the share of recorded verdicts that are ✓, by tool and part, for all models together or for one model. Skipped reviews contribute no votes. The Comparison shows the individual verdicts and reasons.
 
 ### Does this replace a benchmark?
 
@@ -72,7 +72,7 @@ The review proposes a row with a neutral label that names the method and not the
 
 ### Where can I find the PSI terminology?
 
-The [feature list](features.md) defines the rows used in these reviews. Selected rows link to terms from the [draft PSI-Quant TSV](../config/vocabularies/psi-quant-overlap.tsv). The Parts catalog shows those links and the term definitions. Follow [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary.
+The [feature list](features.md) defines the rows used in these reviews. Selected rows link to terms from the [draft PSI-Quant TSV](https://github.com/wolski/qpda-partlist-review/blob/main/config/vocabularies/psi-quant-overlap.tsv). The Parts catalog shows those links and the term definitions. Follow [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary.
 
 ### Why are citations and repository history measured by a script?
 

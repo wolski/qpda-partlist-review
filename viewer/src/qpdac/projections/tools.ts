@@ -1,0 +1,113 @@
+import { commitUrl, repositoryFile, repositoryUrl } from '../links.js'
+import type { Component, Export, Tool } from '../types.js'
+
+// One tool's configuration: what is reviewed at which pin, what it leaves out, its papers and
+// repository statistics, and the entry's YAML.
+
+export interface Link { text: string; href: string | null }
+
+export interface ComponentRow {
+  name: string
+  repository: string
+  version: string
+  parts: string
+  licence: string
+  language: string
+}
+
+export interface StatsRow {
+  name: string
+  repository: string
+  first: Link
+  last: Link
+  commits: string
+  contributors: string
+  tags: string
+  ai: Link
+  lines: string
+  ci: string
+  coverage: Link
+}
+
+export interface ToolPage {
+  tool: Tool
+  excluded: string[]
+  components: ComponentRow[]
+  stats: StatsRow[]
+  profiledOn: string | null
+  yamlFile: string
+  yamlUrl: string
+}
+
+const MISSING = '—'
+
+function partTitles (data: Export, ids: string[]): string[] {
+  return ids.map(id => data.parts.find(part => part.id === id)?.title ?? id)
+}
+
+function revision (repository: string, text: string, revision: string | undefined): Link {
+  return { text, href: revision ? commitUrl(repository, revision) : null }
+}
+
+function statsRow (component: Component): StatsRow {
+  const repository = repositoryUrl(component.repository)
+  const profile = component.profile
+  const stats = profile?.stats ?? null
+  const coverage: Link = stats === null
+    ? { text: MISSING, href: null }
+    : stats.coverage_percent !== null
+      ? {
+          text: `${stats.coverage_percent}%`,
+          href: stats.coverage_source === null
+            ? null
+            : stats.coverage_source.startsWith('https://')
+              ? stats.coverage_source
+              : repository.startsWith('https://github.com/') ? `${repository}/blob/${stats.revision}/${stats.coverage_source}` : null
+        }
+      : { text: stats.coverage_configured ? 'Configured, no report' : 'Unavailable', href: null }
+  return {
+    name: component.name,
+    repository,
+    first: profile ? revision(repository, profile.first_commit, stats?.first_revision) : { text: MISSING, href: null },
+    last: profile ? revision(repository, profile.last_commit, stats?.last_revision) : { text: MISSING, href: null },
+    commits: profile ? profile.commits.toLocaleString('en') : MISSING,
+    contributors: profile ? profile.contributors.toLocaleString('en') : MISSING,
+    tags: profile ? profile.tags.toLocaleString('en') : MISSING,
+    ai: stats === null
+      ? { text: MISSING, href: null }
+      : stats.first_ai_date && stats.first_ai_revision
+        ? { text: `${stats.first_ai_date} (${stats.ai_commits} attributed)`, href: commitUrl(repository, stats.first_ai_revision) }
+        : { text: 'None found', href: null },
+    lines: stats ? stats.source_lines.toLocaleString('en') : MISSING,
+    ci: stats ? String(stats.ci_configs) : MISSING,
+    coverage
+  }
+}
+
+/** The configuration page of `toolId`. */
+export function toolPage (data: Export, toolId: string): ToolPage {
+  const tool = data.tools.find(item => item.id === toolId)
+  if (!tool) throw new Error(`No tool ${toolId}`)
+  const yamlFile = `tools/${tool.id}.yaml`
+  return {
+    tool,
+    excluded: partTitles(data, tool.excluded_parts),
+    components: tool.components.map(component => ({
+      name: component.name,
+      repository: repositoryUrl(component.repository),
+      version: component.version,
+      parts: component.parts === null ? 'All parts' : partTitles(data, component.parts).join(', '),
+      licence: component.licence,
+      language: component.language
+    })),
+    stats: tool.components.map(statsRow),
+    profiledOn: tool.profiled_on,
+    yamlFile,
+    yamlUrl: repositoryFile(data.repository, data.build.commit, yamlFile)
+  }
+}
+
+/** The tools in alphabetical order of their titles, for the tool list. */
+export function toolList (data: Export): Tool[] {
+  return [...data.tools].sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }))
+}

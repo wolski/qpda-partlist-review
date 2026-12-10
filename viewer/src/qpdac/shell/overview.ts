@@ -1,0 +1,77 @@
+import { html, nothing } from '../../shared/lit.js'
+import type { TemplateResult } from '../../shared/lit.js'
+import { heatmap, levelRange, SCORE_LEVELS, tiles } from '../projections/overview.js'
+import type { Cell } from '../projections/overview.js'
+import { routeHash } from '../routes.js'
+import type { Export } from '../types.js'
+
+function score (cell: Cell, href: string, total = false): TemplateResult {
+  switch (cell.kind) {
+    case 'score': return html`<td class="score-cell"><a class="score ${total ? 'total' : ''}" data-level=${cell.level} href=${href}
+      title="${cell.ticks} of ${cell.votes} verdicts are ✓">${cell.percent}%</a></td>`
+    case 'out': return html`<td class="out-of-scope" title="The tool entry leaves this part out of the comparison">Out of scope</td>`
+    case 'missing': return html`<td class="missing" title="No review yet">—</td>`
+  }
+}
+
+/** Tiles, the model picker and the heatmap of share of criteria met per tool and part. */
+export function overviewView (data: Export, model: string | null): TemplateResult {
+  const map = heatmap(data, model)
+  const legend = Array.from({ length: SCORE_LEVELS }, (_, level) => html`<span class="score" data-level=${level}>${levelRange(level)}</span>`)
+  return html`
+    <section class="overview">
+      <p class="tagline">QPDAC is an agentic, part-by-part comparison of analysis tools.</p>
+      <p>Compare open-source tools for processing proteomics quantification tables and testing for differential
+        expression. AI reviewers read each tool's code and judge, one analysis step at a time, which review criteria
+        it meets. Each cell shows the share of criteria met; darker is better. Select a step for its criteria and
+        evidence, or a tool for its configuration.</p>
+      <div class="tiles">
+        ${tiles(data).map(tile => html`<div><span>${tile.label}</span><strong>${tile.value.toLocaleString('en')}</strong></div>`)}
+      </div>
+      <nav class="segments" aria-label="Reviewer models">
+        <a href=${routeHash({ view: 'overview', model: null })} aria-current=${String(model === null)}>All models</a>
+        ${data.models.map(item => html`<a href=${routeHash({ view: 'overview', model: item.label })} aria-current=${String(model === item.label)}
+          title=${item.name}>${item.short}</a>`)}
+      </nav>
+      <p class="legend">Share of criteria met: ${legend}</p>
+      <div class="table-scroll">
+        <table class="heatmap">
+          <thead>
+            <tr>
+              <th scope="col">Tool</th>
+              <th scope="col">Overall <small>(${map.criteria})</small></th>
+              ${map.columns.map(column => html`<th scope="col"><a href=${routeHash({ view: 'comparison', part: column.part, tool: null })}
+                title=${column.title}>${column.label}</a> <small>(${column.criteria})</small></th>`)}
+              ${model === null ? html`<th scope="col">Cited by</th>` : nothing}
+            </tr>
+          </thead>
+          <tbody>
+            ${map.rows.map(row => html`
+              <tr>
+                <th scope="row">
+                  <a href=${routeHash({ view: 'tools', tool: row.tool.id })}>${row.tool.title}</a>
+                  ${model === null && row.models > 0 ? html`<span class="models">${row.models} ${row.models === 1 ? 'model' : 'models'}</span>` : nothing}
+                </th>
+                ${score(row.overall, routeHash({ view: 'tools', tool: row.tool.id }), true)}
+                ${row.parts.map((cell, index) => score(cell, routeHash({ view: 'comparison', part: map.columns[index]?.part ?? '', tool: row.tool.id })))}
+                ${model === null
+                  ? html`<td class="citations">${row.citations.length === 0
+                    ? '—'
+                    : row.citations.map((citation, index) => html`${index > 0 ? ' + ' : ''}<a href="https://doi.org/${citation.doi}" title=${citation.doi}>${citation.count.toLocaleString('en')}</a>`)}</td>`
+                  : nothing}
+              </tr>`)}
+          </tbody>
+        </table>
+      </div>
+      <details class="note">
+        <summary>How the score is computed</summary>
+        <p><em>All models</em> ranks tools by the share of recorded verdicts that are checkmarks. For example, ✓ ✓ ✗ for
+          one criterion gives 2/3. Hover over a cell for the counts. A single model ranks tools by its own share.</p>
+        <p>Tools reviewed by more models have more verdicts, so compare shares, not counts. The numbers under the column
+          headings show how many criteria each part has.</p>
+        <p>Out-of-scope parts and skipped reviews contribute no votes. Disputed checkmarks still count. An em dash (—)
+          marks missing data. Citation counts come from OpenAlex.</p>
+      </details>
+    </section>
+  `
+}

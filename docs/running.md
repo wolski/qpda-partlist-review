@@ -10,7 +10,7 @@ Every run leaves three files: the report, the session file that records what the
 uv sync --group dev --group workflow --group docs
 ```
 
-`qpda` is this repository's command line. `workflow.smk` schedules reviews with the models and tools in [review-grid.yaml](../config/review-grid.yaml).
+`qpda` is this repository's command line. `workflow.smk` schedules reviews with the models and tools in [review-grid.yaml](https://github.com/wolski/qpda-partlist-review/blob/main/config/review-grid.yaml).
 
 ## One review
 
@@ -68,7 +68,7 @@ Commit before starting a grid. `run.json` records the commit and whether the wor
 
 Run `make docs` to build the site from completed reports. Request the `all` target explicitly to run the full configured review grid, adversary checks, and site build together.
 
-The Markdown comparison, its scores and the review grid follow `excluded_parts` in the [tool entry](tool-entry.md). Reports already written for an excluded part keep their pages.
+The comparison, its scores and the review grid follow `excluded_parts` in the [tool entry](tool-entry.md). Reports already written for an excluded part keep their pages.
 
 ## How each harness is isolated
 
@@ -131,20 +131,29 @@ Codex runs with `HOME` set to a directory that holds only `.codex/auth.json`, a 
 
 Redaction replaces the run directory, the home directory and the local folder of this repository with `<run-dir>`, `<home>` and `<repository>`. For Codex it also replaces the account and user ids in the session metadata.
 
-`qpda assemble` gathers results from all reports into `docs/site-src/index.md`, the Markdown source for the Comparison homepage.
+`qpda export` gathers the part list, the active tool entries and every review the comparison shows into one JSON file, `qpdac.json`, in the structure of `schema/qpdac.schema.json`. It also computes the scores, so the viewer and any other reader show the same numbers.
 
 ## The site
 
 ```bash
-make docs                                                     # stage docs/site-src/, build docs/site/
+make build-web                                                # build the viewer into the Python package
+make docs                                                     # build the guides, publish build/site/
 make docs-serve                                               # look at it on localhost:8102
 QPDA_DEPLOY_TARGET=user@web-host.example.org:/srv/www/site/ .venv/bin/qpda deploy
 ```
 
-`qpda site` collects the comparison, the guides and every report with its session file and `run.json` in `docs/site-src/`. Zensical reads the configuration in `docs/mkdocs.yml` and renders that Markdown into `docs/site/`. Both output directories are generated. [Zensical configuration](https://zensical.org/docs/setup/basics/)
+The published site in `build/site/` has three parts:
+
+- the comparison viewer at the root: Overview, Comparison, Reviews, Tool configurations and Parts catalog
+- `data/qpdac.json`, the export the viewer reads
+- `docs/`, the guides and every report page
+
+The viewer is a TypeScript application in `viewer/`, built with Vite like the apb-studio viewers. `make build-web` builds it and copies the bundle into `src/qpda_partlist_review/viewer/web/`, which is committed; `make check-web-assets` fails when that bundle differs from the sources. `npm --prefix viewer run dev` serves the viewer with live reload and forwards `data/` and `docs/` to `qpda view`.
+
+`qpda site` collects the guides and every report of an active tool with its session file and `run.json` in `docs/site-src/`. Zensical reads the configuration in `docs/mkdocs.yml` and renders that Markdown into `docs/site/`. `qpda publish build/site` then copies the viewer, writes the export and copies the guides. All three output directories are generated. [Zensical configuration](https://zensical.org/docs/setup/basics/)
 
 The build is not strict: report text is written by models, and the builder reads some of it, such as `[3-6]` in a search pattern, as a broken link. The links of the hand-written pages are checked by a test instead.
 
 On the site a report page shows its results first and the prompt and command log last. The files under `reviews/` stay exactly as the agents wrote them. Text in a report that a browser would read as an HTML tag is escaped, so placeholders such as `<run-dir>` stay visible and a report cannot inject markup.
 
-`qpda deploy` copies `docs/site/` to a web folder with rsync over SSH and then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository. The `all` target builds the site locally. Deployment uses the separate command above.
+`qpda deploy` copies `build/site/` to a web folder with rsync over SSH and then makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository. The `all` target builds the site locally. Deployment uses the separate command above.

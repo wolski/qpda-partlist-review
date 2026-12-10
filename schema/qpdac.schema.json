@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wolski/qpda-partlist-review/schema/qpdac.schema.json",
+  "title": "QPDAC export",
+  "description": "The comparison as data, written by `qpda export` and read by the viewer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "title", "repository", "build", "standards", "parts", "vocabularies", "models", "tools", "runs", "scores"],
+  "properties": {
+    "format": { "const": 1 },
+    "title": { "type": "string" },
+    "repository": { "type": "string", "format": "uri" },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "dirty", "generated"],
+      "properties": {
+        "commit": { "type": ["string", "null"] },
+        "dirty": { "type": ["boolean", "null"] },
+        "generated": { "type": "string" }
+      }
+    },
+    "standards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "repository", "commit", "labels"],
+      "properties": {
+        "url": { "type": "string" },
+        "repository": { "type": "string" },
+        "commit": { "type": "string" },
+        "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
+    "vocabularies": { "type": "array", "items": { "$ref": "#/$defs/vocabulary" } },
+    "models": { "type": "array", "items": { "$ref": "#/$defs/model" } },
+    "tools": { "type": "array", "items": { "$ref": "#/$defs/tool" } },
+    "runs": { "type": "array", "items": { "$ref": "#/$defs/run" } },
+    "scores": { "type": "array", "items": { "$ref": "#/$defs/score" } }
+  },
+  "$defs": {
+    "nullableString": { "type": ["string", "null"] },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "label", "covers", "yaml", "criteria", "features"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "label": { "type": "string", "description": "Short title for narrow headings." },
+        "covers": { "type": "string" },
+        "yaml": { "type": "string", "description": "Source of config/parts/<id>.yaml." },
+        "criteria": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
+        "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "family", "status", "statement", "standards"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "$ref": "#/$defs/nullableString" },
+        "family": { "type": "string" },
+        "status": { "type": "string" },
+        "statement": { "type": "string" },
+        "standards": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "description", "prepaired_row", "terms"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nullableString" },
+        "label": { "type": "string" },
+        "description": { "$ref": "#/$defs/nullableString" },
+        "prepaired_row": { "$ref": "#/$defs/nullableString" },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["snapshot", "id", "relation"],
+            "properties": {
+              "snapshot": { "type": "string" },
+              "id": { "type": "string" },
+              "relation": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "vocabulary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "source_url", "path", "terms"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "source_url": { "type": "string" },
+        "path": { "type": "string", "description": "Path of the TSV in the repository." },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "branch", "parents", "synonyms", "definition", "psi_ms_relation", "psi_ms_anchor_id", "psi_ms_anchor_label"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "branch": { "type": "string" },
+              "parents": { "type": "string" },
+              "synonyms": { "type": "string" },
+              "definition": { "type": "string" },
+              "psi_ms_relation": { "type": "string" },
+              "psi_ms_anchor_id": { "type": "string" },
+              "psi_ms_anchor_label": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "name", "model", "short"],
+      "properties": {
+        "label": { "type": "string", "description": "Run folder name, e.g. codex-gpt-6-2-sol." },
+        "name": { "type": "string", "description": "<harness>/<model>." },
+        "model": { "type": "string" },
+        "short": { "type": "string", "description": "Model id without its provider." }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "excluded_parts", "yaml", "profiled_on", "papers", "components"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "excluded_parts": { "type": "array", "items": { "type": "string" } },
+        "yaml": { "type": "string", "description": "Source of tools/<id>.yaml." },
+        "profiled_on": { "$ref": "#/$defs/nullableString" },
+        "papers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["doi", "cited_by"],
+            "properties": {
+              "doi": { "type": "string" },
+              "cited_by": { "type": ["integer", "null"] }
+            }
+          }
+        },
+        "components": { "type": "array", "items": { "$ref": "#/$defs/component" } }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "repository", "version", "licence", "language", "parts", "profile"],
+      "properties": {
+        "name": { "type": "string" },
+        "repository": { "type": "string" },
+        "version": { "type": "string" },
+        "licence": { "type": "string" },
+        "language": { "type": "string" },
+        "parts": { "type": ["array", "null"], "items": { "type": "string" } },
+        "profile": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["first_commit", "last_commit", "commits", "contributors", "tags", "stats"],
+              "properties": {
+                "first_commit": { "type": "string" },
+                "last_commit": { "type": "string" },
+                "commits": { "type": "integer" },
+                "contributors": { "type": "integer" },
+                "tags": { "type": "integer" },
+                "stats": {
+                  "oneOf": [
+                    { "type": "null" },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["revision", "first_revision", "last_revision", "first_ai_date", "first_ai_revision", "ai_commits", "source_lines", "ci_configs", "coverage_configured", "coverage_percent", "coverage_source"],
+                      "properties": {
+                        "revision": { "type": "string" },
+                        "first_revision": { "type": "string" },
+                        "last_revision": { "type": "string" },
+                        "first_ai_date": { "$ref": "#/$defs/nullableString" },
+                        "first_ai_revision": { "$ref": "#/$defs/nullableString" },
+                        "ai_commits": { "type": "integer" },
+                        "source_lines": { "type": "integer" },
+                        "ci_configs": { "type": "integer" },
+                        "coverage_configured": { "type": "boolean" },
+                        "coverage_percent": { "type": ["number", "null"] },
+                        "coverage_source": { "$ref": "#/$defs/nullableString" }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool", "part", "label", "harness", "effort", "report", "verdicts", "features", "defects", "adversaries"],
+      "properties": {
+        "tool": { "type": "string" },
+        "part": { "type": "string" },
+        "label": { "type": "string" },
+        "harness": { "type": "string" },
+        "effort": { "$ref": "#/$defs/nullableString" },
+        "report": { "type": "string", "description": "reviews/<tool>/<part>/<label>/report.md" },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["criterion", "verdict", "reason", "disputed"],
+            "properties": {
+              "criterion": { "type": "string" },
+              "verdict": { "enum": ["✓", "✗", "not claimed"] },
+              "reason": { "type": "string" },
+              "disputed": { "type": "boolean" }
+            }
+          }
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "status", "proposed", "name", "implementation", "evidence", "documentation", "note", "false_claim"],
+            "properties": {
+              "label": { "type": "string" },
+              "status": { "enum": ["found", "not found", "unclear"] },
+              "proposed": { "type": "boolean", "description": "Proposed by the review; no row of the part covers it." },
+              "name": { "$ref": "#/$defs/nullableString" },
+              "implementation": { "type": "string" },
+              "evidence": { "type": "string" },
+              "documentation": { "type": "string" },
+              "note": { "type": "string" },
+              "false_claim": { "type": "boolean" }
+            }
+          }
+        },
+        "defects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["summary", "evidence"],
+            "properties": {
+              "summary": { "type": "string" },
+              "evidence": { "type": "string" }
+            }
+          }
+        },
+        "adversaries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "model", "report", "findings"],
+            "properties": {
+              "label": { "type": "string" },
+              "model": { "type": "string" },
+              "report": { "type": "string" },
+              "findings": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "tool", "part", "ticks", "votes", "percent", "level"],
+      "properties": {
+        "model": { "$ref": "#/$defs/nullableString", "description": "Run label; null for all models." },
+        "tool": { "type": "string" },
+        "part": { "$ref": "#/$defs/nullableString", "description": "Part id; null for every part." },
+        "ticks": { "type": "integer", "minimum": 0 },
+        "votes": { "type": "integer", "minimum": 1 },
+        "percent": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "level": { "type": "integer", "minimum": 0, "maximum": 4 }
+      }
+    }
+  }
+}

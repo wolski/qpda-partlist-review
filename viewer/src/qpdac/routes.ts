@@ -1,0 +1,47 @@
+import type { Route } from './types.js'
+
+// The address names the view and its selection, so any view, part or tool can be shared:
+// #/overview?model=<label>, #/comparison/<part>?tool=<tool>, #/reviews, #/tools/<tool>,
+// #/catalog?view=terms&snapshot=<id>&term=<id>.
+
+/** What an address falls back to: the first part and the first tool. */
+export interface Defaults { part: string; tool: string }
+
+/** The route an address hash names; an unknown or empty hash opens the Overview. */
+export function parseRoute (hash: string, defaults: Defaults): Route {
+  const [path = '', search = ''] = hash.replace(/^#\/?/, '').split('?', 2)
+  const [view = '', item] = path.split('/').map(decodeURIComponent)
+  const query = new URLSearchParams(search)
+  switch (view) {
+    case 'comparison': return { view, part: item || defaults.part, tool: query.get('tool') }
+    case 'reviews': return { view }
+    case 'tools': return { view, tool: item || defaults.tool }
+    case 'catalog': {
+      const snapshot = query.get('snapshot')
+      const term = query.get('term')
+      if (snapshot && term) return { view, mode: 'terms', term: { snapshot, id: term } }
+      return { view, mode: query.get('view') === 'terms' ? 'terms' : 'features', term: null }
+    }
+    default: return { view: 'overview', model: query.get('model') }
+  }
+}
+
+function withQuery (path: string, entries: Record<string, string | null>): string {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(entries)) if (value !== null) query.set(key, value)
+  const text = query.toString()
+  return text ? `${path}?${text}` : path
+}
+
+/** The address hash of a route. */
+export function routeHash (route: Route): string {
+  switch (route.view) {
+    case 'overview': return withQuery('#/overview', { model: route.model })
+    case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.part)}`, { tool: route.tool })
+    case 'reviews': return '#/reviews'
+    case 'tools': return `#/tools/${encodeURIComponent(route.tool)}`
+    case 'catalog':
+      if (route.term) return withQuery('#/catalog', { snapshot: route.term.snapshot, term: route.term.id })
+      return withQuery('#/catalog', { view: route.mode === 'terms' ? 'terms' : null })
+  }
+}

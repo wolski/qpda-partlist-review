@@ -1,231 +1,64 @@
-"""Tests for assembling the comparison from the fixture reviews."""
+"""Tests for assembling the comparison: which tools, parts and reviews it shows."""
 
 from __future__ import annotations
 
 import shutil
 from pathlib import Path
-from textwrap import dedent
 
 import pytest
 
-from qpda_partlist_review.assemble import assemble, comparison_pages, short_name, tab_anchor
+from qpda_partlist_review.assemble import adversary_findings, load_comparison, short_name
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.profile import GitHistory, RepositoryStats, profile_tool
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
 
-def _profile_alpha(repo: Path) -> None:
-    stats = RepositoryStats(
-        revision="a" * 40,
-        first_revision="b" * 40,
-        last_revision="a" * 40,
-        first_ai_date="2026-01-01",
-        first_ai_revision="c" * 40,
-        ai_commits=4,
-        source_lines=2345,
-        ci_paths=(".github/workflows/check.yml",),
-        coverage_configured=True,
-        coverage_percent=83.0,
-    )
-    history = GitHistory("2019-03-01", "2026-11-30", 812, 9, 41, stats)
-    profile_tool(repo, "alpha", fetch=lambda url: {"cited_by_count": 42}, git=lambda r, v: history)
-
-
-def _review_details(text: str) -> str:
-    return dedent(text.split('=== "Review details"\n\n', 1)[1])
-
-
-ALPHA_EVIDENCE = (
-    "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/R/normalise.R"
-)
-BETA_EVIDENCE = "https://example.org/beta/betapy/blob/b2c3d4e5f60718293a4b5c6d7e8f901234567890/betapy/normalize.py"
-
-
-def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
-    _profile_alpha(repo)
-    text, overview = comparison_pages(repo)
-    assert text.startswith(
-        '---\ntitle: "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"\nhide:\n  - navigation'
-    )
-    assert (
-        "Each cell gives one answer per model, in this order: 1. claude-opus-4-1, "
-        "2. gpt-6.2-sol, 3. claude-sonnet-4-5."
-    ) in text
-    assert '??? note "How to read the tables"' in text
-    assert text.index('=== "Repository stats"') < text.index('=== "Normalisation"')
-    assert (
-        text.index('=== "Normalisation"')
-        < text.index('=== "UI"')
-        < text.index('=== "Review details"')
-    )
-    assert '=== "Tool configurations"' not in text
-    details = _review_details(text)
-    assert details.startswith("## Reports\n")
-    assert '??? note "Reasons"' not in details
-    assert details.index("## Reports") < details.index("## Defects noticed")
-    for heading in ("Reports", "Defects noticed"):
-        assert f"\n## {heading}\n" not in text
-    assert (
-        "| Alpha suite | [alphalib](https://example.org/alpha/alphalib) | 2019-03-01 | 2026-11-30 "
-        "| 812 | 9 | 41 | 2026-01-01 (4 attributed) | 2,345 | 1 | 83% |" in text
-    )
-    assert "| Beta | [betapy](https://example.org/beta/betapy) | — | — | — | — |" in text
-    assert "Paper citations" not in text
-    assert "## Paper citations" not in overview
-    all_models = overview.split('=== "All models"\n\n')[1].split("\n=== ")[0]
-    assert all_models.splitlines()[0].endswith("| Cited by |")
-    assert '| [42](https://doi.org/10.1234/alpha.2024.1 "10.1234/alpha.2024.1") |' in all_models
-    assert all_models.splitlines()[3].endswith("| — |")  # beta: no profile, no citations
-    assert "beta not profiled" in text
-    assert (
-        '=== "UI"\n\n'
-        "    | Criterion | alpha | beta |\n"
-        "    | --- | --- | --- |\n"
-        "    | [**Reuse of interface settings** (`UI-REP-EXPORT`)](docs/criteria.md#ui) (candidate) | — | — |\n\n"
-        "    No feature rows." in text
-    )
-
-
-def test_reports_are_listed_with_their_adversary_reviews(repo: Path) -> None:
-    text = _review_details(assemble(repo).read_text(encoding="utf-8"))
-    assert "| Tool | Part | Review by | Harness | Checked by |" in text
-    assert (
-        f"| alpha | Normalisation | [claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md) "
-        f"| claude-code 2.1.309 | [claude-sonnet-4-5]({ALPHA_RUN.as_posix()}/adversary/"
-        "pi-anthropic-claude-sonnet-4-5/adversary.md): 1 of 3 verdicts disputed, "
-        "1 false feature claim, 1 unchecked feature |"
-    ) in text
-    assert f"| [gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md) | codex 0.174.0 | none yet |" in text
-
-
-def test_feature_cells_list_each_run_with_a_link_to_the_code(repo: Path) -> None:
-    text = assemble(repo).read_text(encoding="utf-8")
-    codex = f"{CODEX_RUN.as_posix()}/report.md"
-    assert "| Feature | alpha | beta |" in text
-    assert (
-        f"| choice among several normalisation methods | [normalise]({ALPHA_EVIDENCE}#L1-L50); "
-        f"[?]({codex}); — |"
-    ) in text
-    assert (
-        f"| median centring | [normalise]({ALPHA_EVIDENCE}#L10-L20); [no]({codex}); — "
-        f"| —; —; [normalize]({BETA_EVIDENCE}#L12-L18) |"
-    ) in text
-
-
-def test_proposed_feature_rows_are_folded_below_the_table(repo: Path) -> None:
-    text = assemble(repo).read_text(encoding="utf-8")
-    tab = dedent(text.split('=== "Normalisation"\n\n')[1].split('=== "UI"')[0])
-    assert (
-        '??? note "Feature rows proposed by the reviews: 1"\n\n'
-        "    | Proposed feature (new) | alpha | beta |\n"
-        "    | --- | --- | --- |\n"
-        f"    | robust z-score | [normalise]({ALPHA_EVIDENCE}#L30-L40)†; —; — | — |"
-    ) in tab
-
-
-def test_accepted_feature_retains_its_report_evidence(repo: Path) -> None:
-    part = repo / "config/parts/normalisation.yaml"
-    with part.open("a", encoding="utf-8") as stream:
-        stream.write("  - id: robust_z_score\n    label: robust z-score\n")
-    report = repo / ALPHA_RUN / "report.md"
-    recorded = report.read_bytes()
-
-    text = assemble(repo).read_text(encoding="utf-8")
-    assert "Feature rows proposed by the reviews" not in text
-    assert f"| robust z-score | [normalise]({ALPHA_EVIDENCE}#L30-L40)†; —; — | — |" in text
-    assert report.read_bytes() == recorded
-
-
-def test_verdicts_link_to_their_reports_in_a_fixed_order(repo: Path) -> None:
-    text = assemble(repo).read_text(encoding="utf-8")
-    tab = dedent(text.split('=== "Normalisation"\n\n')[1].split('=== "UI"')[0])
-    claude, codex, beta = (
-        f"{run.as_posix()}/report.md" for run in (ALPHA_RUN, CODEX_RUN, BETA_RUN)
-    )
-    table = (
-        "| Criterion | alpha | beta |\n"
-        "| --- | --- | --- |\n"
-        f"| [**Normalisation method documentation** (`NRM-STD-DOC`)](docs/criteria.md#normalisation) | [✓]({claude}) [✓]({codex}) — "
-        f"| — — [✗]({beta}) |\n"
-        f"| [**Retention of unnormalised values** (`NRM-PRV-RAW`)](docs/criteria.md#normalisation) | [✗]({claude})† [✓]({codex}) — "
-        f"| — — [✓]({beta}) |\n"
-        f"| [**Calibration and reporting of uncertainty** (`NRM-UNC-REPORT`)](docs/criteria.md#normalisation) (candidate) | [n/c]({claude}) "
-        f"[n/c]({codex}) — | — |\n"
-    )
-    assert table in tab
-
-
-def test_reasons_are_listed_per_part(repo: Path) -> None:
-    text = assemble(repo).read_text(encoding="utf-8")
-    tab = dedent(text.split('=== "Normalisation"\n\n')[1].split('=== "UI"')[0])
-    reason_block = tab.split('??? note "Reasons"\n\n', 1)[1].split("\n\n", 1)[0]
-    reasons = dedent(reason_block).splitlines()
-    assert text.count('??? note "Reasons"') == 1
-    claude = f"[claude-opus-4-1]({ALPHA_RUN.as_posix()}/report.md)"
-    codex = f"[gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md)"
-    beta = f"[claude-sonnet-4-5]({BETA_RUN.as_posix()}/report.md)"
-    assert reasons[:4] == [
-        f"- NRM-STD-DOC, alpha, {claude}: ✓ Each method cites a primary reference. See 1.",
-        f"- NRM-STD-DOC, alpha, {codex}: ✓ The vignette cites a reference per method. See 1.",
-        f"- NRM-STD-DOC, beta, {beta}: ✗ No reference for the median method | other. See 1.",
-        f"- NRM-PRV-RAW, alpha, {claude}: ✗† Raw values are overwritten. See 2.",
-    ]
-    assert reasons[-1] == (
-        f"- NRM-UNC-REPORT, alpha, {codex}: not claimed "
-        "No uncertainty is reported for normalisation. See 3."
-    )
-    assert len(reasons) == 8
-
-
-def test_runs_without_verdicts_have_no_reasons(repo: Path) -> None:
-    for run in (ALPHA_RUN, CODEX_RUN, BETA_RUN):
-        report = repo / run / "report.md"
-        content = report.read_text(encoding="utf-8")
-        head, tail = content.split("  verdicts:\n", 1)
-        report.write_text(head + "  verdicts: []\n  dropped:\n" + tail, encoding="utf-8")
-    text = assemble(repo).read_text(encoding="utf-8")
-    assert (
-        "| [**Normalisation method documentation** (`NRM-STD-DOC`)](docs/criteria.md#normalisation) | — | — |"
-        in text
-    )
-    assert '??? note "Reasons"' not in text
-
-
-def test_defects_are_listed_in_a_final_section(repo: Path) -> None:
-    text = _review_details(assemble(repo).read_text(encoding="utf-8"))
-    section = text.split("## Defects noticed\n", 1)[1]
-    codex = f"[codex/gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md)"
-    assert section.split("### ", 1)[1].strip().splitlines() == [
-        "alpha",
-        "",
-        f'- Normalisation, {codex}: normalise(method = "median") drops samples that are all NA '
-        "without a warning ([evidence](https://example.org/alpha/alphalib/blob/"
-        "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/R/normalise.R#L12-L14))",
-        f"- Normalisation, {codex}: The documented default method differs from the one in the "
-        "code (evidence: Rscript -e 'formals(alphalib::normalise)$method' prints \"mean\")",
-    ]
-    assert "defect" not in text.split("## Defects noticed", 1)[0].lower()
-
-
-def test_pipes_in_cells_are_escaped(repo: Path) -> None:
-    replace_in(repo / BETA_RUN / "report.md", 'normalize(method="median")', '"median | mean"')
-    assert rf"; [median \| mean]({BETA_EVIDENCE}#L12-L18) |" in assemble(repo).read_text(
-        encoding="utf-8"
-    )
+def test_comparison_holds_the_runs_of_active_tools_by_part(repo: Path) -> None:
+    comparison = load_comparison(repo)
+    assert [entry.tool for entry in comparison.entries] == ["alpha", "beta"]
+    assert [run.path.parent for run in comparison.runs] == [ALPHA_RUN, CODEX_RUN, BETA_RUN]
+    assert set(comparison.profiles) == {"alpha", "beta"}
 
 
 def test_repository_without_reviews(repo: Path) -> None:
     shutil.rmtree(repo / "reviews")
-    text = assemble(repo).read_text(encoding="utf-8")
-    assert "\n\nNo reviews yet.\n\n??? note" in text
-    assert (
-        "| [**Normalisation method documentation** (`NRM-STD-DOC`)](docs/criteria.md#normalisation) | — | — |"
-        in text
-    )
-    assert "| median centring | — | — |" in text
-    details = _review_details(text)
-    assert "## Reports\n\nNo reviews yet." in details
-    assert details.endswith("\n\nNone noticed.\n")
+    assert load_comparison(repo).runs == ()
+
+
+def test_excluded_parts_leave_their_runs_out(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
+    assert [run.path.parent for run in load_comparison(repo).runs] == [BETA_RUN]
+
+
+def test_archived_tools_are_excluded_from_the_comparison(repo: Path) -> None:
+    archived = repo / "tools/archived"
+    archived.mkdir()
+    (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
+    comparison = load_comparison(repo)
+    assert [entry.tool for entry in comparison.entries] == ["alpha"]
+    assert all(run.review.tool == "alpha" for run in comparison.runs)
+
+
+def test_misfiled_report_is_rejected(repo: Path) -> None:
+    misfiled = repo / "reviews" / "beta" / "normalisation" / "claude-code-x"
+    shutil.copytree(repo / ALPHA_RUN, misfiled)
+    with pytest.raises(QpdaError, match="reports on alpha/normalisation but is filed under beta"):
+        load_comparison(repo)
+
+
+def test_reviews_need_a_tool_entry(repo: Path) -> None:
+    (repo / "tools" / "beta.yaml").unlink()
+    with pytest.raises(QpdaError, match="reviews of beta have no tool entry"):
+        load_comparison(repo)
+
+
+def test_adversary_findings_count_disputes_and_false_claims(repo: Path) -> None:
+    (run,) = [run for run in load_comparison(repo).runs if run.path.parent == ALPHA_RUN]
+    (adversary,) = run.adversaries
+    assert adversary_findings(adversary, run.review) == [
+        "1 of 3 verdicts disputed",
+        "1 false feature claim",
+        "1 unchecked feature",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -250,46 +83,3 @@ def test_repository_without_reviews(repo: Path) -> None:
 )
 def test_short_name(implementation: str, name: str) -> None:
     assert short_name(implementation) == name
-
-
-@pytest.mark.parametrize(
-    ("title", "anchor"),
-    [
-        ("Missing values", "missing-values"),
-        ("Technical-effect correction", "technical-effect-correction"),
-        ("MS-DAP", "ms-dap"),
-        ("prolfqua + prolfquapp", "prolfqua--prolfquapp"),
-        ("gpt-6.2-sol", "gpt-62-sol"),
-    ],
-)
-def test_tab_anchor_matches_the_ids_pymdownx_gives_tabs(title: str, anchor: str) -> None:
-    assert tab_anchor(title) == anchor
-
-
-def test_link_text_is_escaped(repo: Path) -> None:
-    replace_in(repo / BETA_RUN / "report.md", 'normalize(method="median")', "'[a] $1 or $2 x'")
-    text = assemble(repo).read_text(encoding="utf-8")
-    assert rf"; [\[a\] $1 or $2 x]({BETA_EVIDENCE}#L12-L18) |" in text
-
-
-def test_misfiled_report_is_rejected(repo: Path) -> None:
-    misfiled = repo / "reviews" / "beta" / "normalisation" / "claude-code-x"
-    shutil.copytree(repo / ALPHA_RUN, misfiled)
-    with pytest.raises(QpdaError, match="reports on alpha/normalisation but is filed under beta"):
-        assemble(repo)
-
-
-def test_reviews_need_a_tool_entry(repo: Path) -> None:
-    (repo / "tools" / "beta.yaml").unlink()
-    with pytest.raises(QpdaError, match="reviews of beta have no tool entry"):
-        assemble(repo)
-
-
-def test_archived_tools_are_excluded_from_the_comparison(repo: Path) -> None:
-    archived = repo / "tools/archived"
-    archived.mkdir()
-    (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
-    text = assemble(repo).read_text(encoding="utf-8")
-    assert "| Criterion | alpha |" in text
-    assert "| beta |" not in text
-    assert "claude-sonnet-4-5." not in text.split('??? note "How to read the tables"')[0]

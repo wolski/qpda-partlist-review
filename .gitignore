@@ -12,3 +12,7 @@ logs/
 /docs/site-src/
 /docs/site/
 .snakemake/
+
+# Viewer build
+viewer/node_modules/
+viewer/dist/

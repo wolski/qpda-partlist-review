@@ -13,6 +13,10 @@ The closest `AGENTS.md` wins. Explicit user instructions override this file.
 | Dependencies | `.venv/bin/deptry .` |
 | Tests | `.venv/bin/pytest --cov --cov-branch` |
 | Build | `uv build && .venv/bin/twine check dist/*` |
+| Viewer dependencies | `make sync-web` |
+| Viewer type check and tests | `make test-web` |
+| Build the viewer into the package | `make build-web` |
+| Publish the site into `build/site/` | `make docs` |
 | Full gate | `make check` |
 
 ## Code conventions

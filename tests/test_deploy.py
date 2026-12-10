@@ -19,7 +19,7 @@ TARGET = "user@web-host.example.org:/srv/www/site/"
 
 
 def _built(root: Path) -> Path:
-    site = root / "docs" / "site"
+    site = root / "build" / "site"
     site.mkdir(parents=True)
     (site / "index.html").write_text("<html></html>", encoding="utf-8")
     return root
@@ -74,7 +74,7 @@ def test_deploy_runs_rsync_then_chmod(tmp_path: Path, monkeypatch: pytest.Monkey
 
     commands = deploy(_built(tmp_path), runner=runner)
     assert [command[0] for command in ran] == ["rsync", "ssh"]
-    assert ran[0][-2] == f"{tmp_path}/docs/site/"
+    assert ran[0][-2] == f"{tmp_path}/build/site/"
     assert commands == ran
 
 
