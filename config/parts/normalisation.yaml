@@ -52,3 +52,9 @@ features:
   - id: robust_scaling
     label: robust scaling (e.g. z-score with robust estimators)
     description: Scales intensities using robust estimates of location or spread.
+  - id: cyclic_loess
+    label: cyclic LOESS normalisation
+    description: Uses cyclic local regression to reduce intensity-dependent differences between samples.
+  - id: total_abundance_scaling
+    label: column-sum (total-abundance) scaling
+    description: Scales sample abundances using the sum of their measured intensities.

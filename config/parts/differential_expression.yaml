@@ -57,3 +57,12 @@ features:
   - id: bayesian_model
     label: Bayesian models
     description: Uses a Bayesian statistical model for differential-abundance inference.
+  - id: unmoderated_t_tests
+    label: Unmoderated two-sample t-tests (Student and Welch)
+    description: Offers Student or Welch two-sample t-tests using the observed variance estimates.
+  - id: omnibus_anova
+    label: Omnibus ANOVA-style test
+    description: Uses an omnibus F test to assess a difference across several conditions.
+  - id: imputation_p_value_pushing
+    label: p-value pushing to limit the influence of imputed values per comparison
+    description: Sets the p-value to 1 when too few values in the compared conditions were observed.

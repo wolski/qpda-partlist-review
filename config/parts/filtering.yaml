@@ -39,3 +39,9 @@ features:
   - id: group_detection_filter
     label: filter by detection count per group
     description: Keeps features according to a detection count calculated within experimental groups.
+  - id: quantification_status
+    label: filter by counts or proportions of selected quantification-status tags
+    description: Filters features by the number or fraction of entries carrying selected quantification statuses.
+  - id: sample_detection
+    label: filter samples by number or fraction of detected features
+    description: Removes samples with too few observed features or too low a fraction of observed features.

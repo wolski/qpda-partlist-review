@@ -36,6 +36,15 @@ features:
   - id: reads_alphadia
     label: reads AlphaDIA output
     description: Imports quantification tables produced by AlphaDIA.
+  - id: reads_alphapept
+    label: reads AlphaPept output
+    description: Imports quantification tables produced by AlphaPept.
+  - id: reads_sage
+    label: reads Sage output
+    description: Imports label-free or isobaric quantification tables produced by Sage.
+  - id: reads_proline
+    label: reads Proline output
+    description: Imports proteomics quantification tables produced by Proline.
   - id: reads_generic_table
     label: reads a generic long or wide table
     description: Imports a user-supplied long or wide quantification table through a documented entry point.

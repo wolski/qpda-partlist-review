@@ -17,6 +17,9 @@ A method without a row is proposed by the review as a new row. Once it is merged
 - reads FragPipe output
 - reads Spectronaut output
 - reads AlphaDIA output
+- reads AlphaPept output
+- reads Sage output
+- reads Proline output
 - reads a generic long or wide table
 - writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
 
@@ -26,6 +29,8 @@ A method without a row is proposed by the review as a new row. Once it is merged
 - filter by number of peptides per protein
 - filter by detection count across all samples
 - filter by detection count per group
+- filter by counts or proportions of selected quantification-status tags
+- filter samples by number or fraction of detected features
 
 ## Normalisation
 
@@ -36,6 +41,8 @@ A method without a row is proposed by the review as a new row. Once it is merged
 | quantile normalisation |  |
 | variance-stabilising normalisation |  |
 | robust scaling (e.g. z-score with robust estimators) |  |
+| cyclic LOESS normalisation |  |
+| column-sum (total-abundance) scaling |  |
 
 ## Missing values
 
@@ -47,6 +54,10 @@ A method without a row is proposed by the review as a new row. Once it is merged
 | missingness-mechanism-specific imputation, chosen per value or per protein | Per-value missingness-type-specific imputation |
 | hierarchical or within-batch imputation | Hierarchical / within-batch imputation |
 | model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout) |  |
+| constant (fixed-value) imputation |  |
+| denoising autoencoder imputation |  |
+| variational autoencoder imputation |  |
+| collaborative filtering with sample and feature embeddings |  |
 
 ## Technical-effect correction
 
@@ -63,6 +74,8 @@ A method without a row is proposed by the review as a new row. Once it is merged
 - MaxLFQ
 - robust linear model per protein
 - peptide-level model without summarisation
+- iterative proportional redistribution of shared peptide intensities
+- arithmetic mean of all eligible peptide intensities
 
 ## Differential expression
 
@@ -73,6 +86,9 @@ A method without a row is proposed by the review as a new row. Once it is merged
 | linear or mixed-effects models |  |
 | peptide-level models |  |
 | Bayesian models |  |
+| Unmoderated two-sample t-tests (Student and Welch) |  |
+| Omnibus ANOVA-style test |  |
+| p-value pushing to limit the influence of imputed values per comparison |  |
 
 ## Transparency
 
@@ -81,6 +97,7 @@ A method without a row is proposed by the review as a new row. Once it is merged
 | per-value filtering and imputation provenance | Per-value filtering and imputation provenance |
 | automated per-step visual QC | Automated per-step visual QC |
 | analysis report (HTML or PDF) |  |
+| retention of intermediate dataset versions |  |
 
 ## Workflow
 

@@ -63,3 +63,15 @@ features:
   - id: model_based_missing_values
     label: model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)
     description: Accounts for unobserved values within the statistical model without first filling the quantification matrix.
+  - id: fixed_value_imputation
+    label: constant (fixed-value) imputation
+    description: Fills missing intensities with a fixed value chosen by the user.
+  - id: denoising_autoencoder_imputation
+    label: denoising autoencoder imputation
+    description: Predicts missing intensities with an autoencoder trained to reconstruct inputs after corruption.
+  - id: variational_autoencoder_imputation
+    label: variational autoencoder imputation
+    description: Predicts missing intensities by decoding a learned probabilistic representation of the data.
+  - id: collaborative_filtering_imputation
+    label: collaborative filtering with sample and feature embeddings
+    description: Predicts missing intensities using embeddings of samples and measured features.

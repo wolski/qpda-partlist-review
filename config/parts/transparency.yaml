@@ -33,3 +33,6 @@ features:
   - id: analysis_report
     label: analysis report (HTML or PDF)
     description: Produces a human-readable analysis report in HTML or PDF.
+  - id: retains_intermediate_datasets
+    label: retention of intermediate dataset versions
+    description: Saves intermediate datasets so users can inspect earlier processing steps.

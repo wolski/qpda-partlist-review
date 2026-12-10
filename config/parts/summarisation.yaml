@@ -54,3 +54,9 @@ features:
   - id: peptide_model_without_summarisation
     label: peptide-level model without summarisation
     description: Fits a model to peptide-level measurements directly, without first rolling them up to protein intensities.
+  - id: shared_peptide_redistribution
+    label: iterative proportional redistribution of shared peptide intensities
+    description: Iteratively apportions a shared peptide's intensity between candidate proteins in proportion to their estimated abundances.
+  - id: arithmetic_mean
+    label: arithmetic mean of all eligible peptide intensities
+    description: Averages eligible peptide intensities within each protein and sample.

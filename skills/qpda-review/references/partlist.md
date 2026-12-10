@@ -25,6 +25,12 @@
     - Scope. Imports quantification tables produced by Spectronaut.
 - reads AlphaDIA output
     - Scope. Imports quantification tables produced by AlphaDIA.
+- reads AlphaPept output
+    - Scope. Imports quantification tables produced by AlphaPept.
+- reads Sage output
+    - Scope. Imports label-free or isobaric quantification tables produced by Sage.
+- reads Proline output
+    - Scope. Imports proteomics quantification tables produced by Proline.
 - reads a generic long or wide table
     - Scope. Imports a user-supplied long or wide quantification table through a documented entry point.
 - writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)
@@ -52,6 +58,10 @@
     - Scope. Keeps features that meet a detection count across all samples.
 - filter by detection count per group
     - Scope. Keeps features according to a detection count calculated within experimental groups.
+- filter by counts or proportions of selected quantification-status tags
+    - Scope. Filters features by the number or fraction of entries carrying selected quantification statuses.
+- filter samples by number or fraction of detected features
+    - Scope. Removes samples with too few observed features or too low a fraction of observed features.
 
 ## Normalisation
 
@@ -79,6 +89,10 @@
     - Scope. Applies a normalisation transformation intended to reduce the dependence of variance on mean intensity.
 - robust scaling (e.g. z-score with robust estimators)
     - Scope. Scales intensities using robust estimates of location or spread.
+- cyclic LOESS normalisation
+    - Scope. Uses cyclic local regression to reduce intensity-dependent differences between samples.
+- column-sum (total-abundance) scaling
+    - Scope. Scales sample abundances using the sum of their measured intensities.
 
 ## Missing values
 
@@ -109,6 +123,14 @@
     - Scope. Uses a batch hierarchy or restricts imputation to observations within the same batch.
 - model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)
     - Scope. Accounts for unobserved values within the statistical model without first filling the quantification matrix.
+- constant (fixed-value) imputation
+    - Scope. Fills missing intensities with a fixed value chosen by the user.
+- denoising autoencoder imputation
+    - Scope. Predicts missing intensities with an autoencoder trained to reconstruct inputs after corruption.
+- variational autoencoder imputation
+    - Scope. Predicts missing intensities by decoding a learned probabilistic representation of the data.
+- collaborative filtering with sample and feature embeddings
+    - Scope. Predicts missing intensities using embeddings of samples and measured features.
 
 ## Technical-effect correction
 
@@ -159,6 +181,10 @@
     - Scope. Fits a robust linear model per protein to summarise its peptide measurements.
 - peptide-level model without summarisation
     - Scope. Fits a model to peptide-level measurements directly, without first rolling them up to protein intensities.
+- iterative proportional redistribution of shared peptide intensities
+    - Scope. Iteratively apportions a shared peptide's intensity between candidate proteins in proportion to their estimated abundances.
+- arithmetic mean of all eligible peptide intensities
+    - Scope. Averages eligible peptide intensities within each protein and sample.
 
 ## Differential expression
 
@@ -186,6 +212,12 @@
     - Scope. Estimates differential abundance using a model of peptide-level measurements.
 - Bayesian models
     - Scope. Uses a Bayesian statistical model for differential-abundance inference.
+- Unmoderated two-sample t-tests (Student and Welch)
+    - Scope. Offers Student or Welch two-sample t-tests using the observed variance estimates.
+- Omnibus ANOVA-style test
+    - Scope. Uses an omnibus F test to assess a difference across several conditions.
+- p-value pushing to limit the influence of imputed values per comparison
+    - Scope. Sets the p-value to 1 when too few values in the compared conditions were observed.
 
 ## Transparency
 
@@ -206,6 +238,8 @@
     - Scope. Automatically generates visual quality checks for individual processing steps.
 - analysis report (HTML or PDF)
     - Scope. Produces a human-readable analysis report in HTML or PDF.
+- retention of intermediate dataset versions
+    - Scope. Saves intermediate datasets so users can inspect earlier processing steps.
 
 ## Workflow
 
