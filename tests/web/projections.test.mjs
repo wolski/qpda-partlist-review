@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { catalogFeatures, catalogTerms, queryWords } from '../../viewer/src/qpdac/projections/catalog.ts'
-import { partView } from '../../viewer/src/qpdac/projections/comparison.ts'
+import { DEFAULT_SORT, partView, sortRows } from '../../viewer/src/qpdac/projections/comparison.ts'
 import { heatmap, levelRange, tiles } from '../../viewer/src/qpdac/projections/overview.ts'
 import { defectGroups, reviewRows } from '../../viewer/src/qpdac/projections/reviews.ts'
 import { toolList, toolPage } from '../../viewer/src/qpdac/projections/tools.ts'
@@ -37,10 +37,15 @@ test('a part lists one answer per model in model order, and leaves excluded tool
   const view = partView(DATA, 'normalisation')
   assert.deepEqual(view.tools.map(tool => tool.id), ['alpha', 'beta', 'gamma'])
   assert.deepEqual(view.models.map(model => model.label), ['codex-gpt', 'pi-qwen'])
-  const [documentation, tests] = view.criteria
-  assert.deepEqual(documentation.cells[0].map(mark => mark.kind === 'verdict' ? mark.symbol : '—'), ['✓', '✓'])
-  assert.deepEqual(tests.cells[1].map(mark => mark.kind === 'verdict' ? mark.symbol : '—'), ['n/c', '—'])
-  assert.equal(tests.cells[0][0].disputed, true)
+  assert.deepEqual(view.criteria.map(criterion => criterion.id), ['NRM-DOC', 'NRM-TEST'])
+  const [alpha, beta, gamma] = view.rows
+  const symbols = marks => marks.map(mark => mark.kind === 'verdict' ? mark.symbol : '—')
+  assert.deepEqual(alpha.cells.map(symbols), [['✓', '✓'], ['✗', '✓']])
+  assert.deepEqual(symbols(beta.cells[1]), ['n/c', '—'])
+  assert.equal(alpha.cells[1][0].disputed, true)
+  assert.deepEqual(alpha.overall, { kind: 'score', percent: 75, level: 3, ticks: 3, votes: 4 })
+  assert.equal(gamma.overall.kind, 'missing')
+  const [documentation] = view.reasons
   assert.deepEqual(documentation.reasons.map(reason => `${reason.tool.id}/${reason.model.label}`), ['alpha/codex-gpt', 'alpha/pi-qwen', 'beta/codex-gpt'])
   const median = view.features[0]
   assert.deepEqual(median.cells[0].map(mark => mark.kind), ['found', 'unclear'])
@@ -50,6 +55,17 @@ test('a part lists one answer per model in model order, and leaves excluded tool
   const ui = partView(DATA, 'ui')
   assert.deepEqual(ui.excluded.map(tool => tool.id), ['beta'])
   assert.deepEqual(ui.tools.map(tool => tool.id), ['alpha', 'gamma'])
+})
+
+test('the criteria table orders tools by name, overall share or one criterion; tools without a share come last', () => {
+  const view = partView(DATA, 'normalisation')
+  const order = sort => sortRows(view.rows, view.criteria, sort).map(row => row.tool.id)
+  assert.deepEqual(order(DEFAULT_SORT), ['alpha', 'beta', 'gamma'])
+  assert.deepEqual(order({ key: 'tool', descending: true }), ['gamma', 'beta', 'alpha'])
+  assert.deepEqual(order({ key: 'overall', descending: true }), ['alpha', 'beta', 'gamma'])
+  assert.deepEqual(order({ key: 'overall', descending: false }), ['beta', 'alpha', 'gamma'])
+  assert.deepEqual(order({ key: 'NRM-TEST', descending: false }), ['beta', 'alpha', 'gamma'])
+  assert.throws(() => order({ key: 'UI-EXPORT', descending: true }), /No criterion UI-EXPORT/)
 })
 
 test('reviews list one row per run with verdict counts', () => {

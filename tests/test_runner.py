@@ -451,22 +451,11 @@ def test_review_for_an_annotated_tag_uses_its_commit(
 ) -> None:
     source = tmp_path / "source"
     source.mkdir()
-    git = ["git", "-C", str(source)]
+    # The annotated tag needs a tagger as the commit needs an author; CI has no git identity.
+    git = ["git", "-C", str(source), "-c", "user.name=Reviewer", "-c", "user.email=r@example.org"]
     subprocess.run([*git, "init", "-q"], check=True)
     subprocess.run(
-        [
-            *git,
-            "-c",
-            "user.name=Reviewer",
-            "-c",
-            "user.email=reviewer@example.org",
-            "commit",
-            "--allow-empty",
-            "--no-gpg-sign",
-            "-qm",
-            "Fixture commit",
-        ],
-        check=True,
+        [*git, "commit", "--allow-empty", "--no-gpg-sign", "-qm", "Fixture commit"], check=True
     )
     subprocess.run([*git, "tag", "--no-sign", "-a", "v1.2.0", "-m", "Fixture tag"], check=True)
     commit = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()

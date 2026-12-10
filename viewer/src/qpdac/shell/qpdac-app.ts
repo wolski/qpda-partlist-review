@@ -1,6 +1,8 @@
 import { LitElement, html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { DOCS } from '../links.js'
+import { DEFAULT_SORT } from '../projections/comparison.js'
+import type { Sort } from '../projections/comparison.js'
 import { toolList } from '../projections/tools.js'
 import { routeHash } from '../routes.js'
 import type { Export, Route, ViewId } from '../types.js'
@@ -29,6 +31,7 @@ export class QpdacApp extends LitElement {
     route: { attribute: false },
     error: { type: String },
     open: { state: true },
+    sort: { state: true },
     catalogQuery: { state: true },
     catalogPart: { state: true }
   }
@@ -38,6 +41,8 @@ export class QpdacApp extends LitElement {
   error = ''
   /** Criteria whose reasons the Comparison shows. */
   open: ReadonlySet<string> = new Set()
+  /** The order of the Comparison's criteria table. */
+  sort: Sort = DEFAULT_SORT
   /** The parts catalog's search text and part filter. */
   catalogQuery = ''
   catalogPart = ''
@@ -56,6 +61,11 @@ export class QpdacApp extends LitElement {
     if (previous && (previous.view !== this.route.view || (previous.view === 'catalog' && this.route.view === 'catalog' && previous.mode !== this.route.mode))) {
       this.catalogQuery = ''
     }
+    // A criterion belongs to one part; ordering by tool or overall carries over to the next part.
+    const criterionSort = this.sort.key !== 'tool' && this.sort.key !== 'overall'
+    if (previous?.view === 'comparison' && this.route.view === 'comparison' && previous.part !== this.route.part && criterionSort) {
+      this.sort = DEFAULT_SORT
+    }
   }
 
   updated (changed: Map<PropertyKey, unknown>): void {
@@ -73,6 +83,13 @@ export class QpdacApp extends LitElement {
     this.open = open
   }
 
+  /** Order by `key`; the same key again reverses. Tools start A–Z, scores start highest first. */
+  #order (key: string): void {
+    this.sort = this.sort.key === key
+      ? { key, descending: !this.sort.descending }
+      : { key, descending: key !== 'tool' }
+  }
+
   #status (data: Export): string {
     const commit = data.build.commit ? ` · commit ${data.build.commit.slice(0, 7)}${data.build.dirty ? ' with local changes' : ''}` : ''
     return `Exported ${data.build.generated.slice(0, 10)}${commit} · ${data.runs.length.toLocaleString('en')} reviews`
@@ -82,7 +99,8 @@ export class QpdacApp extends LitElement {
     const route = this.route
     switch (route.view) {
       case 'overview': return overviewView(data, route.model)
-      case 'comparison': return comparisonView(data, route.part, route.tool, this.open, criterion => { this.#toggle(criterion) })
+      case 'comparison': return comparisonView(data, route.part, route.tool, this.open, criterion => { this.#toggle(criterion) },
+        this.sort, key => { this.#order(key) })
       case 'reviews': return reviewsView(data)
       case 'tools': return toolsView(data, route.tool)
       case 'catalog': return catalogView(data, route, {

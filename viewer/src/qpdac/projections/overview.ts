@@ -30,7 +30,8 @@ export function tiles (data: Export): Tile[] {
   ]
 }
 
-function cell (score: Score | undefined): Cell {
+/** A score as a heatmap cell; no score is missing data. */
+export function scoreCell (score: Score | undefined): Cell {
   if (!score) return { kind: 'missing' }
   return { kind: 'score', percent: score.percent, level: score.level, ticks: score.ticks, votes: score.votes }
 }
@@ -51,8 +52,8 @@ export function heatmap (data: Export, model: string | null): Heatmap {
   const rows = data.tools.map(tool => ({
     tool,
     models: new Set(data.runs.filter(run => run.tool === tool.id).map(run => run.label)).size,
-    overall: cell(scores.get(`${tool.id} `)),
-    parts: data.parts.map(part => tool.excluded_parts.includes(part.id) ? { kind: 'out' as const } : cell(scores.get(`${tool.id} ${part.id}`))),
+    overall: scoreCell(scores.get(`${tool.id} `)),
+    parts: data.parts.map(part => tool.excluded_parts.includes(part.id) ? { kind: 'out' as const } : scoreCell(scores.get(`${tool.id} ${part.id}`))),
     citations: tool.papers.flatMap(paper => paper.cited_by === null ? [] : [{ doi: paper.doi, count: paper.cited_by }])
   }))
   const share = (row: Row): number => row.overall.kind === 'score' ? row.overall.ticks / row.overall.votes : -1

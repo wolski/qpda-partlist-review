@@ -30,5 +30,15 @@ jobs:
       - name: Synchronize environment
         run: uv sync --group dev
 
+      - name: Install Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0, as in apb-studio
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - name: Install viewer dependencies
+        run: make sync-web
+
       - name: Run quality gates
         run: make check

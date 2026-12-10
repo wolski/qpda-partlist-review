@@ -1,8 +1,9 @@
 import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { guidePage, reportPage, slug, standardUrl } from '../links.js'
-import { partView, SYMBOLS } from '../projections/comparison.js'
-import type { FeatureMark, FeatureRow, Mark } from '../projections/comparison.js'
+import { partView, sortRows, SYMBOLS } from '../projections/comparison.js'
+import type { FeatureMark, FeatureRow, Mark, Sort } from '../projections/comparison.js'
+import type { Cell } from '../projections/overview.js'
 import { routeHash } from '../routes.js'
 import type { Export, Tool } from '../types.js'
 
@@ -22,6 +23,19 @@ function featureMark (item: FeatureMark): TemplateResult {
     default: return html`<a class="mark absent" href=${reportPage(item.report)} target="_blank"
       title="${item.model.short}: ${item.kind}${item.note ? ` (${item.note})` : ''}">${item.kind === 'unclear' ? '?' : 'no'}</a>`
   }
+}
+
+function overallCell (cell: Cell): TemplateResult {
+  if (cell.kind !== 'score') return html`<td class="missing">—</td>`
+  return html`<td class="score-cell"><span class="score" data-level=${cell.level} title="${cell.ticks} of ${cell.votes} verdicts are ✓">${cell.percent}%</span></td>`
+}
+
+/** A column heading that orders the table by its column; a second click reverses the order. */
+function sortHeading (label: TemplateResult | string, key: string, sort: Sort, order: (key: string) => void, extra: TemplateResult | typeof nothing = nothing): TemplateResult {
+  const active = sort.key === key
+  const state = active ? (sort.descending ? 'descending' : 'ascending') : 'none'
+  return html`<th scope="col" aria-sort=${state}>
+    <button class="sort" @click=${() => { order(key) }} title="Order by this column">${label}<span class="arrow">${active ? (sort.descending ? '▼' : '▲') : '↕'}</span></button>${extra}</th>`
 }
 
 function toolHeading (tool: Tool, chosen: string | null): TemplateResult {
@@ -46,9 +60,11 @@ function featureTable (heading: string, rows: FeatureRow[], tools: Tool[], chose
 }
 
 /** One part: its criteria and features across the tools, one answer per model in each cell. */
-export function comparisonView (data: Export, partId: string, chosen: string | null, open: ReadonlySet<string>, toggle: (criterion: string) => void): TemplateResult {
+export function comparisonView (data: Export, partId: string, chosen: string | null, open: ReadonlySet<string>,
+  toggle: (criterion: string) => void, sort: Sort, order: (key: string) => void): TemplateResult {
   const view = partView(data, partId)
   const { part, tools, models } = view
+  const rows = sortRows(view.rows, view.criteria, sort)
   return html`
     <nav class="tabs parts" role="tablist" aria-label="Analysis parts">
       ${data.parts.map(item => html`<a role="tab" href=${routeHash({ view: 'comparison', part: item.id, tool: chosen })}
@@ -77,31 +93,39 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
       </details>
 
       <h3>Criteria</h3>
+      <p class="hint">Click a column heading to order the tools; ▸ shows the reasons for a criterion.</p>
       <div class="table-scroll">
-        <table class="matrix">
-          <thead><tr><th scope="col">Criterion</th>${tools.map(tool => toolHeading(tool, chosen))}</tr></thead>
+        <table class="matrix criteria">
+          <thead>
+            <tr>
+              ${sortHeading('Tool', 'tool', sort, order)}
+              ${sortHeading('Overall', 'overall', sort, order)}
+              ${view.criteria.map(criterion => sortHeading(criterion.title ?? criterion.id, criterion.id, sort, order, html`
+                <button class="reasons-toggle" aria-expanded=${String(open.has(criterion.id))} @click=${() => { toggle(criterion.id) }}
+                  title="Show the reasons">reasons</button>
+                <small><a href=${guidePage('criteria', slug(part.title))}>${criterion.id}</a>${criterion.status === 'candidate' ? ' · candidate' : ''}
+                  ${criterion.standards.map(code => html` · <a href=${standardUrl(data.standards.url, code)} title=${data.standards.labels[code] ?? code}>${code}</a>`)}</small>`))}
+            </tr>
+          </thead>
           <tbody>
-            ${view.criteria.map(row => html`
-              <tr>
-                <th scope="row">
-                  <button class="reasons-toggle" aria-expanded=${String(open.has(row.criterion.id))} @click=${() => { toggle(row.criterion.id) }}
-                    title="Show the reasons">${row.criterion.title ?? row.criterion.id}</button>
-                  <small><a href=${guidePage('criteria', slug(part.title))}>${row.criterion.id}</a>${row.criterion.status === 'candidate' ? ' · candidate' : ''}
-                    ${row.criterion.standards.map(code => html` · <a href=${standardUrl(data.standards.url, code)} title=${data.standards.labels[code] ?? code}>${code}</a>`)}</small>
-                </th>
-                ${row.cells.map((marks, index) => html`<td class=${tools[index]?.id === chosen ? 'chosen' : ''}>${marks.map(mark)}</td>`)}
-              </tr>
-              ${open.has(row.criterion.id)
-                ? html`<tr class="reasons"><td colspan=${tools.length + 1}>
-                    <p class="statement">${row.criterion.statement}</p>
-                    <ul>${row.reasons.map(reason => html`<li><strong>${reason.tool.title}</strong>, <a href=${reportPage(reason.report)} target="_blank">${reason.model.short}</a>:
-                      ${reason.verdict}${reason.disputed ? DISPUTED : ''} ${reason.reason}</li>`)}</ul>
-                  </td></tr>`
-                : nothing}
-            `)}
+            ${rows.map(row => html`
+              <tr class=${row.tool.id === chosen ? 'chosen' : ''}>
+                <th scope="row"><a href=${routeHash({ view: 'tools', tool: row.tool.id })}>${row.tool.title}</a></th>
+                ${overallCell(row.overall)}
+                ${row.cells.map(marks => html`<td>${marks.map(mark)}</td>`)}
+              </tr>`)}
           </tbody>
         </table>
       </div>
+      ${view.reasons.filter(item => open.has(item.criterion.id)).map(item => html`
+        <section class="reasons">
+          <h4>${item.criterion.title ?? item.criterion.id} <small>${item.criterion.id}</small>
+            <button class="reasons-toggle" aria-expanded="true" @click=${() => { toggle(item.criterion.id) }}>hide</button></h4>
+          <p class="statement">${item.criterion.statement}</p>
+          <ul>${rows.flatMap(row => item.reasons.filter(reason => reason.tool.id === row.tool.id)).map(reason => html`<li>
+            <strong>${reason.tool.title}</strong>, <a href=${reportPage(reason.report)} target="_blank">${reason.model.short}</a>:
+            ${reason.verdict}${reason.disputed ? DISPUTED : ''} ${reason.reason}</li>`)}</ul>
+        </section>`)}
 
       <h3>Features</h3>
       ${view.features.length > 0 ? featureTable('Feature', view.features, tools, chosen) : html`<p>No feature rows.</p>`}
