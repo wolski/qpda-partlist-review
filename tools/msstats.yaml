@@ -1,0 +1,23 @@
+schema: 1
+tool: msstats
+title: MSstats + MSstatsTMT
+components:
+  - name: MSstats
+    repository: https://github.com/bioc/MSstats
+    version: "6d4e89ece900cbc8cccc70801b230e95ae08d8f0"
+    licence: Artistic-2.0
+    language: R
+  - name: MSstatsConvert
+    repository: https://github.com/bioc/MSstatsConvert
+    version: "4e1cedc590590c46cfe0499024ac3a003faca23c"
+    licence: Artistic-2.0
+    language: R
+    parts: [io]
+  - name: MSstatsTMT
+    repository: https://github.com/bioc/MSstatsTMT
+    version: "f19cc088e979b3b8d4b657de60778f9266055466"
+    licence: Artistic-2.0
+    language: R
+papers:
+  - doi: 10.1021/acs.jproteome.2c00834
+  - doi: 10.1074/mcp.RA120.002105

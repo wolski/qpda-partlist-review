@@ -1,0 +1,11 @@
+schema: 1
+tool: pirat
+title: Pirat
+components:
+  - name: Pirat
+    repository: https://github.com/bioc/Pirat
+    version: "240f283f5671f47c7dd373084419467a2ebeee0d"
+    licence: GPL-2.0-only
+    language: R
+papers:
+  - doi: 10.1093/biostatistics/kxaf006

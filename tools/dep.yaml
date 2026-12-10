@@ -1,0 +1,11 @@
+schema: 1
+tool: dep
+title: DEP
+components:
+  - name: DEP
+    repository: https://github.com/bioc/DEP
+    version: "acc1da46cdc405bd9830635c27c02568d96e3811"
+    licence: Artistic-2.0
+    language: R
+papers:
+  - doi: 10.1038/nprot.2017.179

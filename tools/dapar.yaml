@@ -1,0 +1,16 @@
+schema: 1
+tool: dapar
+title: DAPAR + ProStaR
+components:
+  - name: DAPAR
+    repository: https://github.com/bioc/DAPAR
+    version: "d2fc7b2ac39da9c4ddf349f4caec338d9ba4313f"
+    licence: Artistic-2.0
+    language: R
+  - name: Prostar
+    repository: https://github.com/bioc/Prostar
+    version: "18efd5874a0664dfb8da3d7da520198f2d832ddf"
+    licence: Artistic-2.0
+    language: R
+papers:
+  - doi: 10.1093/bioinformatics/btw580

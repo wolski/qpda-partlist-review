@@ -44,7 +44,7 @@ The reasons behind these choices are collected in [docs/decisions.md](docs/decis
 - A version a review can pin: a git tag or commit. A release on CRAN, Bioconductor or PyPI is not required
 - Any language and interface
 
-Search engines and quantifiers, closed-source tools and affinity proteomics are out of scope.
+Search engines, quantification from raw spectra or chromatograms, closed-source tools and affinity proteomics are out of scope. Summarisation of already quantified features into protein abundances is in scope.
 
 ## Contribute a review
 

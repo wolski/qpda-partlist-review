@@ -1,0 +1,11 @@
+schema: 1
+tool: probatch
+title: proBatch
+components:
+  - name: proBatch
+    repository: https://github.com/bioc/proBatch
+    version: "75b3e745e17ff2607f80f28fc0f6abfea9033569"
+    licence: GPL-3.0-only
+    language: R
+papers:
+  - doi: 10.15252/msb.202110240

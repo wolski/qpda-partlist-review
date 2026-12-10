@@ -1,0 +1,11 @@
+schema: 1
+tool: pimms
+title: PIMMS
+components:
+  - name: PIMMS
+    repository: https://github.com/RasmussenLab/pimms
+    version: "v0.5.2"
+    licence: GPL-3.0-only
+    language: Python
+papers:
+  - doi: 10.1038/s41467-024-48711-5

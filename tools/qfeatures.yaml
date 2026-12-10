@@ -1,0 +1,10 @@
+schema: 1
+tool: qfeatures
+title: QFeatures
+components:
+  - name: QFeatures
+    repository: https://github.com/bioc/QFeatures
+    version: "d888affb1ac8dd820e3615c8876bd050faf36fb1"
+    licence: GPL-3.0-only
+    language: R
+papers: []
