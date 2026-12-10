@@ -45,7 +45,7 @@ Read `./input/scope.json` for the exact strings to use as labels in `qpda.featur
 5. **Fill the feature table.** For each feature row of the part, in part-list order:
    - `"found"` when a documented entry point offers it. Give three things: the entry point (function, option, GUI action) as `implementation`; the code that implements it, at the checked-out commit, as `evidence`; and where the tool's own documentation in the repository describes it (README, vignette, man page, docstring) as `documentation`
    - `"not found"` when you searched documentation and code and neither offers it; leave out the other fields
-   - `"unclear"` when you cannot decide: code exists but no documentation describes it, the documentation claims it but you found no code, or the code only partly matches the row. Give what you have and say why in `note`. Unclear is a valid answer; do not guess
+   - `"unclear"` when you cannot decide: code exists but no documentation describes it, the documentation claims it but you found no code, or the code only partly matches the row. Include `evidence` and `documentation` only when you have their pinned URLs. Omit the missing fields and explain the gap in `note`
    - Copy the row label exactly. Several entry points for one row go into one `implementation`, the main one first.
    - A method of this part that no row covers goes under `new_features`, with a neutral label naming the method, not the tool's function name (for example "variance-stabilising normalisation", not "normalizeVSN"). The maintainers decide whether it joins the part list.
 6. **Judge each criterion** of the part:

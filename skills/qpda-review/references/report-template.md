@@ -30,8 +30,8 @@ qpda:
     - label: <feature row label of the part, copied exactly from references/partlist.md>
       status: "found" | "not found" | "unclear"
       implementation: "<function, option or GUI action that offers it; leave out when not found>"
-      evidence: "<pinned URL of the implementing code, with #L anchors; leave out when not found>"
-      documentation: "<pinned URL of the tool's documentation of it, with #L anchors; leave out when not found>"
+      evidence: "<pinned URL of the implementing code with #L anchors. Omit if unavailable for unclear or not found.>"
+      documentation: "<pinned URL of the tool's documentation with #L anchors. Omit if unavailable for unclear or not found.>"
       note: "<only for unclear: why you could not decide>"
   new_features:
     - label: "<proposed neutral label for a feature no row covers>"
