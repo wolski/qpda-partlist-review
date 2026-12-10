@@ -1,0 +1,46 @@
+{
+  "harness": "claude-code",
+  "harness_version": "2.1.339",
+  "model": "claude-opus-5-5",
+  "started": "2026-12-09T22:24:44Z",
+  "duration_s": 217.1,
+  "cost_usd": 1.7487917999999998,
+  "tokens": {
+    "input_tokens": 62,
+    "cache_creation_input_tokens": 108041,
+    "cache_read_input_tokens": 2080579,
+    "output_tokens": 23405,
+    "output_tokens_details": {
+      "thinking_tokens": 4597
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 108041,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1245,
+        "cache_read_input_tokens": 121198,
+        "cache_creation_input_tokens": 774,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 774
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "prompt_check": "passed",
+  "skill_commit": "d394b7898ad5a943d4f497623a24c43342f883ce",
+  "skill_dirty": false,
+  "effort": "medium"
+}
