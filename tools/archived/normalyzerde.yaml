@@ -1,7 +1,7 @@
 schema: 2
 tool: normalyzerde
 title: NormalyzerDE
-chapters: [general, eda, regression, qp]
+chapters: [general, eda, regression, unsupervised, qp]
 excluded_sections: [QP4, QP5, QP10]
 components:
   - name: NormalyzerDE

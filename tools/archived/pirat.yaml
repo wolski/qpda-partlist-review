@@ -1,7 +1,7 @@
 schema: 2
 tool: pirat
 title: Pirat
-chapters: [general, qp]
+chapters: [general, eda, regression, qp]
 excluded_sections: [QP3, QP4, QP6, QP7, QP10]
 components:
   - name: Pirat

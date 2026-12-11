@@ -1,7 +1,7 @@
 schema: 2
 tool: msstats
 title: MSstats + MSstatsTMT
-chapters: [general, regression, qp]
+chapters: [general, eda, regression, qp]
 components:
   - name: MSstats
     repository: https://github.com/bioc/MSstats

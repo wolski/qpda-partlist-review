@@ -1,7 +1,7 @@
 schema: 2
 tool: alphapeptstats
 title: AlphaPeptStats
-chapters: [general, qp]
+chapters: [general, eda, regression, unsupervised, qp]
 components:
   - name: alphapeptstats
     repository: https://github.com/MannLabs/alphapeptstats

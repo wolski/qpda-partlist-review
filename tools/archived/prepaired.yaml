@@ -1,7 +1,7 @@
 schema: 2
 tool: prepaired
 title: PrePAIReD
-chapters: [general, eda, qp]
+chapters: [general, eda, regression, unsupervised, qp]
 excluded_sections: [QP7]
 components:
   - name: PrePAIReD
