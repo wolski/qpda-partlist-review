@@ -61,7 +61,9 @@ def test_reports_of_excluded_parts_keep_their_pages(repo: Path) -> None:
 def test_report_page_has_a_title_and_a_line_about_the_run(repo: Path) -> None:
     site = stage_site(repo)
     report = (site / ALPHA_RUN / "report.md").read_text(encoding="utf-8")
-    assert report.startswith("---\nhide:\n  - navigation\ntitle:")
+    assert report.startswith(
+        '---\nhide:\n  - navigation\ntitle: "alpha — Normalisation: AI-assisted part review"\n---\n'
+    )
     assert "\n# alpha: Normalisation, review\n" in report
     assert (
         "By claude-opus-4-1 with claude-code 2.1.309, 2026-12-05. Checked by: "

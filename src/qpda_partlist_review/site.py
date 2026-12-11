@@ -6,6 +6,7 @@ which reads ``qpda export``.
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 from pathlib import Path
@@ -183,9 +184,12 @@ def results_first(body: str) -> str:
 def report_page(path: Path, partlist: Partlist, note: str) -> str:
     """Return a review or adversary review as a page of the site.
 
-    The page keeps the front matter, gets a title built from the tool and the part, a line
-    naming the model, the harness, the date and the run files, and then the report with its
-    results first (:func:`results_first`) and its text escaped (:func:`escape_tags`).
+    The page's front matter holds only the report's title and the full-width setting: the site
+    reads nothing else, and Zensical would take model-written text there, such as
+    ``.var['n_missing']``, for link references. The page gets a heading built from the tool and
+    the part, a line naming the model, the harness, the date and the run files, and then the
+    report with its results first (:func:`results_first`) and its text escaped
+    (:func:`escape_tags`).
 
     Args:
         path: The report as the agent wrote it, with ``run.json`` next to it if it has one.
@@ -195,7 +199,7 @@ def report_page(path: Path, partlist: Partlist, note: str) -> str:
     Raises:
         QpdaError: If the report has no valid front matter or names an unknown part.
     """
-    head, body = split_front_matter(path.read_text(encoding="utf-8"))
+    _, body = split_front_matter(path.read_text(encoding="utf-8"))
     meta = front_matter(path)
     qpda = as_mapping(meta.get("qpda")) or {}
     part = partlist.part(str(qpda.get("part")))
@@ -207,7 +211,7 @@ def report_page(path: Path, partlist: Partlist, note: str) -> str:
     files = [name for name in (SESSION_FILE, RUN_INFO_FILE) if (path.parent / name).is_file()]
     downloads = ", ".join(f"[{name}]({name})" for name in files) or "none"
     lines = [
-        head.replace("---", f"---\n{HIDE_NAVIGATION}", 1),
+        f"---\n{HIDE_NAVIGATION}\ntitle: {json.dumps(str(meta['title']), ensure_ascii=False)}\n---",
         "",
         f"# {qpda.get('tool')}: {part.title}, {kind}",
         "",
