@@ -1,12 +1,15 @@
 VENV_BIN := .venv/bin
 IMAGE ?= qpdac
 QPDAC_HOME ?= $(HOME)/.qpdac-home
+PI_AGENT_DIR ?= $(HOME)/.config/qpda/pi-agent
 HARNESSES ?= all
 # The image runs as the calling user with the checkout and the round folder at their host paths;
 # its home holds uv's cache, and the pi agent folder with the local providers is read-only.
+# Docker mounts only folders its daemon can read: on a host whose homes are on NFS, keep the
+# checkout, the round, QPDAC_HOME and PI_AGENT_DIR on a local disk.
 DOCKER_RUN = mkdir -p $(QPDAC_HOME) && docker run --rm --user $$(id -u):$$(id -g) \
 	--env HOME=/home/qpdac --volume $(QPDAC_HOME):/home/qpdac \
-	--volume $(HOME)/.config/qpda/pi-agent:/home/qpdac/.config/qpda/pi-agent:ro \
+	--volume $(PI_AGENT_DIR):/home/qpdac/.config/qpda/pi-agent:ro \
 	--volume $(CURDIR):$(CURDIR) --volume $(realpath reviews):$(realpath reviews) \
 	--workdir $(CURDIR) $(IMAGE):current
 

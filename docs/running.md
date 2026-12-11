@@ -57,7 +57,8 @@ The review host runs everything that needs Python or pi in one image: Python 3.1
 
 - `make image` builds `qpdac:<commit>` and tags it `qpdac:current`
 - `make docker-<target>` runs `make <target>` in it, as the calling user, with the checkout and the round folder at their host paths; `uv sync` builds `.venv` in the checkout
-- Its home is `~/.qpdac-home` (`QPDAC_HOME`), for uv's cache; the pi agent folder `~/.config/qpda/pi-agent` is mounted read-only
+- Its home is `~/.qpdac-home` (`QPDAC_HOME`), for uv's cache; the pi agent folder (`PI_AGENT_DIR`, default `~/.config/qpda/pi-agent`) is mounted read-only
+- Docker mounts only what its daemon can read: where homes are on NFS, put the checkout, the rounds, `QPDAC_HOME` and `PI_AGENT_DIR` on a local disk
 - No Codex and no Claude Code in the image: their logins are personal
 
 ## The grid
