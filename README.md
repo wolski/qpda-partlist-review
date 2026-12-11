@@ -44,7 +44,7 @@ Their reports stay in the review rounds. Moving an entry between the two folders
 | [config/parts.tsv](config/parts.tsv) | The ten parts, in display order |
 | [config/criteria.tsv](config/criteria.tsv) | Criteria, one row each, with their part and status |
 | [config/criterion_standards.tsv](config/criterion_standards.tsv) | The rOpenSci standards each criterion cites |
-| [config/standards.tsv](config/standards.tsv) | Short labels of the cited standards |
+| [config/standards.tsv](config/standards.tsv) | Every standard a review judges, with its source (rOpenSci or QPDA) and short label |
 | [config/features.tsv](config/features.tsv) | Feature rows of all parts; [config/feature_terms.tsv](config/feature_terms.tsv) links them to PSI terms |
 | [config/partlist.yaml](config/partlist.yaml) | Pinned rOpenSci standards source and the PSI vocabulary |
 | [prompts/review.md](prompts/review.md), [prompts/adversary_review.md](prompts/adversary_review.md) | Task templates of the two prompts |

@@ -1,3 +1,6 @@
-code	label
-G1.0	Primary reference
-G1.3	Statistical terminology
+code	source	label
+G1.0	rOpenSci	Primary reference
+G1.3	rOpenSci	Statistical terminology
+NRM-PRV-RAW	QPDA	Retention of unnormalised values
+NRM-UNC-REPORT	QPDA	Calibration and reporting of uncertainty
+UI-REP-EXPORT	QPDA	Reuse of interface settings

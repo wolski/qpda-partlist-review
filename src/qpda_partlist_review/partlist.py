@@ -49,10 +49,13 @@ CRITERION_STANDARD_COLUMNS = ("criterion", "standard")
 """Columns of ``CRITERION_STANDARDS_FILE``: a criterion id and a code of ``STANDARDS_FILE``."""
 
 STANDARDS_FILE = "config/standards.tsv"
-"""Short labels of the cited rOpenSci standards, one per line."""
+"""The standards, one per line: rOpenSci's and QPDA's own, each with its source and short label."""
 
-STANDARD_COLUMNS = ("code", "label")
+STANDARD_COLUMNS = ("code", "source", "label")
 """Columns of ``STANDARDS_FILE``."""
+
+STANDARD_SOURCES = ("rOpenSci", "QPDA")
+"""Where a standard comes from: the rOpenSci statistical software standards, or QPDA's own."""
 
 FEATURES_FILE = "config/features.tsv"
 """Feature rows of all parts, one per line, in part-list order within each part."""
@@ -281,12 +284,13 @@ def _part(
 
 
 def _standard_labels(root: Path) -> dict[str, str]:
-    """Return the short label of each cited standard by its code."""
+    """Return the short label of each standard by its code."""
     rows = read_tsv(root / STANDARDS_FILE, STANDARD_COLUMNS)
     unique([row["code"] for row, _ in rows], "standard code", STANDARDS_FILE)
     for row, where in rows:
         if not row["code"] or not row["label"]:
             raise QpdaError(f"{where}: a standard needs a code and a label")
+        one_of(row["source"], STANDARD_SOURCES, f"{where}: source")
     return {row["code"]: row["label"] for row, _ in rows}
 
 

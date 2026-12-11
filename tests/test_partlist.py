@@ -236,15 +236,21 @@ def test_criterion_status_is_validated(repo: Path) -> None:
         ),
         (
             "standards.tsv",
-            "G1.3\tStatistical",
-            "G1.0\tStatistical",
+            "G1.3\trOpenSci",
+            "G1.0\trOpenSci",
             "duplicate standard code 'G1.0'",
         ),
         (
             "standards.tsv",
-            "code\tlabel",
-            "code\tname",
-            "expected the tab-separated columns code, label",
+            "G1.3\trOpenSci",
+            "G1.3\tCRAN",
+            'source: "CRAN" is not one of "rOpenSci", "QPDA"',
+        ),
+        (
+            "standards.tsv",
+            "code\tsource\tlabel",
+            "code\tsource\tname",
+            "expected the tab-separated columns code, source, label",
         ),
     ],
 )

@@ -60,7 +60,7 @@ def test_cited_sub_items_come_with_their_top_level_item(repo: Path) -> None:
         links, "NRM-STD-DOC\tG1.0\nNRM-STD-DOC\tG1.3", "NRM-STD-DOC\tG1.2a\nNRM-STD-DOC\tG1.2b"
     )
     with (repo / "config/standards.tsv").open("a", encoding="utf-8") as table:
-        table.write("G1.2a\tFirst\nG1.2b\tSecond\n")
+        table.write("G1.2a\trOpenSci\tFirst\nG1.2b\trOpenSci\tSecond\n")
     prompt = render_prompt(repo, "review", "alpha", "normalisation")
     assert (
         '<standard cited="G1.2a, G1.2b" source="standards/general.md#L4">\n'

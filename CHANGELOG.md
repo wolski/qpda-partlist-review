@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-- The part list is a set of tables in `config/` linked by foreign keys: `parts.tsv`, `criteria.tsv` (with retired criteria as `status = retired`), `criterion_standards.tsv` and `standards.tsv`, next to `features.tsv` and `feature_terms.tsv`. Loading checks every key. The part YAML files, the criterion `family` (now read from the id) and the part-level PrePAIReD rows (a copy of the feature rows' column) are gone, and so are the generated Parts, Criteria and Features guide pages.
+- The part list is a set of tables in `config/` linked by foreign keys: `parts.tsv`, `criteria.tsv` (with retired criteria as `status = retired`), `criterion_standards.tsv` and `standards.tsv`, which lists the rOpenSci standards and QPDA's own 16 with a `source` column, next to `features.tsv` and `feature_terms.tsv`. Loading checks every key. The part YAML files, the criterion `family` (now read from the id) and the part-level PrePAIReD rows (a copy of the feature rows' column) are gone, and so are the generated Parts, Criteria and Features guide pages.
 - The viewer's new Tables tab shows each part-list table in its own subtab, with a filter per column; the export carries the tables (format 2). A criterion id in the Comparison opens its row in `config/criteria.tsv`.
 - The README and guides link criteria, feature rows and parts at their only source, the tables in `config/`, instead of generated pages.
 - Cite the rOpenSci Statistical Software Peer Review book with its authors and Zenodo DOI on the standards pages and in the README.
