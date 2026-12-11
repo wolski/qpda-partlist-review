@@ -143,15 +143,39 @@ def test_export(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
 def test_publish_writes_viewer_export_and_guides(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    guides = repo / "docs" / "site"
-    guides.mkdir(parents=True)
-    (guides / "index.html").write_text("<html>guides</html>", encoding="utf-8")
+    _guides(repo)
+    snapshots = repo / "build" / "snapshots"
+    snapshots.mkdir(parents=True)
+    for name in ("qpdac-reviews-2026-12-11.zip", "qpdac-reviews-2026-12-20.zip", "notes.txt"):
+        (snapshots / name).write_bytes(b"zip")
     assert main(["--root", str(repo), "publish"]) == 0
     site = repo / "build" / "site"
     assert capsys.readouterr().out.strip() == str(site)
     assert "<qpdac-app>" in (site / "index.html").read_text(encoding="utf-8")
     assert (site / "data" / "qpdac.json").is_file()
     assert (site / "docs" / "index.html").read_text(encoding="utf-8") == "<html>guides</html>"
+    assert sorted(path.name for path in (site / "rounds").iterdir()) == [
+        "index.html",
+        "qpdac-reviews-2026-12-11.zip",
+        "qpdac-reviews-2026-12-20.zip",
+    ]
+    index = (site / "rounds" / "index.html").read_text(encoding="utf-8")
+    newer = index.index('href="qpdac-reviews-2026-12-20.zip"')
+    assert newer < index.index('href="qpdac-reviews-2026-12-11.zip"')
+
+
+def test_publish_without_rounds_says_so(repo: Path) -> None:
+    _guides(repo)
+    assert main(["--root", str(repo), "publish"]) == 0
+    index = repo / "build" / "site" / "rounds" / "index.html"
+    assert "No review round archived yet." in index.read_text(encoding="utf-8")
+
+
+def _guides(repo: Path) -> None:
+    """Stand in for the Zensical build of the guides."""
+    guides = repo / "docs" / "site"
+    guides.mkdir(parents=True)
+    (guides / "index.html").write_text("<html>guides</html>", encoding="utf-8")
 
 
 def test_publish_needs_the_guides_and_an_empty_folder(

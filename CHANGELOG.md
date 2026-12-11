@@ -2,6 +2,7 @@
 
 ## 0.1.0
 
+- The site serves the review rounds' zips under `rounds/`, linked as Review rounds next to Documentation; `qpda publish` copies them from `build/snapshots/`.
 - `qpda snapshot` writes a review round as one zip for Zenodo: the reviews of the compared tools with prompts, run records and sessions, the export `qpdac.json` and a README. It stops when a run lacks its session or a file names a local model host.
 - `qpda run` no longer replaces a saved session; `--force` does.
 - Every run, not only pi runs, redacts the hosts of the pi providers from its saved report and session; the workflow gives every run the grid's pi agent folder.

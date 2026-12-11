@@ -1,8 +1,11 @@
-// Where the viewer links to: the guides and report pages under docs/, the rOpenSci standards,
-// and files of this repository on GitHub.
+// Where the viewer links to: the guides and report pages under docs/, the round zips under
+// rounds/, the rOpenSci standards, and files of this repository on GitHub.
 
 /** Folder of the guides and report pages, relative to the viewer. */
 export const DOCS = 'docs/'
+
+/** Folder of the review rounds' zips and their index page, relative to the viewer. */
+export const ROUNDS = 'rounds/'
 
 /** The page of a report or adversary review: `reviews/a/b/c/report.md` → `docs/reviews/a/b/c/report/`. */
 export function reportPage (path: string): string {

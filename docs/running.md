@@ -21,9 +21,11 @@ uv sync --group dev --group workflow --group docs
 
 1. Commit. `run.json` records the commit and whether the tree had uncommitted changes, the only link between a report and the skill version that wrote it
 2. Run the [grid](#the-grid); commit the reports, adversary reviews, prompts and `run.json`
-3. `.venv/bin/qpda snapshot` writes `build/snapshots/qpdac-reviews-<date>.zip`; copy it off the review machine
-4. `git tag round-<date>` and push the tag
-5. Upload the zip to Zenodo as a new version of the record
+3. `.venv/bin/qpda snapshot` writes `build/snapshots/qpdac-reviews-<date>.zip`; copy it into the B-Fabric ProteoBench project as a backup
+4. `make docs` and `qpda deploy`: the site serves every zip in `build/snapshots/` under `rounds/`, linked as Review rounds
+5. `git tag round-<date>` and push the tag
+
+The zips move to Zenodo once the reviews have improved and the tool developers have given feedback.
 
 The zip holds `reviews/<tool>/` for each tool in `tools/`, the export `qpdac.json` and a README with the commit, layout and licence. `qpda snapshot` writes nothing when a run lacks its session or a file names a local model host: an FGCZ compute node (`fgcz-c-*`) or a host of the pi providers.
 
@@ -124,7 +126,7 @@ The published site in `build/site/` has three parts:
 How it is built:
 
 - `qpda site` stages the guides and every report of an active tool, with its session and `run.json`, in `docs/site-src/`; [Zensical](https://zensical.org/docs/setup/basics/) renders them into `docs/site/` with `docs/mkdocs.yml`
-- `qpda publish build/site` copies the viewer, writes the export and copies the guides
+- `qpda publish build/site` copies the viewer, writes the export, copies the guides, and copies the round zips from `build/snapshots/` into `rounds/` with an index page. The zips must be in the site: `qpda deploy` deletes what the site lacks
 - The viewer is a TypeScript application in `viewer/`, built with Vite. `make build-web` copies the bundle into `src/qpda_partlist_review/viewer/web/`, which is committed; `make check-web-assets` fails when it differs from the sources. `npm --prefix viewer run dev` serves it with live reload
 - The build is not strict: model-written text such as `[3-6]` in a search pattern reads as a broken link. A test checks the links of the hand-written pages instead
 - Report pages show the results first and the prompt and command log last. Text a browser would read as an HTML tag is escaped, so `<run-dir>` stays visible and a report cannot inject markup. The files under `reviews/` stay as the agents wrote them

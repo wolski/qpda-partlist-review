@@ -1,6 +1,6 @@
 import { LitElement, html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
-import { DOCS } from '../links.js'
+import { DOCS, ROUNDS } from '../links.js'
 import { DEFAULT_SORT } from '../projections/comparison.js'
 import type { Sort } from '../projections/comparison.js'
 import { toolList } from '../projections/tools.js'
@@ -126,6 +126,7 @@ export class QpdacApp extends LitElement {
           : nothing}
         <span class="external">
           <a href=${DOCS}>Documentation</a>
+          <a href=${ROUNDS}>Review rounds</a>
           ${data ? html`<a href=${data.repository} target="_blank">GitHub</a>` : nothing}
         </span>
       </nav>

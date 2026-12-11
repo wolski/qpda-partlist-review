@@ -1,4 +1,5 @@
-"""The published site: the viewer at the root, the export in ``data/``, the guides in ``docs/``.
+"""The published site: the viewer at the root, the export in ``data/``, the guides in ``docs/``,
+the review rounds' zips in ``rounds/``.
 
 The folder holds only files, so any plain file server serves it; ``qpda view`` serves it
 locally and ``qpda deploy`` copies it to the web host.
@@ -8,11 +9,13 @@ from __future__ import annotations
 
 import shutil
 from functools import partial
+from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import write_export
+from qpda_partlist_review.snapshot import SNAPSHOT_DIR
 
 WEB_ROOT = Path(__file__).parent / "viewer" / "web"
 """The built viewer, which ``make build-web`` copies here from ``viewer/``."""
@@ -29,13 +32,19 @@ DATA_DIR = "data"
 DOCS_DIR = "docs"
 """Folder of the guides and report pages in the published site."""
 
+ROUNDS_DIR = "rounds"
+"""Folder of the review rounds' zips and their index page in the published site."""
+
+ROUND_ZIPS = "qpdac-reviews-*.zip"
+"""Names of the zips ``qpda snapshot`` writes."""
+
 VIEW_PORT = 8102
 """Port of ``qpda view``."""
 
 
 def publish_site(root: Path, site: Path) -> Path:
-    """Write the viewer into ``site``, the export into ``site/data`` and the guides into
-    ``site/docs``.
+    """Write the viewer into ``site``, the export into ``site/data``, the guides into
+    ``site/docs`` and the round zips of ``build/snapshots/`` into ``site/rounds``.
 
     Args:
         root: Repository root.
@@ -58,7 +67,37 @@ def publish_site(root: Path, site: Path) -> Path:
     shutil.copytree(WEB_ROOT, site, dirs_exist_ok=True)
     write_export(root, site / DATA_DIR)
     shutil.copytree(guides, site / DOCS_DIR)
+    _copy_rounds(root / SNAPSHOT_DIR, site / ROUNDS_DIR)
     return site
+
+
+def _copy_rounds(snapshots: Path, folder: Path) -> None:
+    """Copy the round zips into ``folder`` with an index page listing them, newest first."""
+    zips = sorted(snapshots.glob(ROUND_ZIPS), reverse=True)
+    folder.mkdir()
+    for path in zips:
+        shutil.copy2(path, folder / path.name)
+    (folder / "index.html").write_text(_rounds_page(zips), encoding="utf-8")
+
+
+def _rounds_page(zips: list[Path]) -> str:
+    items = "\n".join(
+        f'<li><a href="{escape(path.name)}">{escape(path.name)}</a>, '
+        f"{path.stat().st_size / 1e6:.0f} MB</li>"
+        for path in zips
+    )
+    listing = f"<ul>\n{items}\n</ul>" if zips else "<p>No review round archived yet.</p>"
+    return f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QPDAC review rounds</title></head>
+<body>
+<h1>QPDAC review rounds</h1>
+<p>Each zip holds one review round: the reports, adversary reviews, prompts, run records and agent sessions of the compared tools, the export <code>qpdac.json</code> and a README. They are released under CC-BY 4.0; source code quoted in them keeps the licence of the tool it comes from.</p>
+{listing}
+<p><a href="../">Back to the comparison</a></p>
+</body>
+</html>
+"""
 
 
 def serve(site: Path, host: str = "127.0.0.1", port: int = VIEW_PORT) -> None:

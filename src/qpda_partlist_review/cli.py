@@ -234,7 +234,8 @@ def build_parser() -> argparse.ArgumentParser:
     command.set_defaults(handler=_site)
 
     command = commands.add_parser(
-        "publish", help="write the viewer, the export and the built guides into a folder"
+        "publish",
+        help="write the viewer, the export, the built guides and the round zips into a folder",
     )
     command.add_argument(
         "site",
