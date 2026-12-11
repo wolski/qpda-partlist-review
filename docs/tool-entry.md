@@ -24,7 +24,7 @@ Use `excluded_parts` with IDs from the [part list](partlist.md) when an entire c
 
 Open **Tool configurations** in the comparison viewer, then select a tool to see its current setup and its YAML. Individual reports record the repositories and commits used for that run.
 
-Entries under `tools/archived/` preserve the configuration of tools removed from the active review grid and comparison. Their reports stay in the repository under `reviews/` but are left off the site; moving the entry back to `tools/` publishes them again.
+Entries under `tools/archived/` are reviewed tools outside the current review grid. Their reports stay in `reviews/` and off the site; moving the entry back to `tools/` returns the tool to the grid and the site.
 
 `version` is a tag or a full commit SHA. A branch name moves, so a review of a branch could not be repeated.
 

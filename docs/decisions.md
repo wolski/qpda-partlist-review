@@ -82,7 +82,7 @@ So that every tool is measured the same way on the same day. Numbers reported by
 
 ### Who runs the reviews?
 
-The authors of a tool run the reviews of their own tool and submit them as a pull request, with the session files. Reviewers from outside the tool's team then check them. The first round, five tools, was run by us to fill the comparison and to test the skills.
+The authors of a tool run the reviews of their own tool and submit them as a pull request, with the session files. Reviewers from outside the tool's team then check them. The first rounds were run by us to fill the comparison and to test the skills.
 
 ### Why a fixed prompt?
 
@@ -91,6 +91,8 @@ Wording steers a model. If each submitter wrote their own prompt, nobody could t
 ### Why is the full agent session published with each report?
 
 A report says what the reviewer concluded. The session shows what it opened, searched and skipped. The second review uses it: a verdict that cites lines the reviewer never opened is disputed, even if it happens to be right.
+
+Report pages link the session. Sessions make up most of the data and stay out of git; each review round goes to Zenodo as one zip, sessions included ([review rounds](running.md#review-rounds)).
 
 ### Why are the reviewer's own settings switched off?
 
@@ -106,7 +108,7 @@ It is never done by the model that wrote the report, because a model tends to fi
 
 ### Why are several models used?
 
-Models disagree, and the disagreement is information. The tables show each model's answer side by side, so a reader sees where a verdict is stable and where it depends on the reviewer. Two of the models in the first round are open-weights models run locally; the others are hosted.
+Models disagree, and the disagreement is information. The tables show each model's answer side by side, so a reader sees where a verdict is stable and where it depends on the reviewer. Qwen and DeepSeek are open-weights models run locally; Codex is hosted.
 
 ## Scope
 
@@ -115,6 +117,10 @@ Models disagree, and the disagreement is information. The tables show each model
 Open-source tools that take precursor, peptide or protein tables and return a processed matrix, differential-expression results, or both. The source and the tests must be public, because the evidence is links into them. Closed-source tools cannot be reviewed this way.
 
 A release on CRAN, Bioconductor or PyPI is not required. A git tag or commit is enough to pin a version.
+
+### Why does the comparison show fewer tools than were reviewed?
+
+The review grid and the site hold the tools of the current outreach round: ours, and those whose developers are contacted in that round. Tools reviewed earlier are not dropped. Their entries wait in `tools/archived/` and their reports stay in `reviews/`; moving an entry back to `tools/` returns the tool to the grid and the site.
 
 ### What was borrowed?
 
