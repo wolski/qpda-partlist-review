@@ -3,10 +3,10 @@ title: "alpha — Normalisation: adversary review"
 author: "C. Checker (AI-assisted, pi 1.8.0 / anthropic/claude-sonnet-4-5)"
 date: 2026-12-07
 qpda:
-  schema: 1
+  schema: 2
   kind: adversary
   tool: alpha
-  part: normalisation
+  run: normalisation
   reviewed_report:
     harness: claude-code 2.1.309
     model: claude-opus-4-1
@@ -15,16 +15,16 @@ qpda:
   skill: qpda-adversary-review
   prompt_check: "passed"
   verdict_checks:
-    - standard: G1.0
+    - standard: QP1.0
       outcome: "confirmed"
       reason: "References present. See 1."
-    - standard: G1.3
+    - standard: QP1.1
       outcome: "confirmed"
       reason: "References present. See 1."
-    - standard: NRM-PRV-RAW
+    - standard: QP1.2
       outcome: "disputed"
       reason: "Raw values are kept in slot raw. See 2."
-    - standard: NRM-UNC-REPORT
+    - standard: QP1.3
       outcome: "confirmed"
       reason: "No uncertainty in this part. See 3."
   feature_checks:

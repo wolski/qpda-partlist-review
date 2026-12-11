@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.tools import load_tool, tool_ids
 from support import replace_in
 
@@ -17,7 +18,26 @@ def test_load_tool_reads_components_and_papers(repo: Path) -> None:
     assert [component.name for component in entry.components] == ["alphalib", "alphaapp"]
     assert entry.components[1].version == "0123456789abcdef0123456789abcdef01234567"
     assert entry.papers == ("10.1234/alpha.2024.1",)
-    assert entry.excluded_parts == ()
+    assert (entry.chapters, entry.excluded_sections) == (("general", "qp"), ())
+    assert [run.id for run in entry.runs(load_partlist(repo))] == ["general", "normalisation", "ui"]
+
+
+def test_a_tool_runs_only_its_chapters(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "chapters: [general, qp]", "chapters: [general]")
+    assert [run.id for run in load_tool(repo, "alpha").runs(load_partlist(repo))] == ["general"]
+
+
+def test_a_component_with_sections_is_read_only_in_their_runs(repo: Path) -> None:
+    replace_in(
+        repo / "tools/alpha.yaml", "    language: R\n", "    language: R\n    sections: [QP1]\n"
+    )
+    entry, partlist = load_tool(repo, "alpha"), load_partlist(repo)
+    names = {run.id: [c.name for c in entry.components_for(run)] for run in partlist.runs}
+    assert names == {
+        "general": ["alphaapp"],
+        "normalisation": ["alphalib", "alphaapp"],
+        "ui": ["alphaapp"],
+    }
 
 
 def test_tool_without_papers(repo: Path) -> None:
@@ -32,14 +52,26 @@ def test_tool_ids_lists_entries(repo: Path) -> None:
     ("old", "new", "message"),
     [
         ("tool: alpha", "tool: gamma", "tool is 'gamma', but the file name says 'alpha'"),
-        ("schema: 1", "schema: 3", "unsupported schema 3"),
+        ("schema: 2", "schema: 1", "unsupported schema 1"),
         ("version: v1.2.0", "version: 1.10", "expected a string, got 1.1; quote it in YAML"),
         ("  - name: alphaapp", "  - name: alphalib", "duplicate component 'alphalib'"),
-        ("papers:", "    parts: [missing]\npapers:", 'parts: "missing" is not one of'),
-        ("papers:", "    parts: []\npapers:", "expected at least one part id"),
-        ("papers:", "    parts: [ui, ui]\npapers:", "duplicate part id 'ui'"),
-        ("papers:", "excluded_parts: [missing]\npapers:", 'excluded_parts: "missing"'),
-        ("papers:", "excluded_parts: [ui, ui]\npapers:", "duplicate part id 'ui'"),
+        ("papers:", "    sections: [QP9]\npapers:", 'sections: "QP9" is not one of'),
+        ("papers:", "    sections: []\npapers:", "expected at least one section id"),
+        ("papers:", "    sections: [QP2, QP2]\npapers:", "duplicate section 'QP2'"),
+        ("papers:", "excluded_sections: [QP9]\npapers:", 'excluded_sections: "QP9"'),
+        ("papers:", "excluded_sections: [QP2, QP2]\npapers:", "duplicate section 'QP2'"),
+        ("chapters: [general, qp]", "chapters: [qp]", "chapters: must include 'general'"),
+        (
+            "chapters: [general, qp]",
+            "chapters: [general, bayes]",
+            'chapters: "bayes" is not one of',
+        ),
+        ("chapters: [general, qp]", "chapters: [general, qp, qp]", "duplicate chapter 'qp'"),
+        (
+            "chapters: [general, qp]",
+            "chapters: [general]\nexcluded_sections: [QP2]",
+            'excluded_sections: "QP2" is not one of',
+        ),
     ],
 )
 def test_invalid_tool_entry_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
@@ -48,14 +80,14 @@ def test_invalid_tool_entry_is_rejected(repo: Path, old: str, new: str, message:
         load_tool(repo, "alpha")
 
 
-@pytest.mark.parametrize("exclusion", ["", "excluded_parts: [normalisation]\n"])
-def test_tool_must_cover_every_part(repo: Path, exclusion: str) -> None:
+@pytest.mark.parametrize("exclusion", ["", "excluded_sections: [QP1]\n"])
+def test_tool_must_cover_every_run(repo: Path, exclusion: str) -> None:
     path = repo / "tools/alpha.yaml"
     entry = path.read_text(encoding="utf-8").replace(
-        "    language: R", "    language: R\n    parts: [ui]"
+        "    language: R", "    language: R\n    sections: [QP2]"
     )
     path.write_text(entry.replace("papers:", f"{exclusion}papers:"), encoding="utf-8")
-    with pytest.raises(QpdaError, match="no component configured for normalisation"):
+    with pytest.raises(QpdaError, match="no component configured for general, normalisation"):
         load_tool(repo, "alpha")
 
 

@@ -1,19 +1,19 @@
 # Report template: `report.md`
 
-One file per tool × part. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>`), as plain Markdown. The qpda package reads the YAML block. Fill the required fields, follow the omission rules for optional fields, and keep the keys and verdict values exactly as below. Fill every Markdown section and write "none" for sections without entries.
+One file per tool × run. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>`), as plain Markdown. The qpda package reads the YAML block. Fill the required fields, follow the omission rules for optional fields, and keep the keys and verdict values exactly as below. Fill every Markdown section and write "none" for sections without entries.
 
 ## YAML header
 
 ```yaml
 ---
-title: "<tool> — <part title>: AI-assisted part review"
+title: "<tool> — <run title>: AI-assisted review"
 author: "<person accountable> (AI-assisted, <harness> <harness version> / <model>)"
 date: <YYYY-MM-DD>
 qpda:
-  schema: 1
+  schema: 2
   kind: review
   tool: <tool id from the prompt>
-  part: <part id from the prompt>
+  run: <run id from the prompt>
   components:
     - name: <component name from the prompt, including capitalisation>
       repository: <URL from the prompt>
@@ -23,11 +23,11 @@ qpda:
   model: <model id>
   skill: qpda-review
   verdicts:
-    - standard: <code of a standard of the part, e.g. G2.13 or MIS-PRV-MARK>
+    - standard: <code of a standard of the run's sections, e.g. G2.13 or QP5.1>
       verdict: "Y" | "N" | "NA"
       reason: "<one line>. See <N>."
   features:
-    - label: <feature row label of the part, copied exactly from references/partlist.md>
+    - label: <feature row label of the run, copied exactly from references/runs.md>
       status: "found" | "not found" | "unclear"
       implementation: "<function, option or GUI action that offers it; leave out when not found>"
       evidence: "<pinned URL of the implementing code with #L anchors. Omit if unavailable for unclear or not found.>"
@@ -46,12 +46,12 @@ qpda:
 ---
 ```
 
-`features` has one entry per feature row of the part, in part-list order. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict and are not part of the comparison table; they are reported to the tool's authors.
+`features` has one entry per feature row of the run, in the order of `references/runs.md`, and is an empty list (`features: []`) when the run's sections have no feature rows. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict and are not part of the comparison table; they are reported to the tool's authors.
 
-`verdicts` has one entry per standard of the part, in part-list order, as rOpenSci's run-srr-compliance assesses every standard individually. Verdict values, exactly one of:
+`verdicts` has one entry per standard of the run's sections, sub-items included, in chapter order, as rOpenSci's run-srr-compliance assesses every standard individually. Verdict values, exactly one of:
 
 - `"Y"`: the standard is met at the pinned version; the details give the evidence
-- `"N"`: the tool does this part but its documented design does not meet the standard; the details give the evidence of what the design lacks
+- `"N"`: the tool does what the standard concerns but its documented design does not meet it; the details give the evidence of what the design lacks
 - `"NA"`: the standard does not apply: the workflow stage is delegated elsewhere or the concept is absent from the tool's scope; the reason justifies it in one sentence
 
 There is no "partial". If a standard is half met, give N and say in the reason what is met and what is not.
@@ -76,7 +76,7 @@ qpda-review, as given in the prompt.
 
 # Headline
 
-<two or three sentences: what the part does in this tool, then the counts Y / N / NA and the proportion Y / (Y + N + NA)>
+<two or three sentences: what the run's sections cover in this tool, then the counts Y / N / NA and the proportion Y / (Y + N + NA)>
 
 # Verdicts
 

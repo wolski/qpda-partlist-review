@@ -460,7 +460,7 @@ def find_codex_session(codex_home: Path, since: float, run_dir: Path) -> Path:
 def run(
     root: Path,
     tool: str,
-    part: str,
+    run_id: str,
     harness: Harness,
     model: str,
     kind: PromptKind = "review",
@@ -477,19 +477,19 @@ def run(
 ) -> RunResult:
     """Run one review or adversary review in a fresh directory.
 
-    The part's components are cloned first where ``clones/<tool>/`` lacks them at their pins
+    The run's components are cloned first where ``clones/<tool>/`` lacks them at their pins
     (see :func:`~qpda_partlist_review.clones.clone_tool`), then the prompt is rendered (see
     :func:`~qpda_partlist_review.prompts.render_prompt`); the run directory gets read-only
     copies of the components in ``src/``. After the harness finishes, the report and the harness's session file
     are validated, redacted and copied to
-    ``reviews/<tool>/<part>/<harness>-<model slug>/`` (adversary runs: below the checked run's
+    ``reviews/<tool>/<run>/<harness>-<model slug>/`` (adversary runs: below the checked run's
     folder, in ``adversary/<harness>-<model slug>/``), with the prompt in ``prompt.md`` and
     ``run.json`` (see :class:`~qpda_partlist_review.runinfo.RunInfo`).
 
     Args:
         root: Repository root.
         tool: Tool id.
-        part: Part id.
+        run_id: Run id: the sections reviewed, from ``config/runs.tsv``.
         harness: "claude-code", "pi" or "codex".
         model: Model id; for pi ``<provider>/<model id>``.
         kind: "review" or "adversary".
@@ -525,23 +525,24 @@ def run(
             "for claude-code only"
         )
     label = run_label(harness, model)
-    part_dir = root / REVIEWS_DIR / tool / part
+    run_dir_of_tool = root / REVIEWS_DIR / tool / run_id
     if kind == "review":
         if report is not None:
             raise QpdaError("a review run takes no report; --report is for adversary runs")
-        destination = part_dir / label
+        destination = run_dir_of_tool / label
     else:
         if report is None:
             raise QpdaError("an adversary run needs the checked report (--report)")
         report = report.resolve()
-        destination = part_dir / report.parent.name / "adversary" / label
+        destination = run_dir_of_tool / report.parent.name / "adversary" / label
     if execute and not force and (destination / SESSION_FILE).is_file():
         raise QpdaError(
             f"{destination} holds a session, which git does not keep; archive the round with "
             "`qpda snapshot`, then pass --force to replace it"
         )
-    clones = clone_tool(root, tool, load_tool(root, tool).components_for(part))
-    prompt = render_prompt(root, kind, tool, part, None if report is None else report.parent)
+    run_spec = load_partlist(root).run(run_id)
+    clones = clone_tool(root, tool, load_tool(root, tool).components_for(run_spec))
+    prompt = render_prompt(root, kind, tool, run_id, None if report is None else report.parent)
     checked = _checked_review(root, report) if report else None
     base = Path(tempfile.gettempdir()) if workdir_base is None else workdir_base
     run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
@@ -559,7 +560,7 @@ def run(
     _execute(command, run_dir, environment, timeout_s)
     duration = time.time() - started
     _collect(
-        root, tool, part, harness, clones, checked, run_dir, destination, home, agent_dir, started
+        root, tool, run_id, harness, clones, checked, run_dir, destination, home, agent_dir, started
     )
     (destination / PROMPT_FILE).write_text(prompt, encoding="utf-8")
     cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
@@ -621,7 +622,7 @@ def _execute(
 def _collect(
     root: Path,
     tool: str,
-    part: str,
+    run_id: str,
     harness: Harness,
     clones: tuple[Clone, ...],
     checked: tuple[Review, bool] | None,
@@ -639,11 +640,11 @@ def _collect(
     written = (
         load_review(produced, partlist) if checked is None else load_adversary(produced, partlist)
     )
-    if (written.tool, written.part) != (tool, part):
-        raise QpdaError(f"{produced}: reports on {written.tool}/{written.part}, not {tool}/{part}")
+    if (written.tool, written.run) != (tool, run_id):
+        raise QpdaError(f"{produced}: reports on {written.tool}/{written.run}, not {tool}/{run_id}")
     if isinstance(written, Review):
         pins = tuple(ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in clones)
-        check_complete(written, partlist.part(part), pins, str(produced))
+        check_complete(written, partlist.run(run_id), pins, str(produced))
     else:
         assert checked is not None
         check_adversary_complete(written, *checked, str(produced))

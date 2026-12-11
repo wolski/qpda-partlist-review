@@ -1,8 +1,6 @@
-<!-- Rendered from standards/eda.md by `qpda sync`. -->
+<!-- QPDA's version of rOpenSci's chapter standards/eda.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check; each links to its original. -->
 
-# Exploratory Data Analysis and Summary Statistics
-
-Copy of the [rOpenSci Statistical Software Standards](https://stats-devguide.ropensci.org/standards.html) by Mark Padgham, Noam Ross et al. ([doi:10.5281/zenodo.5556755](https://doi.org/10.5281/zenodo.5556755)), at commit [`13acd72`](https://github.com/ropensci/statistical-software-review-book/blob/13acd72dde7d7c020c8f8e40f4f58b51c410405d/standards/eda.Rmd) (CC0-1.0). QPDA reviewers read this text; the published chapter may have changed since.
+## Exploratory Data Analysis and Summary Statistics {#standards-eda}
 
 Exploration is a part of all data analyses, and Exploratory Data Analysis (EDA)
 is not something that is entered into and exited from at some point prior to
@@ -82,11 +80,11 @@ documentation.
 The *Primary Documentation* (`README` and/or vignette(s)) of EDA software
 should:
 
-- <a id="EA1_0"></a>**EA1.0** *Identify one or more target audiences for whom the
+- [**EA1.0**]{#EA1_0} *Identify one or more target audiences for whom the
   software is intended*
-- <a id="EA1_1"></a>**EA1.1** *Identify the kinds of data the software is capable of
+- [**EA1.1**]{#EA1_1} *Identify the kinds of data the software is capable of
   analysing (see *Kinds of Data* below).*
-- <a id="EA1_2"></a>**EA1.2** *Identify the kinds of questions the software is intended
+- [**EA1.2**]{#EA1_2} *Identify the kinds of questions the software is intended
   to help explore.*
 
 Important distinctions between kinds of questions include whether they are
@@ -94,7 +92,7 @@ inferential, predictive, associative, causal, or representative of other modes
 of statistical enquiry. The *Secondary Documentation* (within individual
 functions) of EDA software should:
 
-- <a id="EA1_3"></a>**EA1.3** *Identify the kinds of data each function is intended to
+- [**EA1.3**]{#EA1_3} *Identify the kinds of data each function is intended to
   accept as input*
 
 ### Input Data
@@ -116,30 +114,31 @@ unique index index into any and all rows of that table. Index columns ensure
 the universal applicability of standard table join operations, such as those
 implemented via the [`dplyr` package](https://dplyr.tidyverse.org).
 
-- <a id="EA2_0"></a>**EA2.0** *EDA Software which accepts standard tabular data and
+- [**EA2.0**]{#EA2_0} *EDA Software which accepts standard tabular data and
   implements or relies upon extensive table filter and join operations should
   utilise an **index column** system*
-- <a id="EA2_1"></a>**EA2.1** *All values in an index column must be unique, and this
+- [**EA2.1**]{#EA2_1} *All values in an index column must be unique, and this
   uniqueness should be affirmed as a pre-processing step for all input data.*
-- <a id="EA2_2"></a>**EA2.2** *Index columns should be explicitly identified, either:*
-    - <a id="EA2_2a"></a>**EA2.2a** *by using an appropriate class system, or*
-    - <a id="EA2_2b"></a>**EA2.2b** *through setting an `attribute` on a table, `x`, of
-      `attr(x, "index") <- <index_col_name>`.*
+- [**EA2.2**]{#EA2_2} *Index columns should be explicitly identified, either:*
+    - [**EA2.2a**]{#EA2_2a} *by using an appropriate class system, or*
+    - [**EA2.2b**]{#EA2_2b} *through setting an attribute (a metadata field) on
+      a table that records the name of its index column.* ([original](../../standards/eda.md#L124))
 
 For EDA software which either implements custom classes or explicitly sets
 attributes specifying index columns, these attributes should be used as the
 basis of all table join operations, and in particular:
 
-- <a id="EA2_3"></a>**EA2.3** *Table join operations should not be based on any assumed
+- [**EA2.3**]{#EA2_3} *Table join operations should not be based on any assumed
   variable or column names*
 
 #### Multi-tabular input
 
 EDA software designed to accept multi-tabular input should:
 
-- <a id="EA2_4"></a>**EA2.4** *Use and demand an explicit class system for such input
-  (for example, via the [`DM` package](https://github.com/krlmlr/dm)).*
-- <a id="EA2_5"></a>**EA2.5** *Ensure all individual tables follow the above standards
+- [**EA2.4**]{#EA2_4} *Use and demand an explicit class system for such input
+  (for example, a data-model object that holds the tables together with the
+  keys relating them).* ([original](../../standards/eda.md#L138))
+- [**EA2.5**]{#EA2_5} *Ensure all individual tables follow the above standards
   for Index Columns*
 
 #### Classes and Sub-Classes
@@ -148,11 +147,11 @@ EDA software designed to accept multi-tabular input should:
 while *Sub-Classes* refer to the class definitions of components of input
 objects (for example, of columns of an input `data.frame`). EDA software which
 is intended to receive input in general vector formats (see *Uni-variate Input*
-section of [*General Standards*](ropensci-general.md)) should ensure that it
+section of [*General Standards*](#general-standards)) should ensure that it
 complies with **G2.**, so that vector input is appropriately processed
 regardless of input class. An additional standard for EDA software is that,
 
-- <a id="EA2_6"></a>**EA2.6** *Routines should appropriately process vector data
+- [**EA2.6**]{#EA2_6} *Routines should appropriately process vector data
   regardless of additional attributes*
 
 The following code illustrates some ways by which "metadata" defining classes
@@ -194,7 +193,7 @@ storage.mode (sum (x))
 Tabular inputs in `data.frame` class may contain columns which are themselves
 defined by custom classes, and which possess additional attributes. The ability
 of software to accept such inputs is covered by the *Tabular Input* section of
-the [*General Standards*](ropensci-general.md).
+the [*General Standards*](#general-standards).
 
 ### Analytic Algorithms
 
@@ -202,11 +201,11 @@ EDA software will generally not directly implement what might be considered as
 statistical algorithms in their own right. Where algorithms are implemented,
 the following standards apply.
 
-- <a id="EA3_0"></a>**EA3.0** *The algorithmic components of EDA Software should enable
+- [**EA3.0**]{#EA3_0} *The algorithmic components of EDA Software should enable
   automated extraction and/or reporting of statistics as some sufficiently
   "meta" level (such as variable or model selection), for which previous or
   reference implementations require manual intervention.*
-- <a id="EA3_1"></a>**EA3.1** *EDA software should enable standardised comparison of
+- [**EA3.1**]{#EA3_1} *EDA software should enable standardised comparison of
   inputs, processes, models, or outputs which previous or reference
   implementations otherwise only enable in some comparably unstandardised
   form.*
@@ -216,17 +215,17 @@ values, visualisation, and summary output.
 
 ### Return Results / Output Data
 
-- <a id="EA4_0"></a>**EA4.0** *EDA Software should ensure all return results have types
+- [**EA4.0**]{#EA4_0} *EDA Software should ensure all return results have types
   which are consistent with input types.*
 
 Examples of such compliance include ensuring that `sum`, `min`, or `max` values
 applied to `integer`-type vectors return `integer` values.
 
-- <a id="EA4_1"></a>**EA4.1** *EDA Software should implement parameters to enable
+- [**EA4.1**]{#EA4_1} *EDA Software should implement parameters to enable
   explicit control of numeric precision*
-- <a id="EA4_2"></a>**EA4.2** *The primary routines of EDA Software should return
-  objects for which default `print` and `plot` methods give sensible results.
-  Default `summary` methods may also be implemented.*
+- [**EA4.2**]{#EA4_2} *The primary routines of EDA Software should return
+  objects whose default printed display and default plot give sensible
+  results. A default summary may also be implemented.* ([original](../../standards/eda.md#L225))
 
 ### Visualization and Summary Output
 
@@ -242,35 +241,34 @@ and dynamic visualization, where the latter includes interactive visualization.
 Prior to these individual sub-categories, we consider a few standards
 applicable to visualization in general, whether static or dynamic.
 
-- <a id="EA5_0"></a>**EA5.0** *Graphical presentation in EDA software should be as
+- [**EA5.0**]{#EA5_0} *Graphical presentation in EDA software should be as
   accessible as possible or practicable. In particular, EDA software should
   consider accessibility in terms of:*
-    - <a id="EA5_0a"></a>**EA5.0a** *Typeface sizes, which should default to sizes
+    - [**EA5.0a**]{#EA5_0a} *Typeface sizes, which should default to sizes
       which explicitly enhance accessibility*
-    - <a id="EA5_0b"></a>**EA5.0b** *Default colour schemes, which should be carefully
+    - [**EA5.0b**]{#EA5_0b} *Default colour schemes, which should be carefully
       constructed to ensure accessibility.*
-- <a id="EA5_1"></a>**EA5.1** *Any explicit specifications of typefaces which override
-  default values provided through other packages (including the `graphics`
-  package) should consider accessibility*
+- [**EA5.1**]{#EA5_1} *Any explicit specifications of typefaces which override
+  default values provided through other packages (including the language's
+  base graphics system) should consider accessibility* ([original](../../standards/eda.md#L250))
 
 #### Summary and Screen-based Output
 
-- <a id="EA5_2"></a>**EA5.2** *Screen-based output should never rely on default print
-  formatting of `numeric` types, rather should also use some version of
-  `round(., digits)`, `formatC`, `sprintf`, or similar functions for numeric
-  formatting according the parameter described in* **EA4.1**.
-- <a id="EA5_3"></a>**EA5.3** *Column-based summary statistics should always indicate
-  the `storage.mode`, `class`, or equivalent defining attribute of each
-  column.*
+- [**EA5.2**]{#EA5_2} *Screen-based output should never rely on default print
+  formatting of numeric values, rather should explicitly round or format
+  numbers to a defined number of digits according to the parameter described
+  in* **EA4.1**. ([original](../../standards/eda.md#L256))
+- [**EA5.3**]{#EA5_3} *Column-based summary statistics should always indicate
+  the storage type, class, or equivalent defining attribute of each column.* ([original](../../standards/eda.md#L260))
 
 An example of compliance with the latter standard is the `print.tibble` method
 of the [`tibble` package](https://tibble.tidyverse.org).
 
 #### General Standards for Visualization (Static and Dynamic)
 
-- <a id="EA5_4"></a>**EA5.4** *All visualisations should ensure values are rounded
-  sensibly (for example, via `pretty()` function).*
-- <a id="EA5_5"></a>**EA5.5** *All visualisations should include units on all axes
+- [**EA5.4**]{#EA5_4} *All visualisations should ensure values are rounded
+  sensibly (for example, by placing axis ticks and labels at round numbers).* ([original](../../standards/eda.md#L269))
+- [**EA5.5**]{#EA5_5} *All visualisations should include units on all axes
   where such are specified or otherwise obtainable from input data or other
   routines.*
 
@@ -283,32 +281,32 @@ the code itself, rather only to decisions present as user-controlled parameters
 exposed within the R environment. That said, one standard may nevertheless be
 applied, which aims to maximise inter-operability between packages. 
 
-- <a id="EA5_6"></a>**EA5.6** *Any packages which internally bundle libraries used for
+- [**EA5.6**]{#EA5_6} *Any packages which internally bundle libraries used for
   dynamic visualization and which are also bundled in other, pre-existing
-  R packages, should explain the necessity and advantage of re-bundling that
-  library.*
+  packages of the same language ecosystem, should explain the necessity and
+  advantage of re-bundling that library.* ([original](../../standards/eda.md#L284))
 
 ### Testing
 
 #### Return Values
 
-- <a id="EA6_0"></a>**EA6.0** *Return values from all functions should be tested,
+- [**EA6.0**]{#EA6_0} *Return values from all functions should be tested,
   including tests for the following characteristics:*
-    - <a id="EA6_0a"></a>**EA6.0a** *Classes and types of objects*
-    - <a id="EA6_0b"></a>**EA6.0b** *Dimensions of tabular objects*
-    - <a id="EA6_0c"></a>**EA6.0c** *Column names (or equivalent) of tabular objects*
-    - <a id="EA6_0d"></a>**EA6.0d** *Classes or types of all columns contained within
-      `data.frame`-type tabular objects *
-    - <a id="EA6_0e"></a>**EA6.0e** *Values of single-valued objects; for `numeric`
-      values either using `testthat::expect_equal()` or equivalent with
-      a defined value for the `tolerance` parameter, or using `round(...,
-      digits = x)` with some defined value of `x` prior to testing equality.*
+    - [**EA6.0a**]{#EA6_0a} *Classes and types of objects*
+    - [**EA6.0b**]{#EA6_0b} *Dimensions of tabular objects*
+    - [**EA6.0c**]{#EA6_0c} *Column names (or equivalent) of tabular objects*
+    - [**EA6.0d**]{#EA6_0d} *Classes or types of all columns contained within
+      tabular objects* ([original](../../standards/eda.md#L298))
+    - [**EA6.0e**]{#EA6_0e} *Values of single-valued objects; for numeric
+      values either using an approximate-equality test with a defined
+      tolerance, or rounding to some defined number of digits prior to
+      testing equality.* ([original](../../standards/eda.md#L300))
 
 #### Graphical Output
 
-- <a id="EA6_1"></a>**EA6.1** *The properties of graphical output from EDA software
-  should be explicitly tested, for example via the [`vdiffr`
-  package](https://github.com/r-lib/vdiffr) or equivalent.*
+- [**EA6.1**]{#EA6_1} *The properties of graphical output from EDA software
+  should be explicitly tested, for example via visual regression tests that
+  compare rendered output against stored reference images, or equivalent.* ([original](../../standards/eda.md#L307))
 
 Tests for graphical output are frequently only run as part of an extended test
 suite.

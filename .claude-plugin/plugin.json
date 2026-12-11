@@ -1,7 +1,7 @@
 {
   "name": "qpda-partlist-review",
   "version": "0.1.0",
-  "description": "Part-by-part review and adversary review skills for quantitative proteomics downstream analysis tools",
+  "description": "Review and adversary review skills for quantitative proteomics downstream analysis tools, run by run against chapters of standards",
   "author": { "name": "Witold E. Wolski" },
   "license": "MIT",
   "repository": "https://github.com/wolski/qpda-partlist-review"

@@ -71,22 +71,20 @@ def tool_ids(root: Path, config: dict[str, Any]) -> list[str]:
     return list(config["tools"])
 
 
-def tool_parts(root: Path, config: dict[str, Any]) -> list[tuple[str, str]]:
-    """Return each tool and part the grid reviews: every part a tool's entry does not exclude."""
-    parts = load_partlist(root).part_ids()
+def tool_runs(root: Path, config: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return each tool and run the grid reviews: every run of the chapters in the tool's entry."""
+    partlist = load_partlist(root)
     return [
-        (tool, part)
+        (tool, run.id)
         for tool in tool_ids(root, config)
-        for part in parts
-        if load_tool(root, tool).includes_in_comparison(part)
+        for run in load_tool(root, tool).runs(partlist)
     ]
 
 
 def review_targets(root: Path, config: dict[str, Any], *, default_only: bool = False) -> list[str]:
-    """Return every review report the grid should produce: every included part of every tool.
+    """Return every review report the grid should produce: every run of every tool's chapters.
 
-    The review of a part the tool does not offer finds that, and says "not claimed". Parts in
-    a tool's ``excluded_parts`` are left out; review one explicitly by naming its report. Only
+    Excluded sections are reviewed like any other; only the scores leave them out. Only
     reviewers this machine runs (:func:`runs_here`) count.
     """
     models = [
@@ -95,8 +93,8 @@ def review_targets(root: Path, config: dict[str, Any], *, default_only: bool = F
         if (r.default_primary or not default_only) and runs_here(config, r)
     ]
     return [
-        f"reviews/{tool}/{part}/{r.label}/report.md"
-        for tool, part in tool_parts(root, config)
+        f"reviews/{tool}/{run}/{r.label}/report.md"
+        for tool, run in tool_runs(root, config)
         for r in models
     ]
 
@@ -119,14 +117,14 @@ def adversary_targets(root: Path, config: dict[str, Any]) -> list[str]:
     if not config.get("adversary") or len(reviewers(config)) < 2:
         return []
     targets: list[str] = []
-    for tool, part in tool_parts(root, config):
+    for tool, run in tool_runs(root, config):
         for r in reviewers(config):
             adversary = adversary_of(config, r.label)
-            run = f"reviews/{tool}/{part}/{r.label}"
+            folder = f"reviews/{tool}/{run}/{r.label}"
             if runs_here(config, adversary) and (
-                runs_here(config, r) or (root / run / "report.md").is_file()
+                runs_here(config, r) or (root / folder / "report.md").is_file()
             ):
-                targets.append(f"{run}/adversary/{adversary.label}/adversary.md")
+                targets.append(f"{folder}/adversary/{adversary.label}/adversary.md")
     return targets
 
 

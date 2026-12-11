@@ -40,12 +40,12 @@ ALPHA_PINS = (
 
 def test_load_review(repo: Path) -> None:
     review = load_review(repo / ALPHA_RUN / "report.md", load_partlist(repo))
-    assert (review.tool, review.part) == ("alpha", "normalisation")
+    assert (review.tool, review.run) == ("alpha", "normalisation")
     assert review.harness == "claude-code 2.1.309"
     assert review.model == "claude-opus-4-1"
     assert review.components[0].commit == "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
     assert [v.verdict for v in review.verdicts] == ["Y", "Y", "N", "NA"]
-    assert review.verdict("NRM-PRV-RAW") is not None
+    assert review.verdict("QP1.2") is not None
     assert review.not_run == ("Tests: R dependencies not installable offline",)
     assert review.defects == ()
 
@@ -87,7 +87,7 @@ def test_feature_not_found_has_no_implementation(repo: Path) -> None:
 
 def test_review_without_a_verdict_for_a_standard(repo: Path) -> None:
     review = load_review(repo / BETA_RUN / "report.md", load_partlist(repo))
-    assert review.verdict("NRM-UNC-REPORT") is None
+    assert review.verdict("QP1.3") is None
     assert review.not_run == ()
 
 
@@ -107,7 +107,7 @@ def test_load_adversary(repo: Path) -> None:
     adversary = load_adversary(repo / ALPHA_ADVERSARY_RUN / "adversary.md", load_partlist(repo))
     assert adversary.reviewed_report.harness == "claude-code 2.1.309"
     assert adversary.prompt_check == "passed"
-    assert adversary.disputed() == frozenset({"NRM-PRV-RAW"})
+    assert adversary.disputed() == frozenset({"QP1.2"})
     assert adversary.false_claims() == frozenset({"robust z-score"})
     assert adversary.not_run == ("none",)
 
@@ -121,15 +121,15 @@ def test_load_adversary(repo: Path) -> None:
             r'verdict: "partial" is not one of "Y", "N", "NA"',
         ),
         (
+            "standard: QP1.0",
             "standard: G1.0",
-            "standard: G2.0",
-            "'G2.0' is not a standard of part",
+            r"'G1\.0' is not a standard of run 'normalisation' \(sections QP1\)",
         ),
-        ("standard: NRM-PRV-RAW", "standard: G1.0", "duplicate verdict for standard"),
+        ("standard: QP1.2", "standard: QP1.0", "duplicate verdict for standard"),
         (
             "    - label: median centring\n",
             "    - label: quantile normalisation\n",
-            "'quantile normalisation' is not a feature row of part 'normalisation'",
+            "'quantile normalisation' is not a feature row of run 'normalisation'",
         ),
         (
             "    - label: median centring\n",
@@ -153,8 +153,8 @@ def test_load_adversary(repo: Path) -> None:
             r"defects\[0\]: missing key 'evidence'",
         ),
         ("  kind: review", "  kind: adversary", 'expected "review", found "adversary"'),
-        ("  schema: 1", "  schema: 2", "unsupported schema 2"),
-        ("  part: normalisation", "  part: io", "unknown part 'io'"),
+        ("  schema: 2", "  schema: 1", "unsupported schema 1"),
+        ("  run: normalisation", "  run: io", "unknown run 'io'"),
         ("qpda:", "other:", "missing key 'qpda'"),
         ("---\ntitle", "title", "no front matter"),
     ],
@@ -184,8 +184,8 @@ def test_invalid_review_is_rejected(repo: Path, old: str, new: str, message: str
             'prompt_check: "maybe"',
             '"maybe" is not one of "passed", "failed"',
         ),
-        ("standard: NRM-UNC-REPORT", "standard: UI-REP-EXPORT", "not a standard of part"),
-        ("standard: NRM-UNC-REPORT", "standard: G1.0", "duplicate check for standard"),
+        ("standard: QP1.3", "standard: QP2.0", "not a standard of run"),
+        ("standard: QP1.3", "standard: QP1.0", "duplicate check for standard"),
     ],
 )
 def test_invalid_adversary_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
@@ -221,7 +221,7 @@ def _check(repo: Path, run: Path) -> None:
     partlist = load_partlist(repo)
     report = repo / run / "report.md"
     check_complete(
-        load_review(report, partlist), partlist.part("normalisation"), ALPHA_PINS, "report"
+        load_review(report, partlist), partlist.run("normalisation"), ALPHA_PINS, "report"
     )
 
 
@@ -231,7 +231,7 @@ def test_complete_review_passes(repo: Path) -> None:
 
 def test_fresh_review_must_report_an_accepted_feature_as_a_row(repo: Path) -> None:
     with (repo / "config/features.tsv").open("a", encoding="utf-8") as stream:
-        stream.write("normalisation\trobust_z_score\trobust z-score\t\tstandard\t\t\t\n")
+        stream.write("QP1\trobust_z_score\trobust z-score\t\tstandard\t\t\t\n")
     with pytest.raises(QpdaError, match="'robust z-score' is already a feature row"):
         _check(repo, ALPHA_RUN)
 
@@ -240,10 +240,10 @@ def test_fresh_review_must_report_an_accepted_feature_as_a_row(repo: Path) -> No
     ("old", "new", "message"),
     [
         (
-            '    - standard: NRM-UNC-REPORT\n      verdict: "NA"\n'
+            '    - standard: QP1.3\n      verdict: "NA"\n'
             '      reason: "Normalisation reports no uncertainty. See 3."\n',
             "",
-            "no verdict for NRM-UNC-REPORT",
+            "no verdict for QP1.3",
         ),
         ("name: alphaapp", "name: other", "component mismatch.*alphaapp.*other"),
         ("name: alphaapp", "name: alphalib", "duplicate component 'alphalib'"),
@@ -290,10 +290,10 @@ def test_review_without_a_feature_row_is_rejected(repo: Path) -> None:
         ("label: robust z-score", "label: median centring", "duplicate feature check"),
         ("label: robust z-score", "label: unexpected", "feature check mismatch.*unexpected"),
         (
-            '    - standard: NRM-PRV-RAW\n      outcome: "disputed"\n'
+            '    - standard: QP1.2\n      outcome: "disputed"\n'
             '      reason: "Raw values are kept in slot raw. See 2."\n',
             "",
-            "verdict check mismatch.*NRM-PRV-RAW",
+            "verdict check mismatch.*QP1.2",
         ),
         ("model: claude-opus-4-1", "model: different-model", "reviewed_report must identify"),
     ],

@@ -1,4 +1,4 @@
-"""Tests for assembling the comparison: which tools, parts and reviews it shows."""
+"""Tests for assembling the comparison: which tools, runs and reviews it shows."""
 
 from __future__ import annotations
 
@@ -24,9 +24,14 @@ def test_repository_without_reviews(repo: Path) -> None:
     assert load_comparison(repo).runs == ()
 
 
-def test_excluded_parts_leave_their_runs_out(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
+def test_chapters_a_tool_leaves_out_leave_their_reviews_out(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "chapters: [general, qp]", "chapters: [general]")
     assert [run.path.parent for run in load_comparison(repo).runs] == [BETA_RUN]
+
+
+def test_excluded_sections_keep_their_reviews(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP1]\npapers:")
+    assert len(load_comparison(repo).runs) == 3
 
 
 def test_archived_tools_are_excluded_from_the_comparison(repo: Path) -> None:

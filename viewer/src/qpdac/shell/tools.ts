@@ -34,13 +34,16 @@ export function toolsView (data: Export, toolId: string): TemplateResult {
         <h2>${tool.title}</h2>
         <p>Configured inputs for new reviews. Each report records the commits it used.
           <a href=${guidePage('tool-entry')}>How a tool entry is written</a>.</p>
-        ${page.excluded.length > 0 ? html`<p class="out-of-scope-line">Excluded from comparison · ${page.excluded.join(', ')}</p>` : nothing}
+        <p>Reviewed in · ${page.chapters.join(', ')}</p>
+        ${page.excluded.length > 0
+          ? html`<p class="out-of-scope-line">Sections left out of its scores, still reviewed: ${page.excluded.join(', ')}</p>`
+          : nothing}
         <div class="table-scroll">
           <table class="plain">
-            <thead><tr><th scope="col">Repository</th><th scope="col">Version pin</th><th scope="col">Review parts</th><th scope="col">Licence</th><th scope="col">Language</th></tr></thead>
+            <thead><tr><th scope="col">Repository</th><th scope="col">Version pin</th><th scope="col">Sections</th><th scope="col">Licence</th><th scope="col">Language</th></tr></thead>
             <tbody>${page.components.map(row => html`<tr>
               <td><a href=${row.repository} target="_blank">${row.name}</a></td><td><code>${row.version}</code></td>
-              <td>${row.parts}</td><td>${row.licence}</td><td>${row.language}</td></tr>`)}</tbody>
+              <td>${row.sections}</td><td>${row.licence}</td><td>${row.language}</td></tr>`)}</tbody>
           </table>
         </div>
         ${tool.papers.length > 0

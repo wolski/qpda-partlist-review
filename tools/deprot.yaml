@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: deprot
 title: DEprot
-excluded_parts: [ui]
+chapters: [general, regression, qp]
+excluded_sections: [QP10]
 components:
   - name: DEprot
     repository: https://github.com/sebastian-gregoricchio/DEprot

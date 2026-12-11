@@ -32,7 +32,7 @@ class RunInfo:
         tokens: Token usage reported by the harness (Claude Code: the result's ``usage``;
             Codex: the last turn's ``usage``); None for pi or when not reported.
         prompt_check: "passed" or "failed": the prompt check of the copied run.
-        skill_commit: Commit of this repository (skills, prompts, part list) the run used;
+        skill_commit: Commit of this repository (skills, prompts, chapters) the run used;
             None if unknown.
         skill_dirty: Whether the repository had uncommitted changes then; None if unknown.
         effort: Effort level the harness was given; None for its default.

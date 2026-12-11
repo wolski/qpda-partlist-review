@@ -1,13 +1,13 @@
-import type { Export, Feature, Part, Term, Vocabulary } from '../types.js'
+import type { Chapter, Export, Feature, Section, Term, Vocabulary } from '../types.js'
 
-// The parts catalog: feature rows with their PSI term references, and the PSI terms, both
-// filtered by a search. Each word of the search must occur somewhere in the entry.
+// The features catalog: feature rows by section with their PSI term references, and the PSI
+// terms, both filtered by a search. Each word of the search must occur somewhere in the entry.
 
 export interface Reference { snapshot: string; term: Term | undefined; id: string; relation: string }
 
 export interface CatalogFeature { feature: Feature; references: Reference[] }
 
-export interface CatalogSection { part: Part; features: CatalogFeature[] }
+export interface CatalogSection { section: Section; features: CatalogFeature[] }
 
 export interface CatalogTerm { snapshot: Vocabulary; term: Term }
 
@@ -34,24 +34,31 @@ function termIndex (data: Export): Map<string, Term> {
   return new Map(data.vocabularies.flatMap(snapshot => snapshot.terms.map(term => [key(snapshot.id, term.id), term] as const)))
 }
 
-/** The feature rows matching `query`, by part; `partId` (empty: all) limits the parts. */
-export function catalogFeatures (data: Export, query: string, partId: string): CatalogSection[] {
+/** The feature rows matching `query`, by section; `sectionId` (empty: all) limits the sections. */
+export function catalogFeatures (data: Export, query: string, sectionId: string): CatalogSection[] {
   const words = queryWords(query)
   const terms = termIndex(data)
-  return data.parts
-    .filter(part => !partId || part.id === partId)
-    .map(part => ({
-      part,
-      features: part.features
+  return data.sections
+    .filter(section => !sectionId || section.id === sectionId)
+    .map(section => ({
+      section,
+      features: section.features
         .map(feature => ({
           feature,
           references: feature.terms.map(ref => ({ snapshot: ref.snapshot, id: ref.id, relation: ref.relation, term: terms.get(key(ref.snapshot, ref.id)) }))
         }))
-        .filter(({ feature, references }) => matches(words, part.title, part.id, feature.id, feature.label, feature.description, feature.prepaired_row,
+        .filter(({ feature, references }) => matches(words, section.title, section.id, feature.id, feature.label, feature.description, feature.prepaired_row,
           feature.class === 'standard' ? null : feature.class, feature.caution,
           ...references.flatMap(ref => [ref.id, ref.term?.label, ref.term?.synonyms, ref.term?.definition])))
     }))
     .filter(section => section.features.length > 0)
+}
+
+/** The sections with feature rows, by chapter, for the section filter; chapters without any are left out. */
+export function featureSections (data: Export): Array<{ chapter: Chapter; sections: Section[] }> {
+  return data.chapters
+    .map(chapter => ({ chapter, sections: data.sections.filter(section => section.chapter === chapter.id && section.features.length > 0) }))
+    .filter(group => group.sections.length > 0)
 }
 
 /** The PSI terms matching `query`. */

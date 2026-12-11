@@ -3,10 +3,10 @@ title: "beta — Normalisation: AI-assisted part review"
 author: "B. Reviewer (AI-assisted, pi 1.8.0 / anthropic/claude-sonnet-4-5)"
 date: 2026-12-06
 qpda:
-  schema: 1
+  schema: 2
   kind: review
   tool: beta
-  part: normalisation
+  run: normalisation
   components:
     - name: betapy
       repository: https://example.org/beta/betapy
@@ -16,13 +16,13 @@ qpda:
   model: anthropic/claude-sonnet-4-5
   skill: qpda-review
   verdicts:
-    - standard: G1.0
+    - standard: QP1.0
       verdict: "N"
       reason: "No reference for the median method | other. See 1."
-    - standard: G1.3
+    - standard: QP1.1
       verdict: "N"
       reason: "No reference for the median method | other. See 1."
-    - standard: NRM-PRV-RAW
+    - standard: QP1.2
       verdict: "Y"
       reason: "Raw values are kept in a separate layer. See 2."
   features:

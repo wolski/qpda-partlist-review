@@ -3,10 +3,10 @@ title: "alpha — Normalisation: AI-assisted part review"
 author: "D. Reviewer (AI-assisted, codex / gpt-6.2-sol)"
 date: 2026-12-08
 qpda:
-  schema: 1
+  schema: 2
   kind: review
   tool: alpha
-  part: normalisation
+  run: normalisation
   components:
     - name: alphalib
       repository: https://example.org/alpha/alphalib
@@ -20,16 +20,16 @@ qpda:
   model: gpt-6.2-sol
   skill: qpda-review
   verdicts:
-    - standard: G1.0
+    - standard: QP1.0
       verdict: "Y"
       reason: "The vignette cites a reference per method. See 1."
-    - standard: G1.3
+    - standard: QP1.1
       verdict: "Y"
       reason: "The vignette cites a reference per method. See 1."
-    - standard: NRM-PRV-RAW
+    - standard: QP1.2
       verdict: "Y"
       reason: "normalise() returns a new layer and keeps the input. See 2."
-    - standard: NRM-UNC-REPORT
+    - standard: QP1.3
       verdict: "NA"
       reason: "No uncertainty is reported for normalisation. See 3."
   features:

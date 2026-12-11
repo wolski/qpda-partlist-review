@@ -6,14 +6,14 @@ One file per checked report. The YAML block is machine-read by the qpda package:
 
 ```yaml
 ---
-title: "<tool> — <part title>: adversary review"
+title: "<tool> — <run title>: adversary review"
 author: "<person accountable> (AI-assisted, <harness> <harness version> / <model>)"
 date: <YYYY-MM-DD>
 qpda:
-  schema: 1
+  schema: 2
   kind: adversary
   tool: <tool id>
-  part: <part id>
+  run: <run id>
   reviewed_report:
     harness: <harness of the checked report>
     model: <model of the checked report>

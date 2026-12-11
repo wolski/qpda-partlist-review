@@ -1,4 +1,4 @@
-"""Assembly of the reviews into the comparison: which tools, parts and reviews it shows.
+"""Assembly of the reviews into the comparison: which tools, runs and reviews it shows.
 
 ``qpda export`` writes the result as data; the viewer draws it.
 """
@@ -86,19 +86,19 @@ class ReviewRun:
 def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
     """Read every review under ``reviews/`` with its adversary reviews.
 
-    Reviews are ordered by tool, part and folder name.
+    Reviews are ordered by tool, run and folder name.
 
     Raises:
-        QpdaError: If a report is invalid, or its tool or part disagrees with its folder.
+        QpdaError: If a report is invalid, or its tool or run disagrees with its folder.
     """
     runs: list[ReviewRun] = []
     for report in sorted((root / "reviews").glob(f"*/*/*/{REPORT_FILE}")):
         review = load_review(report, partlist)
-        _check_place(report, root, review.tool, review.part)
+        _check_place(report, root, review.tool, review.run)
         adversaries: list[AdversaryRun] = []
         for path in sorted(report.parent.glob(f"adversary/*/{ADVERSARY_FILE}")):
             adversary = load_adversary(path, partlist)
-            _check_place(path, root, adversary.tool, adversary.part)
+            _check_place(path, root, adversary.tool, adversary.run)
             adversaries.append(AdversaryRun(path.parent.name, path.relative_to(root), adversary))
         runs.append(
             ReviewRun(
@@ -120,11 +120,11 @@ class Comparison:
     entries: tuple[ToolEntry, ...]
     profiles: dict[str, ToolProfile | None]
     runs: tuple[ReviewRun, ...]
-    """Reviews of active tools on the parts their entries include, ordered by part."""
+    """Reviews of active tools on the runs of their chapters, ordered by run."""
 
 
 def load_comparison(root: Path) -> Comparison:
-    """Read the part list, the active tool entries and their profiles, and every review.
+    """Read the chapters and runs, the active tool entries and their profiles, and every review.
 
     Raises:
         QpdaError: If any input is invalid, or reviews exist for a tool with neither an active
@@ -143,11 +143,11 @@ def load_comparison(root: Path) -> Comparison:
         raise QpdaError(f"reviews of {', '.join(unknown)} have no tool entry in tools/")
     ordered = tuple(
         run
-        for part in partlist.parts
+        for spec in partlist.runs
         for run in runs
-        if run.review.part == part.id
+        if run.review.run == spec.id
         and run.review.tool in by_tool
-        and by_tool[run.review.tool].includes_in_comparison(part.id)
+        and spec.chapter.id in by_tool[run.review.tool].chapters
     )
     return Comparison(partlist, entries, profiles, ordered)
 
@@ -175,11 +175,11 @@ def short_name(implementation: str) -> str:
     return flat if len(flat) <= SHORT_LENGTH else flat[:SHORT_LENGTH].rstrip() + "…"
 
 
-def _check_place(path: Path, root: Path, tool: str, part: str) -> None:
-    folder_tool, folder_part = path.relative_to(root).parts[1:3]
-    if (tool, part) != (folder_tool, folder_part):
+def _check_place(path: Path, root: Path, tool: str, run: str) -> None:
+    folder_tool, folder_run = path.relative_to(root).parts[1:3]
+    if (tool, run) != (folder_tool, folder_run):
         raise QpdaError(
-            f"{path}: reports on {tool}/{part} but is filed under {folder_tool}/{folder_part}"
+            f"{path}: reports on {tool}/{run} but is filed under {folder_tool}/{folder_run}"
         )
 
 

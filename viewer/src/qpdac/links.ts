@@ -1,5 +1,5 @@
 // Where the viewer links to: the guides and report pages under docs/, the round zips under
-// rounds/, the rOpenSci standards, and files of this repository on GitHub.
+// rounds/, the standards' text, and files of this repository on GitHub.
 
 import type { Standard } from './types.js'
 
@@ -29,9 +29,10 @@ export function repositoryFile (repository: string, commit: string | null, path:
   return `${repository}/blob/${commit ?? 'main'}/${path}`
 }
 
-/** Where a standard's text is: its line in this repository, e.g. `standards/general.md#L60`. */
-export function standardSource (repository: string, commit: string | null, standard: Standard): string {
-  const [path = '', line = ''] = standard.location.split('#')
+/** Where a standard's, section's or chapter's text is: its line in this repository, e.g.
+ * `config/standards/general.md#L60`. */
+export function standardSource (repository: string, commit: string | null, item: Pick<Standard, 'location'>): string {
+  const [path = '', line = ''] = item.location.split('#')
   return `${repositoryFile(repository, commit, path)}#${line}`
 }
 

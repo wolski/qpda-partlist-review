@@ -1,7 +1,7 @@
 import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { repositoryFile } from '../links.js'
-import { catalogFeatures, catalogTerms } from '../projections/catalog.js'
+import { catalogFeatures, catalogTerms, featureSections } from '../projections/catalog.js'
 import type { CatalogFeature } from '../projections/catalog.js'
 import { featureClassMark, referenceLinks } from '../render/feature-class.js'
 import { routeHash } from '../routes.js'
@@ -9,8 +9,8 @@ import type { Export, Route } from '../types.js'
 
 type CatalogRoute = Extract<Route, { view: 'catalog' }>
 
-/** The search, part filter and the YAML shown per part; kept by the shell across renders. */
-export interface CatalogState { query: string; part: string; setQuery: (query: string) => void; setPart: (part: string) => void }
+/** The search and section filter; kept by the shell across renders. */
+export interface CatalogState { query: string; section: string; setQuery: (query: string) => void; setSection: (section: string) => void }
 
 /** The anchor id of a term's entry. */
 export function termAnchor (snapshot: string, id: string): string {
@@ -34,7 +34,7 @@ function featureRow ({ feature, references }: CatalogFeature): TemplateResult {
 /** Feature rows with their PSI references, or the PSI terms, filtered by a search. */
 export function catalogView (data: Export, route: CatalogRoute, state: CatalogState): TemplateResult {
   const query = route.term && state.query === '' ? route.term.id : state.query
-  const sections = route.mode === 'features' ? catalogFeatures(data, query, state.part) : []
+  const sections = route.mode === 'features' ? catalogFeatures(data, query, state.section) : []
   const terms = route.mode === 'terms' ? catalogTerms(data, query) : []
   const count = route.mode === 'features'
     ? sections.reduce((total, section) => total + section.features.length, 0)
@@ -50,9 +50,11 @@ export function catalogView (data: Export, route: CatalogRoute, state: CatalogSt
         <label>Search <input type="search" placeholder="Method, definition or term ID" .value=${query}
           @input=${(event: Event) => { state.setQuery((event.currentTarget as HTMLInputElement).value) }}></label>
         ${route.mode === 'features'
-          ? html`<label>Part <select @change=${(event: Event) => { state.setPart((event.currentTarget as HTMLSelectElement).value) }}>
-              <option value="" ?selected=${state.part === ''}>All parts</option>
-              ${data.parts.map(part => html`<option value=${part.id} ?selected=${state.part === part.id}>${part.title}</option>`)}
+          ? html`<label>Section <select @change=${(event: Event) => { state.setSection((event.currentTarget as HTMLSelectElement).value) }}>
+              <option value="" ?selected=${state.section === ''}>All sections</option>
+              ${featureSections(data).map(group => html`<optgroup label=${group.chapter.title}>
+                ${group.sections.map(section => html`<option value=${section.id} ?selected=${state.section === section.id}>${section.id} · ${section.title}</option>`)}
+              </optgroup>`)}
             </select></label>`
           : nothing}
         <span role="status" aria-live="polite">${count} ${noun}</span>
@@ -61,9 +63,8 @@ export function catalogView (data: Export, route: CatalogRoute, state: CatalogSt
       </div>
       ${route.mode === 'features'
         ? sections.map(section => html`
-          <section class="catalog-part">
-            <h2>${section.part.title}</h2>
-            <p>${section.part.covers}</p>
+          <section class="catalog-section">
+            <h2>${section.section.id} · ${section.section.title}</h2>
             <div class="table-scroll">
               <table class="plain">
                 <thead><tr><th scope="col">Feature</th><th scope="col">What to look for</th><th scope="col">PSI references</th><th scope="col">Class</th></tr></thead>

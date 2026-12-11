@@ -1,5 +1,5 @@
 site_name: Quantitative Proteomics Downstream Analysis Comparison (QPDAC)
-site_description: Guides and review reports of an agentic, part-by-part comparison of tools for quantitative proteomics downstream analysis.
+site_description: Guides and review reports of an agentic comparison of tools for quantitative proteomics downstream analysis against chapters of standards.
 repo_url: https://github.com/wolski/qpda-partlist-review
 repo_name: wolski/qpda-partlist-review
 docs_dir: site-src
@@ -17,10 +17,6 @@ theme:
 # Published under docs/ of the site; the comparison viewer is one folder up.
 nav:
   - Guides: index.md
-  - The form:
-      - "rOpenSci standards: general": ropensci-general.md
-      - "rOpenSci standards: exploratory data analysis": ropensci-eda.md
-      - "rOpenSci standards: regression": ropensci-regression.md
   - How it is done:
       - Running reviews: running.md
       - Tool entry: tool-entry.md

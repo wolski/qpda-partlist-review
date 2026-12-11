@@ -16,7 +16,7 @@ from support import DATA, FAKE_HARNESS, FAKE_R_LIBS_USER, REPO_ROOT, make_execut
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
     """Return a writable copy of the synthetic repository in ``tests/data/repo``, with the real
-    part-list schema ``config/schema.sql``."""
+    schema ``config/schema.sql``."""
     target = tmp_path / "repo"
     shutil.copytree(DATA / "repo", target)
     shutil.copy(REPO_ROOT / "config/schema.sql", target / "config/schema.sql")

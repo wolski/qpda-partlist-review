@@ -291,10 +291,10 @@ def test_review_run_with_fake_claude(
     assert info.duration_s >= 0
 
 
-def test_run_produces_report_for_part_excluded_from_comparison(
+def test_run_produces_report_for_an_excluded_section(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP1]\npapers:")
     report = repo / ALPHA_RUN / "report.md"
     _fake_report(tmp_path, report, monkeypatch)
     report.unlink()
@@ -398,14 +398,14 @@ def test_review_with_wrong_resolved_commit_is_rejected_before_saving(
     assert not (repo / ALPHA_RUN.parent / "claude-code-new-model").exists()
 
 
-def test_review_checks_only_component_pins_for_the_part(
+def test_review_checks_only_component_pins_for_the_run(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     replace_in(
         repo / "tools/alpha.yaml",
         "papers:",
         "  - name: uiapp\n    repository: https://example.org/uiapp\n    version: v1.0\n"
-        "    licence: MIT\n    language: R\n    parts: [ui]\npapers:",
+        "    licence: MIT\n    language: R\n    sections: [QP2]\npapers:",
     )
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     result = run(

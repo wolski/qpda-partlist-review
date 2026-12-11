@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: proteopy
 title: ProteoPy
-excluded_parts: [technical_effects, ui]
+chapters: [general, eda, regression, unsupervised, qp]
+excluded_sections: [QP6, QP10]
 components:
   - name: proteopy
     repository: https://github.com/UKHD-NP/proteopy

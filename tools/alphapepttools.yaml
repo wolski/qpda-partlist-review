@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: alphapepttools
 title: AlphaPeptTools
-excluded_parts: [summarisation, ui]
+chapters: [general, regression, qp]
+excluded_sections: [QP4, QP10]
 components:
   - name: alphapepttools
     repository: https://github.com/MannLabs/alphapepttools
@@ -13,6 +14,6 @@ components:
     version: v1.8.1
     licence: Apache-2.0
     language: Python
-    parts: [io]
+    sections: [QP1]
 papers:
   - doi: 10.64898/2026.09.11.750886

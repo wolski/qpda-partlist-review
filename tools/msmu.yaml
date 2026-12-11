@@ -1,6 +1,7 @@
-schema: 1
+schema: 2
 tool: msmu
 title: mSMU
+chapters: [general, eda, regression, unsupervised, qp]
 components:
   - name: msmu
     repository: https://github.com/bertis-informatics/msmu

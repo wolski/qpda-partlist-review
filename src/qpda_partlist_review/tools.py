@@ -16,13 +16,19 @@ from qpda_partlist_review.fields import (
     texts,
     unique,
 )
-from qpda_partlist_review.partlist import load_partlist
+from qpda_partlist_review.partlist import Partlist, Run, load_partlist
 
 TOOLS_DIR = "tools"
 """Folder of the tool entries, relative to the repository root."""
 
 ARCHIVED_TOOLS_DIR = f"{TOOLS_DIR}/archived"
 """Tool entries kept for provenance after removal from the review grid."""
+
+TOOL_SCHEMA = 2
+"""Tool entry schema: chapters, excluded sections and component sections."""
+
+REQUIRED_CHAPTER = "general"
+"""The chapter every tool is reviewed in."""
 
 
 @dataclass(frozen=True)
@@ -34,26 +40,33 @@ class Component:
     version: str
     licence: str
     language: str
-    parts: tuple[str, ...] | None = None
+    sections: tuple[str, ...] | None = None
+    """The sections the component is read for; None: every run."""
 
 
 @dataclass(frozen=True)
 class ToolEntry:
-    """The configured repositories, comparison scope and papers for a tool."""
+    """The configured repositories, chapters, excluded sections and papers for a tool."""
 
     tool: str
     title: str
     components: tuple[Component, ...]
     papers: tuple[str, ...]
-    excluded_parts: tuple[str, ...] = ()
+    chapters: tuple[str, ...]
+    """The chapters the tool is reviewed in; ``general`` is always one."""
+    excluded_sections: tuple[str, ...] = ()
+    """Sections the tool leaves out: still reviewed, but left out of its scores."""
 
-    def includes_in_comparison(self, part: str) -> bool:
-        """Return whether the comparison includes this part for the tool."""
-        return part not in self.excluded_parts
+    def runs(self, partlist: Partlist) -> tuple[Run, ...]:
+        """Return the runs of the tool's chapters, in table order."""
+        return tuple(run for run in partlist.runs if run.chapter.id in self.chapters)
 
-    def components_for(self, part: str) -> tuple[Component, ...]:
-        """Return the repositories configured for a review of this part."""
-        return tuple(c for c in self.components if c.parts is None or part in c.parts)
+    def components_for(self, run: Run) -> tuple[Component, ...]:
+        """Return the repositories read in a review of ``run``."""
+        sections = set(run.section_ids())
+        return tuple(
+            c for c in self.components if c.sections is None or sections.intersection(c.sections)
+        )
 
 
 def tool_path(root: Path, tool_id: str) -> Path:
@@ -78,14 +91,14 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
 
     Raises:
         QpdaError: If the entry is missing or malformed, its tool id disagrees with the file
-            name, component names repeat, scope lists refer to unknown parts, or a part
-            has no component.
+            name, component names repeat, ``chapters`` lacks ``general`` or names an unknown
+            chapter, a section list names an unknown section, or a run has no component.
     """
     path = tool_path(root, tool_id)
     where = f"{TOOLS_DIR}/{path.name}"
     data = mapping(read_yaml(path), where)
-    if integer(data, "schema", where) != 1:
-        raise QpdaError(f"{where}: unsupported schema {data['schema']!r}; expected 1")
+    if integer(data, "schema", where) != TOOL_SCHEMA:
+        raise QpdaError(f"{where}: unsupported schema {data['schema']!r}; expected {TOOL_SCHEMA}")
     entry = ToolEntry(
         tool=text(data, "tool", where),
         title=text(data, "title", where),
@@ -96,39 +109,50 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
             text(item, "doi", label)
             for item, label in mappings(data, "papers", where, optional=True)
         ),
-        excluded_parts=texts(data, "excluded_parts", where, optional=True),
+        chapters=texts(data, "chapters", where),
+        excluded_sections=texts(data, "excluded_sections", where, optional=True),
     )
     if entry.tool != tool_id:
         raise QpdaError(f"{where}: tool is {entry.tool!r}, but the file name says {tool_id!r}")
     if not entry.components:
         raise QpdaError(f"{where}.components: expected at least one repository")
     unique([component.name for component in entry.components], "component", where)
-    if entry.excluded_parts or any(component.parts is not None for component in entry.components):
-        part_ids = load_partlist(root).part_ids()
-        unique(list(entry.excluded_parts), "part id", f"{where}.excluded_parts")
-        for part in entry.excluded_parts:
-            one_of(part, part_ids, f"{where}.excluded_parts")
-        for component in entry.components:
-            for part in component.parts or ():
-                one_of(part, part_ids, f"{where}: component {component.name!r} parts")
-        uncovered = [part for part in part_ids if not entry.components_for(part)]
-        if uncovered:
-            raise QpdaError(f"{where}: no component configured for {', '.join(uncovered)}")
+    partlist = load_partlist(root)
+    unique(list(entry.chapters), "chapter", f"{where}.chapters")
+    for chapter in entry.chapters:
+        one_of(chapter, tuple(c.id for c in partlist.chapters), f"{where}.chapters")
+    if REQUIRED_CHAPTER not in entry.chapters:
+        raise QpdaError(f"{where}.chapters: must include {REQUIRED_CHAPTER!r}")
+    own_sections = tuple(
+        section.id
+        for chapter in partlist.chapters
+        if chapter.id in entry.chapters
+        for section in chapter.sections
+    )
+    unique(list(entry.excluded_sections), "section", f"{where}.excluded_sections")
+    for section in entry.excluded_sections:
+        one_of(section, own_sections, f"{where}.excluded_sections")
+    for component in entry.components:
+        for section in component.sections or ():
+            one_of(section, own_sections, f"{where}: component {component.name!r} sections")
+    uncovered = [run.id for run in entry.runs(partlist) if not entry.components_for(run)]
+    if uncovered:
+        raise QpdaError(f"{where}: no component configured for {', '.join(uncovered)}")
     return entry
 
 
 def _component(data: dict[str, object], where: str) -> Component:
-    parts = None
-    if "parts" in data:
-        parts = texts(data, "parts", where)
-        if not parts:
-            raise QpdaError(f"{where}.parts: expected at least one part id")
-        unique(list(parts), "part id", f"{where}.parts")
+    sections = None
+    if "sections" in data:
+        sections = texts(data, "sections", where)
+        if not sections:
+            raise QpdaError(f"{where}.sections: expected at least one section id")
+        unique(list(sections), "section", f"{where}.sections")
     return Component(
         name=text(data, "name", where),
         repository=text(data, "repository", where),
         version=text(data, "version", where),
         licence=text(data, "licence", where),
         language=text(data, "language", where),
-        parts=parts,
+        sections=sections,
     )

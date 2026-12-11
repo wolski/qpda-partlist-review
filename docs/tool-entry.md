@@ -3,24 +3,27 @@
 A tool entry, `tools/<tool>.yaml`, defines the comparison scope, tells `qpda clone` what to check out and lists the papers to count citations for. The reviews fill the [feature rows](https://github.com/wolski/qpda-partlist-review/blob/main/config/features.tsv) with links to the code.
 
 ```yaml
-schema: 1
+schema: 2
 tool: <id, lowercase, e.g. prolfqua>
 title: <display name, e.g. prolfqua + prolfquapp>
-excluded_parts: [normalisation]  # optional; omit these parts from the comparison and scores
+chapters: [general, regression, qp]  # the chapters the tool is reviewed in; general is required
+excluded_sections: [QP10]  # optional; reviewed, but left out of the tool's scores
 components:
   - name: <component name>
     repository: <public git URL>
     version: <tag or full commit SHA>
     licence: <SPDX identifier>
     language: <R | Python | ...>
-    parts: [io]  # optional; part IDs that receive this repository
+    sections: [QP1]  # optional; read only in runs that cover these sections
 papers:
   - doi: <DOI of a paper describing the tool>
 ```
 
-A tool can have several components, for example a library and the application built on it. Omit `parts` to include a repository in every review for that tool. Use `parts` to include it only in the listed part reviews. AlphaPeptTools includes AlphaBase in its IO review so the reviewer can trace the readers called by AlphaPeptTools. Each part needs at least one repository.
+`chapters` lists the chapters of standards the tool is reviewed in, from [config/chapters.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/chapters.tsv): `general` for every tool, and `eda`, `regression`, `unsupervised` and `qp` where they fit, as an rOpenSci package chooses its categories. The tool gets every run of these chapters ([config/runs.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/runs.tsv)).
 
-Use `excluded_parts` with IDs from [config/parts.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/parts.tsv) when an entire category falls outside the tool's scope. The export marks those parts out of scope and omits their findings from the comparison and scores. The review grid skips those parts; a single review can still be run by naming its report. Reports already written for them stay available at their original URLs. Omit `excluded_parts` to include every part in the comparison.
+`excluded_sections` lists sections, from [config/sections.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/sections.tsv), that fall outside the tool's scope, for example QP10 UI for a library without an interface. The reviewing agents never see it: they judge every standard of every section. The viewer shows the verdicts of excluded sections marked as excluded and leaves them out of the tool's scores.
+
+A tool can have several components, for example a library and the application built on it. Omit `sections` to include a repository in every review for that tool. Use `sections` to include it only in the runs that cover the listed sections. AlphaPeptTools includes AlphaBase in its data preparation run, which covers QP1 IO, so the reviewer can trace the readers called by AlphaPeptTools. Each run needs at least one repository.
 
 Open **Tool configurations** in the comparison viewer, then select a tool to see its current setup and its YAML. Individual reports record the repositories and commits used for that run.
 

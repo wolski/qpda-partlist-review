@@ -1,9 +1,9 @@
-"""Rendering of a run's self-contained prompt: the task, then the skill inlined for one part.
+"""Rendering of a review's self-contained prompt: the task, then the skill inlined for one run.
 
 The prompt holds everything the agent reads besides the code: the task from ``prompts/``, the
-skill's ``SKILL.md``, the part's section of the part list, the text of each of the part's
-standards, and the report template. An adversary prompt adds the reviewed report,
-its prompt check, the scope to check and a digest of the reviewed session.
+skill's ``SKILL.md``, the run's block of the runs reference, the chapter's intro and the full
+text of each of the run's sections, and the report template. An adversary prompt adds the
+reviewed report, its prompt check, the scope to check and a digest of the reviewed session.
 """
 
 from __future__ import annotations
@@ -12,17 +12,18 @@ import json
 from pathlib import Path
 from typing import Literal
 
+from qpda_partlist_review.chapters import read_chapter
 from qpda_partlist_review.check import SESSION_FILE, check_prompt
 from qpda_partlist_review.clones import SOURCE_DIR, Clone, load_clones
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import Part, load_partlist
+from qpda_partlist_review.partlist import Run, load_partlist
 from qpda_partlist_review.reports import REPORT_FILE, load_review
 from qpda_partlist_review.sessions import tool_calls
-from qpda_partlist_review.sync import part_reference
+from qpda_partlist_review.sync import RUNS_REFERENCE, run_reference
 from qpda_partlist_review.tools import load_tool, tool_ids
 
 type PromptKind = Literal["review", "adversary"]
-"""The two kinds of run: a part review, or an adversary review of a part review."""
+"""The two kinds of review: a review of a run, or an adversary review of such a review."""
 
 PROMPTS_DIR = "prompts"
 """Folder of the task templates, relative to the repository root."""
@@ -42,8 +43,8 @@ TEMPLATE_FILES: dict[PromptKind, str] = {
 }
 """Report template per kind of run, relative to the skill folder."""
 
-PARTLIST_REFERENCE = "references/partlist.md"
-"""The skill's part list, of which the prompt holds the run's part."""
+RUNS_REFERENCE_PATH = f"references/{RUNS_REFERENCE}"
+"""The skill's list of runs, of which the prompt holds the reviewed run's block."""
 
 
 def prompt_kind(value: str) -> PromptKind:
@@ -74,61 +75,62 @@ def components_block(clones: tuple[Clone, ...]) -> str:
 
 
 def render_prompt(
-    root: Path, kind: PromptKind, tool: str, part: str, reviewed: Path | None = None
+    root: Path, kind: PromptKind, tool: str, run: str, reviewed: Path | None = None
 ) -> str:
-    """Render the whole prompt of one run.
+    """Render the whole prompt of one review.
 
-    The prompt depends only on the repository, the tool's clones and, for an adversary run, the
-    reviewed run, so every model reviewing a tool and part gets the same text.
+    The prompt depends only on the repository, the tool's clones and, for an adversary review,
+    the reviewed one, so every model reviewing a tool and run gets the same text.
 
     Args:
         root: Repository root.
         kind: "review" or "adversary".
         tool: Tool id.
-        part: Part id.
-        reviewed: Adversary runs: the reviewed run's folder, with ``report.md``, ``prompt.md``
-            and ``session.jsonl``; None for a review.
+        run: Run id.
+        reviewed: Adversary reviews: the reviewed review's folder, with ``report.md``,
+            ``prompt.md`` and ``session.jsonl``; None for a review.
 
     Returns:
-        The task, then the skill's files as ``<file>`` elements and the cited standards; for an
-        adversary run also the reviewed report, its prompt check, the scope and the session digest.
+        The task, the skill's files as ``<file>`` elements, the chapter's intro as a
+        ``<chapter>`` element and each of the run's sections as a ``<section>`` element; for an
+        adversary review also the reviewed report, its prompt check, the scope and the session
+        digest.
 
     Raises:
-        QpdaError: If a template, the tool entry, a clone or the reviewed run is missing or
-            invalid, or the part is unknown.
+        QpdaError: If a template, the tool entry, a clone or the reviewed review is missing or
+            invalid, or the run is unknown.
     """
     if (kind == "adversary") != (reviewed is not None):
         raise QpdaError("an adversary prompt needs the reviewed run, and a review prompt none")
     template_path = root / PROMPTS_DIR / PROMPT_FILES[kind]
     if not template_path.is_file():
         raise QpdaError(f"{template_path}: file not found")
-    partlist = load_partlist(root)
-    part_spec = partlist.part(part)
-    clones = load_clones(root, tool, load_tool(root, tool).components_for(part))
+    run_spec = load_partlist(root).run(run)
+    clones = load_clones(root, tool, load_tool(root, tool).components_for(run_spec))
     task = (
         template_path.read_text(encoding="utf-8")
         .replace("{tool}", tool)
-        .replace("{part}", part)
+        .replace("{run}", run)
         .replace("{components}", components_block(clones))
     )
     skill = root / SKILLS_DIR / SKILL_NAMES[kind]
     blocks = [
         task.strip(),
         _file("SKILL.md", _without_front_matter(_read(skill / "SKILL.md"))),
-        _file(PARTLIST_REFERENCE, part_reference(part_spec), f' part="{part}"'),
-        *_standards(root, part_spec),
+        _file(RUNS_REFERENCE_PATH, run_reference(run_spec), f' run="{run}"'),
+        *_chapter_blocks(root, run_spec),
         _file(TEMPLATE_FILES[kind], _read(skill / TEMPLATE_FILES[kind])),
     ]
     if reviewed is not None:
-        blocks += _reviewed_run(root, tool, part, reviewed)
+        blocks += _reviewed_run(root, tool, run, reviewed)
     return "\n\n".join(blocks) + "\n"
 
 
 def write_prompts(root: Path, folder: Path) -> list[Path]:
-    """Write the review prompt of every tool and part in the comparison to ``<folder>/<tool>/<part>.md``.
+    """Write the review prompt of every tool and run to ``<folder>/<tool>/<run>.md``.
 
-    Parts a tool entry excludes are left out. The prompts can be read before a review grid; the
-    runner renders the same text at the start of each run.
+    Each tool gets the runs of its chapters. The prompts can be read before a review grid; the
+    runner renders the same text at the start of each review.
 
     Returns:
         The files written.
@@ -137,13 +139,12 @@ def write_prompts(root: Path, folder: Path) -> list[Path]:
         QpdaError: As :func:`render_prompt`, for example if a tool has no clones yet.
     """
     written: list[Path] = []
-    parts = load_partlist(root).part_ids()
+    partlist = load_partlist(root)
     for tool in tool_ids(root):
-        entry = load_tool(root, tool)
-        for part in (part for part in parts if entry.includes_in_comparison(part)):
-            path = folder / tool / f"{part}.md"
+        for run in load_tool(root, tool).runs(partlist):
+            path = folder / tool / f"{run.id}.md"
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(render_prompt(root, "review", tool, part), encoding="utf-8")
+            path.write_text(render_prompt(root, "review", tool, run.id), encoding="utf-8")
             written.append(path)
     return written
 
@@ -165,62 +166,27 @@ def _without_front_matter(content: str) -> str:
     return content[end + len("\n---\n") :]
 
 
-def _standards(root: Path, part: Part) -> list[str]:
-    """Return one ``<standard>`` element per cited item, each top-level item once.
-
-    Each standard is read from the file and line its location names: rOpenSci's from our
-    pinned copy of their book, QPDA's own from ``config/qpda-standards.md``. A cited sub-item,
-    such as G2.14a, comes with its whole top-level item, so that its context is kept; further
-    codes cited from the same item are named in ``cited``.
-    """
-    files: dict[str, list[str]] = {}
-    items: dict[tuple[str, int], list[str]] = {}
-    for standard in part.standards:
-        path = standard.path()
-        if path not in files:
-            files[path] = (root / path).read_text(encoding="utf-8").splitlines()
-        start = _top_level_item(files[path], standard.line() - 1)
-        items.setdefault((path, start), []).append(standard.code)
-    blocks: list[str] = []
-    for (path, start), codes in items.items():
-        text = "\n".join(_item(files[path], start))
+def _chapter_blocks(root: Path, run: Run) -> list[str]:
+    """Return the chapter's intro and the full text of each of the run's sections."""
+    text = read_chapter(root, run.chapter.path())
+    blocks = [
+        f'<chapter id="{run.chapter.id}" source="{run.chapter.location}">\n'
+        f"{text.intro()}\n</chapter>"
+    ]
+    for section in run.sections:
+        index = next(i for i, found in enumerate(text.sections) if found.line == section.line())
         blocks.append(
-            f'<standard cited="{", ".join(codes)}" source="{path}#L{start + 1}">\n{text}\n</standard>'
+            f'<section id="{section.id}" source="{section.location}">\n'
+            f"{text.section(index)}\n</section>"
         )
     return blocks
 
 
-def _indent(line: str) -> int:
-    return len(line) - len(line.lstrip())
-
-
-def _top_level_item(lines: list[str], index: int) -> int:
-    while not lines[index].startswith("- "):
-        index -= 1
-    return index
-
-
-def _item(lines: list[str], start: int) -> list[str]:
-    """Return a list item with its continuation lines and sub-items."""
-    indent = _indent(lines[start])
-    end = start + 1
-    while end < len(lines):
-        if lines[end].strip():
-            if _indent(lines[end]) <= indent:
-                break
-        else:
-            following = next((line for line in lines[end + 1 :] if line.strip()), "")
-            if _indent(following) <= indent:
-                break
-        end += 1
-    return lines[start:end]
-
-
-def _reviewed_run(root: Path, tool: str, part: str, reviewed: Path) -> list[str]:
+def _reviewed_run(root: Path, tool: str, run: str, reviewed: Path) -> list[str]:
     report = reviewed / REPORT_FILE
     review = load_review(report, load_partlist(root))
-    if (review.tool, review.part) != (tool, part):
-        raise QpdaError(f"{report}: reviews {review.tool}/{review.part}, not {tool}/{part}")
+    if (review.tool, review.run) != (tool, run):
+        raise QpdaError(f"{report}: reviews {review.tool}/{review.run}, not {tool}/{run}")
     scope = {
         "reviewed_report": {"harness": review.harness, "model": review.model},
         "standard_codes": [verdict.standard for verdict in review.verdicts],

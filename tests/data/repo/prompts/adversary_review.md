@@ -1,7 +1,7 @@
 Check one review report with the qpda-adversary-review skill, which follows.
 
 Tool: {tool}
-Part: {part}
+Run: {run}
 Components, each a read-only copy at the given commit:
 {components}
 

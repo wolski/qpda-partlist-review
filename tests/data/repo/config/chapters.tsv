@@ -1,0 +1,3 @@
+id	title	short_title	prefix	source	location
+general	General standards (synthetic)	General	G	rOpenSci	config/standards/general.md#L1
+qp	QPDA standards (synthetic)	QP	QP	QPDA	config/standards/qp.md#L1

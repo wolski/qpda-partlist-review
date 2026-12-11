@@ -1,0 +1,36 @@
+id	chapter	title	location
+G1	general	Documentation	config/standards/general.md#L58
+G2	general	Input Structures	config/standards/general.md#L162
+G3	general	Algorithms	config/standards/general.md#L396
+G4	general	Output Structures	config/standards/general.md#L441
+G5	general	Testing	config/standards/general.md#L447
+EA1	eda	Documentation Standards	config/standards/eda.md#L74
+EA2	eda	Input Data	config/standards/eda.md#L98
+EA3	eda	Analytic Algorithms	config/standards/eda.md#L198
+EA4	eda	Return Results / Output Data	config/standards/eda.md#L216
+EA5	eda	Visualization and Summary Output	config/standards/eda.md#L230
+EA6	eda	Testing	config/standards/eda.md#L289
+RE1	regression	Input data structures and validation	config/standards/regression.md#L75
+RE2	regression	Pre-processing and Variable Transformation	config/standards/regression.md#L116
+RE3	regression	Algorithms	config/standards/regression.md#L148
+RE4	regression	Return Results	config/standards/regression.md#L166
+RE5	regression	Documentation	config/standards/regression.md#L261
+RE6	regression	Visualization	config/standards/regression.md#L271
+RE7	regression	Testing	config/standards/regression.md#L294
+UL1	unsupervised	Input Data Structures and Validation	config/standards/unsupervised.md#L50
+UL2	unsupervised	Pre-processing and Variable Transformation	config/standards/unsupervised.md#L178
+UL3	unsupervised	Algorithms	config/standards/unsupervised.md#L207
+UL4	unsupervised	Return Results	config/standards/unsupervised.md#L350
+UL5	unsupervised	Documentation	config/standards/unsupervised.md#L392
+UL6	unsupervised	Visualization	config/standards/unsupervised.md#L394
+UL7	unsupervised	Testing	config/standards/unsupervised.md#L412
+QP1	qp	IO	config/standards/qp.md#L9
+QP2	qp	Filtering	config/standards/qp.md#L18
+QP3	qp	Normalisation	config/standards/qp.md#L32
+QP4	qp	Summarisation	config/standards/qp.md#L41
+QP5	qp	Missing values	config/standards/qp.md#L50
+QP6	qp	Technical effects	config/standards/qp.md#L64
+QP7	qp	Differential expression	config/standards/qp.md#L78
+QP8	qp	Transparency	config/standards/qp.md#L97
+QP9	qp	Workflow	config/standards/qp.md#L110
+QP10	qp	UI	config/standards/qp.md#L119

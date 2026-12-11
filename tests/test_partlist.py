@@ -1,4 +1,4 @@
-"""Tests for reading the part-list manifest and its tables, declared in config/schema.sql."""
+"""Tests for reading the manifest and the tables of chapters, sections, standards and runs."""
 
 from __future__ import annotations
 
@@ -12,23 +12,27 @@ from qpda_partlist_review.partlist import find_root, load_partlist
 from support import MEDIAN_ROW, REPO_ROOT, median_row, replace_in
 
 
-def test_load_partlist_reads_parts_standards_and_features(repo: Path) -> None:
+def test_load_partlist_reads_chapters_runs_and_features(repo: Path) -> None:
     partlist = load_partlist(repo)
-    assert partlist.part_ids() == ("normalisation", "ui")
-    normalisation = partlist.part("normalisation")
-    assert normalisation.standard_codes() == ("G1.0", "G1.3", "NRM-PRV-RAW", "NRM-UNC-REPORT")
-    g10, _, raw, _ = normalisation.standards
-    assert (g10.source, g10.path(), g10.line()) == ("rOpenSci", "standards/general.md", 3)
-    assert (raw.source, raw.path(), raw.line()) == ("QPDA", "config/qpda-standards.md", 9)
+    assert [chapter.id for chapter in partlist.chapters] == ["general", "qp"]
+    assert partlist.run_ids() == ("general", "normalisation", "ui")
+    normalisation = partlist.run("normalisation")
+    assert (normalisation.chapter.id, normalisation.section_ids()) == ("qp", ("QP1",))
+    assert normalisation.standard_codes() == ("QP1.0", "QP1.1", "QP1.2", "QP1.3")
+    raw = normalisation.standards()[2]
+    assert (raw.section, raw.path(), raw.line()) == ("QP1", "config/standards/qp.md", 13)
     assert raw.label == "Retention of unnormalised values"
-    assert normalisation.features[0].prepaired_row == "Normalisation method choice"
-    assert normalisation.features[1].prepaired_row is None
-    assert partlist.part("ui").features == ()
+    choice, median = normalisation.features()
+    assert (choice.prepaired_row, median.prepaired_row) == ("Normalisation method choice", None)
+    assert partlist.run("ui").features() == ()
+    assert partlist.chapter("qp").sections[1].title == "UI"
     assert partlist.standards_source.files == ("standards/general.Rmd",)
     assert [table.name for table in partlist.tables] == [
-        "parts",
+        "chapters",
+        "sections",
         "standards",
-        "part_standards",
+        "runs",
+        "run_sections",
         "features",
         "feature_terms",
     ]
@@ -36,14 +40,21 @@ def test_load_partlist_reads_parts_standards_and_features(repo: Path) -> None:
 
 def test_real_partlist_is_valid() -> None:
     partlist = load_partlist(REPO_ROOT)
-    assert all(part.standards for part in partlist.parts)
-    sources = {standard.source for part in partlist.parts for standard in part.standards}
-    assert sources == {"rOpenSci", "QPDA"}
+    assert [chapter.id for chapter in partlist.chapters] == [
+        "general",
+        "eda",
+        "regression",
+        "unsupervised",
+        "qp",
+    ]
+    assert (len(partlist.sections()), len(partlist.standards()), len(partlist.runs)) == (35, 199, 8)
+    assert [len(run.standards()) for run in partlist.runs] == [35, 33, 34, 48, 33, 5, 7, 4]
+    assert [len(run.features()) for run in partlist.runs] == [0, 0, 0, 0, 0, 51, 33, 17]
 
 
 def test_feature_metadata_resolves_to_the_pinned_catalog() -> None:
     partlist = load_partlist(REPO_ROOT)
-    feature = next(f for f in partlist.part("summarisation").features if f.id == "maxlfq")
+    feature = next(f for f in partlist.run("data_preparation").features() if f.id == "maxlfq")
     assert (
         feature.description
         == "Summarises peptide intensities into protein abundances using MaxLFQ."
@@ -61,7 +72,7 @@ def test_feature_rows_carry_a_class_caution_and_references(repo: Path) -> None:
         MEDIAN_ROW,
         median_row("disputed", "Assumes few changes.", "10.1/x; 10.1/y"),
     )
-    choice, median = load_partlist(repo).part("normalisation").features
+    choice, median = load_partlist(repo).run("normalisation").features()
     assert (choice.id, choice.feature_class, choice.caution) == (
         "normalisation_choice",
         "standard",
@@ -91,56 +102,65 @@ def test_invalid_feature_class_is_rejected(
 @pytest.mark.parametrize(
     ("file", "old", "new", "message"),
     [
-        ("partlist.yaml", "schema: 3", "schema: 2", "unsupported schema 2"),
-        ("partlist.yaml", "schema: 3", "schema: one", "expected an integer"),
+        ("partlist.yaml", "schema: 4", "schema: 3", "unsupported schema 3"),
+        ("partlist.yaml", "schema: 4", "schema: one", "expected an integer"),
         (
-            "parts.tsv",
-            "ui\tUI",
-            "normalisation\tUI",
-            r"parts\.tsv:3: UNIQUE constraint failed: parts\.id",
+            "chapters.tsv",
+            "qp\tQPDA",
+            "general\tQPDA",
+            r"chapters\.tsv:3: UNIQUE constraint failed: chapters\.id",
+        ),
+        ("chapters.tsv", "\tQP\tQP\t", "\tQP\tG\t", "UNIQUE constraint failed: chapters.prefix"),
+        ("chapters.tsv", "\tQPDA\tconfig", "\tCRAN\tconfig", "CHECK constraint failed: source IN"),
+        (
+            "sections.tsv",
+            "QP2\tqp\tUI",
+            "QP2\tqp\t",
+            r"sections\.tsv:4: NOT NULL constraint failed: sections\.title",
         ),
         (
-            "parts.tsv",
-            "ui\tUI\t",
-            "ui\t\t",
-            r"parts\.tsv:3: NOT NULL constraint failed: parts\.title",
+            "sections.tsv",
+            "QP2\tqp",
+            "QP2\tnowhere",
+            r"sections\.tsv:4: chapter 'nowhere' is not in chapters",
         ),
         (
             "standards.tsv",
-            "G1.3\trOpenSci",
-            "G1.0\trOpenSci",
-            r"standards\.tsv:3: UNIQUE constraint failed: standards\.code",
+            "QP1.1\tQP1",
+            "QP1.0\tQP1",
+            r"standards\.tsv:5: UNIQUE constraint failed: standards\.code",
         ),
-        ("standards.tsv", "G1.3\trOpenSci", "G1.3\tCRAN", "CHECK constraint failed: source IN"),
         (
             "standards.tsv",
-            "standards/general.md#L4",
+            "config/standards/general.md#L8",
             "",
             r"standards\.tsv:3: NOT NULL constraint failed: standards\.location",
         ),
         (
-            "part_standards.tsv",
-            "ui\tUI-REP-EXPORT",
-            "nowhere\tUI-REP-EXPORT",
-            r"part_standards\.tsv:6: part 'nowhere' is not in parts",
+            "standards.tsv",
+            "QP2.0\tQP2",
+            "QP2.0\tQP1",
+            r"standards\.tsv:8: QP2\.0 is not a standard of section QP1",
+        ),
+        ("runs.tsv", "ui\tqp", "ui\tnowhere", r"runs\.tsv:4: chapter 'nowhere' is not in chapters"),
+        (
+            "run_sections.tsv",
+            "ui\tQP2",
+            "general\tQP2",
+            r"run_sections\.tsv:4: section QP2 is in chapter qp, not in run general's chapter",
         ),
         (
-            "part_standards.tsv",
-            "normalisation\tG1.3",
-            "normalisation\tG9.9",
-            r"part_standards\.tsv:3: standard 'G9\.9' is not in standards",
+            "run_sections.tsv",
+            "ui\tQP2",
+            "normalisation\tQP1",
+            "UNIQUE constraint failed: run_sections",
         ),
-        (
-            "part_standards.tsv",
-            "normalisation\tG1.3",
-            "normalisation\tG1.0",
-            "UNIQUE constraint failed: part_standards",
-        ),
+        ("run_sections.tsv", "ui\tQP2\n", "", r"sections\.tsv:4: section QP2 is in no run"),
         (
             "features.tsv",
             "\tmedian centring\t",
             "\tchoice among several normalisation methods\t",
-            "UNIQUE constraint failed: features.part, features.label",
+            "UNIQUE constraint failed: features.section, features.label",
         ),
         (
             "features.tsv",
@@ -150,21 +170,21 @@ def test_invalid_feature_class_is_rejected(
         ),
         (
             "features.tsv",
-            "normalisation\tmedian_centring",
-            "nowhere\tmedian_centring",
-            r"features\.tsv:3: part 'nowhere' is not in parts",
+            "QP1\tmedian_centring",
+            "QP9\tmedian_centring",
+            r"features\.tsv:3: section 'QP9' is not in sections",
         ),
         (
             "features.tsv",
-            "normalisation\tmedian_centring\tmedian centring",
-            "normalisation\tmedian_centring\t",
+            "QP1\tmedian_centring\tmedian centring",
+            "QP1\tmedian_centring\t",
             "NOT NULL constraint failed: features.label",
         ),
         (
             "features.tsv",
-            "part\tid\t",
-            "part\tkey\t",
-            "expected the tab-separated columns part, id",
+            "section\tid\t",
+            "section\tkey\t",
+            "expected the tab-separated columns section, id",
         ),
         (
             "features.tsv",
@@ -224,9 +244,17 @@ def test_a_feature_links_each_term_once(tmp_path: Path) -> None:
         load_partlist(tmp_path)
 
 
-def test_unknown_part_names_the_known_parts(repo: Path) -> None:
-    with pytest.raises(QpdaError, match=r"unknown part 'io'.*normalisation, ui"):
-        load_partlist(repo).part("io")
+def test_unknown_run_names_the_known_runs(repo: Path) -> None:
+    with pytest.raises(QpdaError, match=r"unknown run 'io'.*general, normalisation, ui"):
+        load_partlist(repo).run("io")
+
+
+def test_feature_labels_must_not_repeat_within_a_run(repo: Path) -> None:
+    with (repo / "config/features.tsv").open("a", encoding="utf-8") as stream:
+        stream.write("QP2\tui_median\tmedian centring\t\tstandard\t\t\t\n")
+    replace_in(repo / "config/run_sections.tsv", "ui\tQP2", "normalisation\tQP2")
+    with pytest.raises(QpdaError, match=r"runs\.tsv:3: feature labels repeat.*median centring"):
+        load_partlist(repo)
 
 
 def test_find_root_walks_up_to_partlist(repo: Path) -> None:
@@ -250,14 +278,14 @@ def test_partlist_must_be_a_mapping(repo: Path) -> None:
         load_partlist(repo)
 
 
-def test_parts_table_controls_part_order(repo: Path) -> None:
-    parts = repo / "config/parts.tsv"
-    header, normalisation, ui = parts.read_text(encoding="utf-8").splitlines()
-    parts.write_text(f"{header}\n{ui}\n{normalisation}\n", encoding="utf-8")
-    assert load_partlist(repo).part_ids() == ("ui", "normalisation")
+def test_runs_table_controls_run_order(repo: Path) -> None:
+    runs = repo / "config/runs.tsv"
+    header, general, normalisation, ui = runs.read_text(encoding="utf-8").splitlines()
+    runs.write_text(f"{header}\n{ui}\n{normalisation}\n{general}\n", encoding="utf-8")
+    assert load_partlist(repo).run_ids() == ("ui", "normalisation", "general")
 
 
-@pytest.mark.parametrize("name", ["schema.sql", "part_standards.tsv"])
+@pytest.mark.parametrize("name", ["schema.sql", "run_sections.tsv"])
 def test_missing_schema_or_table_is_reported(repo: Path, name: str) -> None:
     (repo / "config" / name).unlink()
     with pytest.raises(QpdaError, match=rf"{name.replace('.', r'\.')}: file not found"):

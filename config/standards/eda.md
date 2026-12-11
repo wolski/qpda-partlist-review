@@ -1,4 +1,4 @@
-<!-- Edit the .Rmd not the .md file -->
+<!-- QPDA's version of rOpenSci's chapter standards/eda.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check; each links to its original. -->
 
 ## Exploratory Data Analysis and Summary Statistics {#standards-eda}
 
@@ -121,8 +121,8 @@ implemented via the [`dplyr` package](https://dplyr.tidyverse.org).
   uniqueness should be affirmed as a pre-processing step for all input data.*
 - [**EA2.2**]{#EA2_2} *Index columns should be explicitly identified, either:*
     - [**EA2.2a**]{#EA2_2a} *by using an appropriate class system, or*
-    - [**EA2.2b**]{#EA2_2b} *through setting an `attribute` on a table, `x`, of
-      `attr(x, "index") <- <index_col_name>`.*
+    - [**EA2.2b**]{#EA2_2b} *through setting an attribute (a metadata field) on
+      a table that records the name of its index column.* ([original](../../standards/eda.md#L124))
 
 For EDA software which either implements custom classes or explicitly sets
 attributes specifying index columns, these attributes should be used as the
@@ -136,7 +136,8 @@ basis of all table join operations, and in particular:
 EDA software designed to accept multi-tabular input should:
 
 - [**EA2.4**]{#EA2_4} *Use and demand an explicit class system for such input
-  (for example, via the [`DM` package](https://github.com/krlmlr/dm)).*
+  (for example, a data-model object that holds the tables together with the
+  keys relating them).* ([original](../../standards/eda.md#L138))
 - [**EA2.5**]{#EA2_5} *Ensure all individual tables follow the above standards
   for Index Columns*
 
@@ -223,8 +224,8 @@ applied to `integer`-type vectors return `integer` values.
 - [**EA4.1**]{#EA4_1} *EDA Software should implement parameters to enable
   explicit control of numeric precision*
 - [**EA4.2**]{#EA4_2} *The primary routines of EDA Software should return
-  objects for which default `print` and `plot` methods give sensible results.
-  Default `summary` methods may also be implemented.*
+  objects whose default printed display and default plot give sensible
+  results. A default summary may also be implemented.* ([original](../../standards/eda.md#L225))
 
 ### Visualization and Summary Output
 
@@ -248,18 +249,17 @@ applicable to visualization in general, whether static or dynamic.
     - [**EA5.0b**]{#EA5_0b} *Default colour schemes, which should be carefully
       constructed to ensure accessibility.*
 - [**EA5.1**]{#EA5_1} *Any explicit specifications of typefaces which override
-  default values provided through other packages (including the `graphics`
-  package) should consider accessibility*
+  default values provided through other packages (including the language's
+  base graphics system) should consider accessibility* ([original](../../standards/eda.md#L250))
 
 #### Summary and Screen-based Output
 
 - [**EA5.2**]{#EA5_2} *Screen-based output should never rely on default print
-  formatting of `numeric` types, rather should also use some version of
-  `round(., digits)`, `formatC`, `sprintf`, or similar functions for numeric
-  formatting according the parameter described in* **EA4.1**.
+  formatting of numeric values, rather should explicitly round or format
+  numbers to a defined number of digits according to the parameter described
+  in* **EA4.1**. ([original](../../standards/eda.md#L256))
 - [**EA5.3**]{#EA5_3} *Column-based summary statistics should always indicate
-  the `storage.mode`, `class`, or equivalent defining attribute of each
-  column.*
+  the storage type, class, or equivalent defining attribute of each column.* ([original](../../standards/eda.md#L260))
 
 An example of compliance with the latter standard is the `print.tibble` method
 of the [`tibble` package](https://tibble.tidyverse.org).
@@ -267,7 +267,7 @@ of the [`tibble` package](https://tibble.tidyverse.org).
 #### General Standards for Visualization (Static and Dynamic)
 
 - [**EA5.4**]{#EA5_4} *All visualisations should ensure values are rounded
-  sensibly (for example, via `pretty()` function).*
+  sensibly (for example, by placing axis ticks and labels at round numbers).* ([original](../../standards/eda.md#L269))
 - [**EA5.5**]{#EA5_5} *All visualisations should include units on all axes
   where such are specified or otherwise obtainable from input data or other
   routines.*
@@ -283,8 +283,8 @@ applied, which aims to maximise inter-operability between packages.
 
 - [**EA5.6**]{#EA5_6} *Any packages which internally bundle libraries used for
   dynamic visualization and which are also bundled in other, pre-existing
-  R packages, should explain the necessity and advantage of re-bundling that
-  library.*
+  packages of the same language ecosystem, should explain the necessity and
+  advantage of re-bundling that library.* ([original](../../standards/eda.md#L284))
 
 ### Testing
 
@@ -296,17 +296,17 @@ applied, which aims to maximise inter-operability between packages.
     - [**EA6.0b**]{#EA6_0b} *Dimensions of tabular objects*
     - [**EA6.0c**]{#EA6_0c} *Column names (or equivalent) of tabular objects*
     - [**EA6.0d**]{#EA6_0d} *Classes or types of all columns contained within
-      `data.frame`-type tabular objects *
-    - [**EA6.0e**]{#EA6_0e} *Values of single-valued objects; for `numeric`
-      values either using `testthat::expect_equal()` or equivalent with
-      a defined value for the `tolerance` parameter, or using `round(...,
-      digits = x)` with some defined value of `x` prior to testing equality.*
+      tabular objects* ([original](../../standards/eda.md#L298))
+    - [**EA6.0e**]{#EA6_0e} *Values of single-valued objects; for numeric
+      values either using an approximate-equality test with a defined
+      tolerance, or rounding to some defined number of digits prior to
+      testing equality.* ([original](../../standards/eda.md#L300))
 
 #### Graphical Output
 
 - [**EA6.1**]{#EA6_1} *The properties of graphical output from EDA software
-  should be explicitly tested, for example via the [`vdiffr`
-  package](https://github.com/r-lib/vdiffr) or equivalent.*
+  should be explicitly tested, for example via visual regression tests that
+  compare rendered output against stored reference images, or equivalent.* ([original](../../standards/eda.md#L307))
 
 Tests for graphical output are frequently only run as part of an extended test
 suite.

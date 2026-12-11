@@ -34,7 +34,7 @@ os.environ["PI_CODING_AGENT_DIR"] = str(Path(config["pi_agent_dir"]).expanduser(
 
 wildcard_constraints:
     tool="[a-z0-9_]+",
-    part="[a-z_]+",
+    run_id="[a-z_]+",
     label="[a-z0-9-]+",
     adv="[a-z0-9-]+",
 
@@ -50,7 +50,7 @@ rule all:
         site="build/site/index.html",
 
 
-# Reviews are expensive: inputs are ancient(), so editing a tool entry, the part list or a
+# Reviews are expensive: inputs are ancient(), so editing a tool entry, the chapters or a
 # prompt does not rerun finished reviews. Rerun deliberately with -R review or -f <report.md>.
 # qpda run checks out a tool's components itself on first use; the clones are no input here,
 # so cloning never makes finished reviews look outdated.
@@ -60,8 +60,8 @@ rule review:
         partlist=ancient("config/partlist.yaml"),
         prompt=ancient("prompts/review.md"),
     output:
-        report="reviews/{tool}/{part}/{label}/report.md",
-        session="reviews/{tool}/{part}/{label}/session.jsonl",
+        report="reviews/{tool}/{run_id}/{label}/report.md",
+        session="reviews/{tool}/{run_id}/{label}/session.jsonl",
     params:
         args=lambda wc: run_args(config, wc.label),
     resources:
@@ -69,18 +69,18 @@ rule review:
         deepseek=lambda wc: endpoint_slots(config, wc.label, "deepseek"),
         codex=lambda wc: codex_slots(config, wc.label),
     log:
-        "logs/review/{tool}/{part}/{label}.log",
+        "logs/review/{tool}/{run_id}/{label}.log",
     shell:
-        "{QPDA} run {wildcards.tool} {wildcards.part} {params.args} > {log:q} 2>&1"
+        "{QPDA} run {wildcards.tool} {wildcards.run_id} {params.args} > {log:q} 2>&1"
 
 
 rule adversary:
     input:
-        report="reviews/{tool}/{part}/{label}/report.md",
-        session="reviews/{tool}/{part}/{label}/session.jsonl",
+        report="reviews/{tool}/{run_id}/{label}/report.md",
+        session="reviews/{tool}/{run_id}/{label}/session.jsonl",
         prompt=ancient("prompts/adversary_review.md"),
     output:
-        report="reviews/{tool}/{part}/{label}/adversary/{adv}/adversary.md",
+        report="reviews/{tool}/{run_id}/{label}/adversary/{adv}/adversary.md",
     params:
         args=lambda wc: run_args(config, wc.adv),
     resources:
@@ -88,9 +88,9 @@ rule adversary:
         deepseek=lambda wc: endpoint_slots(config, wc.adv, "deepseek"),
         codex=lambda wc: codex_slots(config, wc.adv),
     log:
-        "logs/adversary/{tool}/{part}/{label}/{adv}.log",
+        "logs/adversary/{tool}/{run_id}/{label}/{adv}.log",
     shell:
-        "{QPDA} run {wildcards.tool} {wildcards.part} --kind adversary"
+        "{QPDA} run {wildcards.tool} {wildcards.run_id} --kind adversary"
         " --report {input.report:q} {params.args} > {log:q} 2>&1"
 
 

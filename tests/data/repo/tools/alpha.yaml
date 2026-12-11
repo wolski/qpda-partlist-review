@@ -1,6 +1,7 @@
-schema: 1
+schema: 2
 tool: alpha
 title: Alpha suite
+chapters: [general, qp]
 components:
   - name: alphalib
     repository: https://example.org/alpha/alphalib

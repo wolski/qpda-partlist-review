@@ -1,13 +1,13 @@
-# Manifest of the QPDA part list. The part list itself is in tables, one row per item:
-# parts.tsv, criteria.tsv, criterion_standards.tsv, standards.tsv, features.tsv and
-# feature_terms.tsv. qpda sync renders the skill references and standards pages from them.
+# Manifest of the QPDA chapters of standards. The chapters, sections, standards, runs and
+# feature rows are tables declared in schema.sql; the chapter documents are in config/standards/.
+# standards_source names the pinned rOpenSci book, vendored in standards/, that ours start from.
 
-schema: 3
+schema: 4
 standards_source:
   repository: https://github.com/ropensci/statistical-software-review-book
   commit: 13acd72dde7d7c020c8f8e40f4f58b51c410405d
   licence: CC0-1.0
-  files: [standards/general.Rmd, standards/eda.Rmd, standards/regression.Rmd]
+  files: [standards/general.Rmd, standards/eda.Rmd, standards/regression.Rmd, standards/unsupervised.Rmd]
 
 vocabularies:
   - id: psi-quant-overlap

@@ -5,7 +5,7 @@ build-backend = "uv_build"
 [project]
 name = "qpda-partlist-review"
 version = "0.1.0"
-description = "Part-by-part, adversarially reviewed comparison of quantitative proteomics downstream analysis (QPDA) tools"
+description = "Adversarially reviewed comparison of quantitative proteomics downstream analysis (QPDA) tools against chapters of standards"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

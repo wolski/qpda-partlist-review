@@ -6,13 +6,45 @@ export interface Build { commit: string | null; dirty: boolean | null; generated
 /** The pinned rOpenSci statistical software standards; our copy is in standards/ of this repository. */
 export interface StandardsSource { url: string; repository: string; commit: string }
 
-/** A standard a review judges Y, N or NA, with the line of its text in this repository:
- * rOpenSci's in our copy of the book, e.g. `standards/general.md#L60`; QPDA's own in `config/qpda-standards.md`. */
+/** A chapter of standards: rOpenSci's category (e.g. `general`) or QPDA's own (`qp`); `source` is for
+ * citation. Its heading's line in our version, e.g. `config/standards/general.md#L4`. */
+export interface Chapter {
+  id: string
+  title: string
+  /** For narrow headings. */
+  short_title: string
+  source: 'rOpenSci' | 'QPDA'
+  location: string
+  /** Section ids in document order. */
+  sections: string[]
+}
+
+/** A numbered section of a chapter (e.g. G2, QP3): its standards and the feature rows reviews look for. */
+export interface Section {
+  id: string
+  chapter: string
+  title: string
+  location: string
+  /** Codes of its standards in document order. */
+  standards: string[]
+  features: Feature[]
+}
+
+/** A standard a review judges Y, N or NA, with the line of its text in our version of its chapter,
+ * e.g. `config/standards/general.md#L60`. */
 export interface Standard {
   code: string
-  source: 'rOpenSci' | 'QPDA'
+  section: string
   label: string
   location: string
+}
+
+/** A run: a set of sections of one chapter, reviewed in one agent session. */
+export interface Run {
+  id: string
+  chapter: string
+  title: string
+  sections: string[]
 }
 
 export interface TermReference { snapshot: string; id: string; relation: string }
@@ -33,22 +65,12 @@ export interface Feature {
   terms: TermReference[]
 }
 
-/** A part-list table as its file in `config/` holds it: `rows[n]` is line n + 2 of `path`. */
+/** A table as its file in `config/` holds it: `rows[n]` is line n + 2 of `path`. */
 export interface ConfigTable {
   id: string
   path: string
   columns: string[]
   rows: string[][]
-}
-
-export interface Part {
-  id: string
-  title: string
-  label: string
-  covers: string
-  /** Codes of the standards the part is judged on, in review order. */
-  standards: string[]
-  features: Feature[]
 }
 
 export interface Term {
@@ -97,7 +119,8 @@ export interface Component {
   version: string
   licence: string
   language: string
-  parts: string[] | null
+  /** Sections the component is read for; null: every run. */
+  sections: string[] | null
   profile: ComponentProfile | null
 }
 
@@ -106,7 +129,10 @@ export interface Paper { doi: string; cited_by: number | null }
 export interface Tool {
   id: string
   title: string
-  excluded_parts: string[]
+  /** The chapters the tool is reviewed in. */
+  chapters: string[]
+  /** Sections left out of the tool's scores; still reviewed. */
+  excluded_sections: string[]
   yaml: string
   profiled_on: string | null
   papers: Paper[]
@@ -136,9 +162,11 @@ export interface Defect { summary: string; evidence: string }
 
 export interface Adversary { label: string; model: string; report: string; findings: string[] }
 
-export interface Run {
+/** One tool × run × model session: one verdict per standard of the run's sections, and the
+ * feature findings where the sections have feature rows. */
+export interface Review {
   tool: string
-  part: string
+  run: string
   label: string
   harness: string
   effort: string | null
@@ -149,13 +177,17 @@ export interface Run {
   adversaries: Adversary[]
 }
 
-/** Share Y / (Y + N + NA) of verdicts for one model (null: all models), tool and part (null: every part). */
+export interface VerdictCounts { Y: number; N: number; NA: number }
+
+/** Share Y / (Y + N + NA) of verdicts for one model (null: all models), tool and chapter (null: every
+ * chapter); verdicts on the tool's excluded sections are left out. */
 export interface Score {
   model: string | null
   tool: string
-  part: string | null
+  chapter: string | null
   ticks: number
   votes: number
+  counts: VerdictCounts
   percent: number
   level: number
 }
@@ -166,23 +198,26 @@ export interface Export {
   repository: string
   build: Build
   standards_source: StandardsSource
+  chapters: Chapter[]
+  sections: Section[]
   standards: Standard[]
-  parts: Part[]
+  runs: Run[]
   tables: ConfigTable[]
   vocabularies: Vocabulary[]
   models: Model[]
   tools: Tool[]
-  runs: Run[]
+  reviews: Review[]
   scores: Score[]
 }
 
-export type ViewId = 'overview' | 'comparison' | 'reviews' | 'tools' | 'catalog' | 'tables'
+export type ViewId = 'overview' | 'comparison' | 'reviews' | 'disagreements' | 'tools' | 'catalog' | 'tables'
 
 /** What the address names: a view and its selection. */
 export type Route =
   | { view: 'overview'; model: string | null }
-  | { view: 'comparison'; part: string; tool: string | null }
+  | { view: 'comparison'; chapter: string; tool: string | null }
   | { view: 'reviews' }
+  | { view: 'disagreements' }
   | { view: 'tools'; tool: string }
   | { view: 'catalog'; mode: 'features' | 'terms'; term: { snapshot: string; id: string } | null }
   | { view: 'tables'; table: string }

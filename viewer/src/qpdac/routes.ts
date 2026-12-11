@@ -1,11 +1,11 @@
 import type { Route } from './types.js'
 
-// The address names the view and its selection, so any view, part or tool can be shared:
-// #/overview?model=<label>, #/comparison/<part>?tool=<tool>, #/reviews, #/tools/<tool>,
-// #/catalog?view=terms&snapshot=<id>&term=<id>, #/tables/<table>.
+// The address names the view and its selection, so any view, chapter or tool can be shared:
+// #/overview?model=<label>, #/comparison/<chapter>?tool=<tool>, #/reviews, #/disagreements,
+// #/tools/<tool>, #/catalog?view=terms&snapshot=<id>&term=<id>, #/tables/<table>.
 
-/** What an address falls back to: the first part, tool and table. */
-export interface Defaults { part: string; tool: string; table: string }
+/** What an address falls back to: the first chapter, tool and table. */
+export interface Defaults { chapter: string; tool: string; table: string }
 
 /** The route an address hash names; an unknown or empty hash opens the Overview. */
 export function parseRoute (hash: string, defaults: Defaults): Route {
@@ -13,8 +13,9 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
   const [view = '', item] = path.split('/').map(decodeURIComponent)
   const query = new URLSearchParams(search)
   switch (view) {
-    case 'comparison': return { view, part: item || defaults.part, tool: query.get('tool') }
+    case 'comparison': return { view, chapter: item || defaults.chapter, tool: query.get('tool') }
     case 'reviews': return { view }
+    case 'disagreements': return { view }
     case 'tools': return { view, tool: item || defaults.tool }
     case 'tables': return { view, table: item || defaults.table }
     case 'catalog': {
@@ -38,8 +39,9 @@ function withQuery (path: string, entries: Record<string, string | null>): strin
 export function routeHash (route: Route): string {
   switch (route.view) {
     case 'overview': return withQuery('#/overview', { model: route.model })
-    case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.part)}`, { tool: route.tool })
+    case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, { tool: route.tool })
     case 'reviews': return '#/reviews'
+    case 'disagreements': return '#/disagreements'
     case 'tools': return `#/tools/${encodeURIComponent(route.tool)}`
     case 'tables': return `#/tables/${encodeURIComponent(route.table)}`
     case 'catalog':

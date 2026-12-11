@@ -1,14 +1,14 @@
-## Tool and parts
+## Tool and runs
 
 - Tool: <!-- id from tools/ -->
-- Parts in this pull request: <!-- part ids -->
+- Runs in this pull request: <!-- run ids from config/runs.tsv -->
 - Your relation to the tool: <!-- author | contributor | user | competitor -->
 
 ## Submission checklist
 
-Per report (one tool × one part):
+Per report (one tool × one run):
 
-- [ ] Report from the qpda-review skill's template; YAML header with tool, components, version, part, date, one verdict per standard of the part
+- [ ] Report from the qpda-review skill's template; YAML header with tool, components, version, run, date, one verdict per standard of the run's sections
 - [ ] Each verdict Y / N / NA, with a one-line reason and evidence links pinned to the reviewed version; NA justified in one sentence
 - [ ] Author line: person, harness, model; for a local model also the weights tag or hash and the quantisation
 - [ ] Commit of this repository's skills used
@@ -22,7 +22,7 @@ Per pull request:
 
 - [ ] One tool per pull request
 - [ ] Tool entry: repositories, pinned versions, licences, languages, paper DOIs; nothing else
-- [ ] Every part reviewed; standards that do not apply are NA
+- [ ] Every run of the tool's chapters reviewed; standards that do not apply are NA
 - [ ] New feature rows proposed by the reports added to `config/features.tsv`, then `qpda sync`
 
 Merge gate (for maintainers):

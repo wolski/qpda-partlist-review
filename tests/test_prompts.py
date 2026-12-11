@@ -1,4 +1,4 @@
-"""Tests for rendering a run's self-contained prompt."""
+"""Tests for rendering a review's self-contained prompt."""
 
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ from qpda_partlist_review.prompts import (
 from support import ALPHA_RUN, BETA_RUN, REPO_ROOT, replace_in
 
 ALPHA_TASK = """\
-Review one part of one tool with the qpda-review skill, which follows.
+Review one run of one tool with the qpda-review skill, which follows.
 
 Tool: alpha
-Part: normalisation
+Run: normalisation
 Components, each a read-only copy at the given commit:
 - alphalib: https://example.org/alpha/alphalib at v1.2.0, \
 commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678, in ./src/alphalib
@@ -33,52 +33,53 @@ Write the report to ./report.md in the current directory.
 """
 
 
-def test_review_prompt_holds_the_task_and_the_skill_for_the_part(repo: Path) -> None:
+def test_review_prompt_holds_the_task_the_skill_and_the_run(repo: Path) -> None:
     prompt = render_prompt(repo, "review", "alpha", "normalisation")
     assert prompt.startswith(ALPHA_TASK)
     assert '<file path="SKILL.md">\nFixture.\n</file>' in prompt
-    assert '<file path="references/partlist.md" part="normalisation">\n## Normalisation\n' in prompt
+    assert '<file path="references/runs.md" run="normalisation">\n## Normalisation\n' in prompt
     assert "- median centring\n</file>" in prompt
     assert "## UI" not in prompt
     assert (
-        '<standard cited="G1.0" source="standards/general.md#L3">\n- [**G1.0**]{#G1_0}'
+        '<chapter id="qp" source="config/standards/qp.md#L1">\n'
+        "## QPDA standards (synthetic)\n\nSynthetic chapter intro.\n</chapter>"
     ) in prompt
     assert (
-        '<standard cited="NRM-PRV-RAW" source="config/qpda-standards.md#L9">\n'
-        "- [**NRM-PRV-RAW**]{#NRM-PRV-RAW} *Unnormalised values are kept alongside normalised ones.*\n"
-        "  - Why: Checking a normalisation needs the values before it.\n"
-        "  - Typical N: The input matrix overwritten.\n"
-        "</standard>"
+        '<section id="QP1" source="config/standards/qp.md#L7">\n### Normalisation\n\n'
+        "Making intensities comparable across samples.\n\n"
+        "- [**QP1.0**]{#QP1_0} *The normalisation method has a primary reference.*\n"
     ) in prompt
+    assert (
+        "  - Typical Y: The raw values next to the normalised ones.\n"
+        "  - Typical N: The input matrix overwritten.\n"
+    ) in prompt
+    assert "References:" not in prompt
+    assert '<section id="QP2"' not in prompt
     assert prompt.endswith(
         '<file path="references/report-template.md">\nFixture report-template.\n</file>\n'
     )
 
 
-def test_cited_sub_items_come_with_their_top_level_item(repo: Path) -> None:
+def test_a_run_quotes_every_section_with_its_sub_items(repo: Path) -> None:
     replace_in(
-        repo / "standards/general.md",
+        repo / "config/standards/general.md",
         "- [**G1.3**]{#G1_3}",
-        "- [**G1.2**]{#G1_2} Parent item:\n  - [**G1.2a**]{#G1_2a} first\n"
-        "  - [**G1.2b**]{#G1_2b} second\n- [**G1.3**]{#G1_3}",
+        "- [**G1.2**]{#G1_2} Parent item: ([original](../../standards/general.md#L9))\n"
+        "    - [**G1.2a**]{#G1_2a} first\n- [**G1.3**]{#G1_3}",
     )
-    replace_in(
-        repo / "config/part_standards.tsv",
-        "normalisation\tG1.0\nnormalisation\tG1.3",
-        "normalisation\tG1.2a\nnormalisation\tG1.2b",
-    )
+    replace_in(repo / "config/standards.tsv", "general.md#L8", "general.md#L10")
     with (repo / "config/standards.tsv").open("a", encoding="utf-8") as table:
-        table.write("G1.2a\trOpenSci\tFirst\tstandards/general.md#L5\n")
-        table.write("G1.2b\trOpenSci\tSecond\tstandards/general.md#L6\n")
-    prompt = render_prompt(repo, "review", "alpha", "normalisation")
+        table.write("G1.2\tG1\tParent\tconfig/standards/general.md#L8\n")
+        table.write("G1.2a\tG1\tFirst\tconfig/standards/general.md#L9\n")
+    prompt = render_prompt(repo, "review", "alpha", "general")
     assert (
-        '<standard cited="G1.2a, G1.2b" source="standards/general.md#L4">\n'
+        '<section id="G1" source="config/standards/general.md#L5">\n### Documentation\n\n'
+        "- [**G1.0**]{#G1_0} Statistical software should list at least one primary reference.\n"
         "- [**G1.2**]{#G1_2} Parent item:\n"
-        "  - [**G1.2a**]{#G1_2a} first\n"
-        "  - [**G1.2b**]{#G1_2b} second\n"
-        "</standard>"
+        "    - [**G1.2a**]{#G1_2a} first\n"
+        "- [**G1.3**]{#G1_3} All statistical terminology"
     ) in prompt
-    assert "{#G1_3}" not in prompt
+    assert "original" not in prompt
 
 
 def test_adversary_prompt_adds_the_reviewed_run(repo: Path) -> None:
@@ -91,7 +92,7 @@ def test_adversary_prompt_adds_the_reviewed_run(repo: Path) -> None:
     scope = json.loads(prompt.split("<scope>\n")[1].split("\n</scope>")[0])
     assert scope == {
         "reviewed_report": {"harness": "claude-code 2.1.309", "model": "claude-opus-4-1"},
-        "standard_codes": ["G1.0", "G1.3", "NRM-PRV-RAW", "NRM-UNC-REPORT"],
+        "standard_codes": ["QP1.0", "QP1.1", "QP1.2", "QP1.3"],
         "feature_labels": [
             "choice among several normalisation methods",
             "median centring",
@@ -113,8 +114,8 @@ def test_adversary_prompt_needs_a_matching_reviewed_run(repo: Path) -> None:
         render_prompt(repo, "adversary", "alpha", "normalisation", repo / BETA_RUN)
 
 
-def test_prompt_only_includes_components_configured_for_the_part(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "    parts: [ui]\npapers:")
+def test_prompt_only_includes_components_configured_for_the_run(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "papers:", "    sections: [QP2]\npapers:")
     assert "- alphalib:" in render_prompt(repo, "review", "alpha", "normalisation")
     assert "- alphaapp:" not in render_prompt(repo, "review", "alpha", "normalisation")
     assert "- alphaapp:" in render_prompt(repo, "review", "alpha", "ui")
@@ -131,8 +132,8 @@ def test_prompt_needs_current_clones(repo: Path) -> None:
         render_prompt(repo, "review", "alpha", "normalisation")
 
 
-def test_unknown_part_is_rejected(repo: Path) -> None:
-    with pytest.raises(QpdaError, match="unknown part 'io'"):
+def test_unknown_run_is_rejected(repo: Path) -> None:
+    with pytest.raises(QpdaError, match="unknown run 'io'"):
         render_prompt(repo, "review", "alpha", "io")
 
 
@@ -145,17 +146,19 @@ def test_missing_template_is_reported(repo: Path) -> None:
         render_prompt(repo, "adversary", "alpha", "normalisation", repo / ALPHA_RUN)
 
 
-def test_write_prompts_covers_every_tool_and_part_in_the_comparison(
-    repo: Path, tmp_path: Path
-) -> None:
-    replace_in(repo / "tools/beta.yaml", "tool: beta\n", "tool: beta\nexcluded_parts: [ui]\n")
+def test_write_prompts_covers_every_run_of_each_tools_chapters(repo: Path, tmp_path: Path) -> None:
+    replace_in(repo / "tools/beta.yaml", "chapters: [general, qp]", "chapters: [general]")
+    replace_in(
+        repo / "tools/alpha.yaml", "tool: alpha\n", "tool: alpha\nexcluded_sections: [QP2]\n"
+    )
     written = write_prompts(repo, tmp_path / "prompts")
     assert [path.relative_to(tmp_path / "prompts").as_posix() for path in written] == [
+        "alpha/general.md",
         "alpha/normalisation.md",
         "alpha/ui.md",
-        "beta/normalisation.md",
+        "beta/general.md",
     ]
-    assert written[0].read_text(encoding="utf-8") == render_prompt(
+    assert written[1].read_text(encoding="utf-8") == render_prompt(
         repo, "review", "alpha", "normalisation"
     )
 
@@ -163,7 +166,7 @@ def test_write_prompts_covers_every_tool_and_part_in_the_comparison(
 def test_real_templates_have_every_placeholder() -> None:
     for name in PROMPT_FILES.values():
         template = (REPO_ROOT / "prompts" / name).read_text(encoding="utf-8")
-        for placeholder in ("{tool}", "{part}", "{components}"):
+        for placeholder in ("{tool}", "{run}", "{components}"):
             assert placeholder in template, f"{placeholder} missing in prompts/{name}"
 
 

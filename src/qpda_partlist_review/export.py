@@ -1,7 +1,8 @@
 """The comparison as data: one JSON document the viewer reads and other tools can consume.
 
-The export holds the part list, its tables as configured, the active tool entries with their profiles, every review the
-comparison shows, and the scores. The viewer draws it and computes no score of its own.
+The export holds the chapters with their sections and standards, the runs, the tables as
+configured, the active tool entries with their profiles, every review the comparison shows, and
+the scores. The viewer draws it and computes no score of its own.
 """
 
 from __future__ import annotations
@@ -22,12 +23,13 @@ from qpda_partlist_review.assemble import (
     load_comparison,
     short_name,
 )
-from qpda_partlist_review.partlist import Part, Partlist, Standard
+from qpda_partlist_review.partlist import Chapter, Partlist, Run, Section, Standard
 from qpda_partlist_review.profile import ComponentProfile, ToolProfile
+from qpda_partlist_review.reports import VERDICTS
 from qpda_partlist_review.runner import repository_state
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 4
+EXPORT_FORMAT = 5
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -67,8 +69,10 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
             "repository": partlist.standards_source.repository,
             "commit": partlist.standards_source.commit,
         },
-        "standards": [_standard(standard) for standard in partlist.standards],
-        "parts": [_part(part) for part in partlist.parts],
+        "chapters": [_chapter(chapter) for chapter in partlist.chapters],
+        "sections": [_section(section) for section in partlist.sections()],
+        "standards": [_standard(standard) for standard in partlist.standards()],
+        "runs": [_run_spec(run) for run in partlist.runs],
         "tables": [
             {
                 "id": t.name,
@@ -83,7 +87,7 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
         "tools": [
             _tool(root, entry, comparison.profiles[entry.tool]) for entry in comparison.entries
         ],
-        "runs": [_run(run) for run in comparison.runs],
+        "reviews": [_review(run) for run in comparison.runs],
         "scores": _scores(comparison),
     }
 
@@ -101,22 +105,42 @@ def write_export(root: Path, folder: Path) -> Path:
     return path
 
 
+def _chapter(chapter: Chapter) -> Json:
+    return {
+        "id": chapter.id,
+        "title": chapter.title,
+        "short_title": chapter.short_title,
+        "source": chapter.source,
+        "location": chapter.location,
+        "sections": [section.id for section in chapter.sections],
+    }
+
+
+def _run_spec(run: Run) -> Json:
+    return {
+        "id": run.id,
+        "chapter": run.chapter.id,
+        "title": run.title,
+        "sections": list(run.section_ids()),
+    }
+
+
 def _standard(standard: Standard) -> Json:
     return {
         "code": standard.code,
-        "source": standard.source,
+        "section": standard.section,
         "label": standard.label,
         "location": standard.location,
     }
 
 
-def _part(part: Part) -> Json:
+def _section(section: Section) -> Json:
     return {
-        "id": part.id,
-        "title": part.title,
-        "label": part.label(),
-        "covers": part.covers,
-        "standards": list(part.standard_codes()),
+        "id": section.id,
+        "chapter": section.chapter,
+        "title": section.title,
+        "location": section.location,
+        "standards": [standard.code for standard in section.standards],
         "features": [
             {
                 "id": feature.id,
@@ -131,7 +155,7 @@ def _part(part: Part) -> Json:
                     for ref in feature.psi_terms
                 ],
             }
-            for feature in part.features
+            for feature in section.features
         ],
     }
 
@@ -168,7 +192,8 @@ def _tool(root: Path, entry: ToolEntry, profile: ToolProfile | None) -> Json:
     return {
         "id": entry.tool,
         "title": entry.title,
-        "excluded_parts": list(entry.excluded_parts),
+        "chapters": list(entry.chapters),
+        "excluded_sections": list(entry.excluded_sections),
         "yaml": tool_path(root, entry.tool).read_text(encoding="utf-8"),
         "profiled_on": profile.measured_on if profile else None,
         "papers": [{"doi": doi, "cited_by": citations.get(doi)} for doi in entry.papers],
@@ -179,7 +204,7 @@ def _tool(root: Path, entry: ToolEntry, profile: ToolProfile | None) -> Json:
                 "version": component.version,
                 "licence": component.licence,
                 "language": component.language,
-                "parts": list(component.parts) if component.parts is not None else None,
+                "sections": list(component.sections) if component.sections is not None else None,
                 "profile": _component_profile(
                     measured.get((component.name, component.repository, component.version))
                 ),
@@ -218,7 +243,7 @@ def _component_profile(component: ComponentProfile | None) -> Json | None:
     }
 
 
-def _run(run: ReviewRun) -> Json:
+def _review(run: ReviewRun) -> Json:
     review = run.review
     disputed = run.disputed()
     false_claims = run.false_claims()
@@ -254,7 +279,7 @@ def _run(run: ReviewRun) -> Json:
     ]
     return {
         "tool": review.tool,
-        "part": review.part,
+        "run": review.run,
         "label": run.label,
         "harness": run.harness(),
         "effort": run.info.effort if run.info else None,
@@ -286,32 +311,40 @@ def _run(run: ReviewRun) -> Json:
 
 
 def _scores(comparison: Comparison) -> list[Json]:
-    """Return the share of Y verdicts, Y / (Y + N + NA), per model (``None``: all models), tool and part
-    (``None``: every part), for every combination with at least one verdict."""
-    ticks: Counter[tuple[str | None, str, str | None]] = Counter()
-    votes: Counter[tuple[str | None, str, str | None]] = Counter()
+    """Return the share of Y verdicts, Y / (Y + N + NA), with the Y, N and NA counts, per model
+    (``None``: all models), tool and chapter (``None``: every chapter), for every combination
+    with at least one verdict. Verdicts on a section the tool excludes are left out."""
+    section_of = {s.code: s.section for s in comparison.partlist.standards()}
+    chapter_of = {run.id: run.chapter.id for run in comparison.partlist.runs}
+    excluded = {entry.tool: set(entry.excluded_sections) for entry in comparison.entries}
+    counts: dict[tuple[str | None, str, str | None], Counter[str]] = {}
     for run in comparison.runs:
         review = run.review
+        verdicts = [
+            verdict.verdict
+            for verdict in review.verdicts
+            if section_of[verdict.standard] not in excluded[review.tool]
+        ]
         for model in (None, run.label):
-            for part in (None, review.part):
-                key = (model, review.tool, part)
-                ticks[key] += sum(verdict.verdict == "Y" for verdict in review.verdicts)
-                votes[key] += len(review.verdicts)
+            for chapter in (None, chapter_of[review.run]):
+                counts.setdefault((model, review.tool, chapter), Counter()).update(verdicts)
     return [
-        _score(model, tool, part, ticks[model, tool, part], count)
-        for (model, tool, part), count in votes.items()
-        if count > 0
+        _score(model, tool, chapter, tally)
+        for (model, tool, chapter), tally in counts.items()
+        if tally.total() > 0
     ]
 
 
-def _score(model: str | None, tool: str, part: str | None, ticks: int, votes: int) -> Json:
+def _score(model: str | None, tool: str, chapter: str | None, tally: Counter[str]) -> Json:
+    ticks, votes = tally["Y"], tally.total()
     share = Fraction(ticks, votes)
     return {
         "model": model,
         "tool": tool,
-        "part": part,
+        "chapter": chapter,
         "ticks": ticks,
         "votes": votes,
+        "counts": {verdict: tally[verdict] for verdict in VERDICTS},
         "percent": int(share * 100 + Fraction(1, 2)),
         "level": min(SCORE_LEVELS - 1, int(share * SCORE_LEVELS)),
     }

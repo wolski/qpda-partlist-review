@@ -52,6 +52,17 @@ The closest `AGENTS.md` wins. Explicit user instructions override this file.
 - Add parallel manifests, lockfiles, formatters, type checkers, or test runners.
 - Silence a dependency or typing defect instead of fixing its source.
 
+## Nomenclature
+
+rOpenSci's terms, with the same rules for every chapter; there are no "parts" and no criteria.
+
+- Chapter: one standards document in `config/standards/`: `general`, `eda`, `regression`, `unsupervised` (our versions of rOpenSci's categories, with entries that name an R construct reworded to what they check) and `qp` (QPDA's own). `standards/` keeps rOpenSci's verbatim pinned copy
+- Section: a numbered `###` heading of a chapter with its intro, e.g. G2 Input Structures, QP3 Normalisation
+- Standard: a numbered entry of a section, sub-items included (G2.3a), judged Y, N or NA; a chapter's score is Y / (Y + N + NA)
+- Run: the sections of one chapter that one agent session reviews (`config/runs.tsv`); review: one tool × run × model session; adversary review: its check by the next model
+- Feature: a row of what a tool offers, listed under a section; found or not found, never scored
+- A tool entry's `chapters` decide which runs it gets; its `excluded_sections` only leave sections out of its scores, and agents never see them
+
 ## Planning
 
 - Timing is the maintainer's decision. In design discussions and plans, do not raise deadlines, round schedules or time pressure, and do not tie a design to a date.

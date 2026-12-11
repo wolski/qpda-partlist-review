@@ -1,13 +1,12 @@
 import { LitElement, html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { DOCS, ROUNDS } from '../links.js'
-import { DEFAULT_SORT } from '../projections/comparison.js'
-import type { Sort } from '../projections/comparison.js'
 import { toolList } from '../projections/tools.js'
 import { routeHash } from '../routes.js'
 import type { Export, Route, ViewId } from '../types.js'
 import { catalogView, termAnchor } from './catalog.js'
 import { comparisonView } from './comparison.js'
+import { disagreementsView } from './disagreements.js'
 import { overviewView } from './overview.js'
 import { reviewsView } from './reviews.js'
 import { tablesView } from './tables.js'
@@ -18,24 +17,24 @@ interface Tab { id: ViewId; label: string; route: (data: Export) => Route }
 
 const TABS: Tab[] = [
   { id: 'overview', label: 'Overview', route: () => ({ view: 'overview', model: null }) },
-  { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', part: data.parts[0]?.id ?? '', tool: null }) },
+  { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', chapter: data.chapters[0]?.id ?? '', tool: null }) },
   { id: 'reviews', label: 'Reviews', route: () => ({ view: 'reviews' }) },
+  { id: 'disagreements', label: 'Disagreements', route: () => ({ view: 'disagreements' }) },
   { id: 'tools', label: 'Tool configurations', route: data => ({ view: 'tools', tool: toolList(data)[0]?.id ?? '' }) },
-  { id: 'catalog', label: 'Parts catalog', route: () => ({ view: 'catalog', mode: 'features', term: null }) },
+  { id: 'catalog', label: 'Features catalog', route: () => ({ view: 'catalog', mode: 'features', term: null }) },
   { id: 'tables', label: 'Tables', route: data => ({ view: 'tables', table: data.tables[0]?.id ?? '' }) }
 ]
 
 // The light-DOM shell renders the route it is given. Composition supplies the export and the
-// route, and mounts the review table into the host the Reviews view leaves for it.
+// route, and mounts the tables into the hosts the Reviews, Disagreements and Tables views leave.
 export class QpdacApp extends LitElement {
   static properties = {
     data: { attribute: false },
     route: { attribute: false },
     error: { type: String },
     open: { state: true },
-    sort: { state: true },
     catalogQuery: { state: true },
-    catalogPart: { state: true }
+    catalogSection: { state: true }
   }
 
   data: Export | null = null
@@ -43,11 +42,9 @@ export class QpdacApp extends LitElement {
   error = ''
   /** Standards whose reasons the Comparison shows. */
   open: ReadonlySet<string> = new Set()
-  /** The order of the Comparison's standards table. */
-  sort: Sort = DEFAULT_SORT
-  /** The parts catalog's search text and part filter. */
+  /** The features catalog's search text and section filter. */
   catalogQuery = ''
-  catalogPart = ''
+  catalogSection = ''
 
   createRenderRoot (): this { return this }
 
@@ -62,11 +59,6 @@ export class QpdacApp extends LitElement {
     const previous = changed.get('route') as Route | undefined
     if (previous && (previous.view !== this.route.view || (previous.view === 'catalog' && this.route.view === 'catalog' && previous.mode !== this.route.mode))) {
       this.catalogQuery = ''
-    }
-    // A standard's column belongs to one part; ordering by tool or overall carries over to the next part.
-    const standardSort = this.sort.key !== 'tool' && this.sort.key !== 'overall'
-    if (previous?.view === 'comparison' && this.route.view === 'comparison' && previous.part !== this.route.part && standardSort) {
-      this.sort = DEFAULT_SORT
     }
   }
 
@@ -85,32 +77,25 @@ export class QpdacApp extends LitElement {
     this.open = open
   }
 
-  /** Order by `key`; the same key again reverses. Tools start A–Z, scores start highest first. */
-  #order (key: string): void {
-    this.sort = this.sort.key === key
-      ? { key, descending: !this.sort.descending }
-      : { key, descending: key !== 'tool' }
-  }
-
   #status (data: Export): string {
     const commit = data.build.commit ? ` · commit ${data.build.commit.slice(0, 7)}${data.build.dirty ? ' with local changes' : ''}` : ''
-    return `Exported ${data.build.generated.slice(0, 10)}${commit} · ${data.runs.length.toLocaleString('en')} reviews`
+    return `Exported ${data.build.generated.slice(0, 10)}${commit} · ${data.reviews.length.toLocaleString('en')} reviews`
   }
 
   #view (data: Export): TemplateResult {
     const route = this.route
     switch (route.view) {
       case 'overview': return overviewView(data, route.model)
-      case 'comparison': return comparisonView(data, route.part, route.tool, this.open, standard => { this.#toggle(standard) },
-        this.sort, key => { this.#order(key) })
+      case 'comparison': return comparisonView(data, route.chapter, route.tool, this.open, standard => { this.#toggle(standard) })
       case 'reviews': return reviewsView(data)
+      case 'disagreements': return disagreementsView()
       case 'tools': return toolsView(data, route.tool)
       case 'tables': return tablesView(data, route.table)
       case 'catalog': return catalogView(data, route, {
         query: this.catalogQuery,
-        part: this.catalogPart,
+        section: this.catalogSection,
         setQuery: query => { this.catalogQuery = query },
-        setPart: part => { this.catalogPart = part }
+        setSection: section => { this.catalogSection = section }
       })
     }
   }

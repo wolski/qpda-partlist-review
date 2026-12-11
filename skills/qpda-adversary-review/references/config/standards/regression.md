@@ -1,4 +1,4 @@
-<!-- Edit the .Rmd not the .md file -->
+<!-- QPDA's version of rOpenSci's chapter standards/regression.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check; each links to its original. -->
 
 ## Regression and Supervised Learning {#standards-regression}
 
@@ -75,10 +75,11 @@ standard prefixed with "RE".
 ### Input data structures and validation
 
 - [**RE1.0**]{#RE1_0} *Regression Software should enable models to be specified
-  via a formula interface, unless reasons for not doing so are explicitly
-  documented.*
-- [**RE1.1**]{#RE1_1} *Regression Software should document how formula
-  interfaces are converted to matrix representations of input data.*
+  symbolically, by naming the response, the predictor variables and the terms
+  that combine them, unless reasons for not doing so are explicitly
+  documented.* ([original](../../standards/regression.md#L77))
+- [**RE1.1**]{#RE1_1} *Regression Software should document how symbolic model
+  specifications are converted to matrix representations of input data.* ([original](../../standards/regression.md#L80))
 
 See Max Kuhn's [RStudio blog
 post](https://rviews.rstudio.com/2017/02/01/the-r-formula-method-the-good-parts/)
@@ -95,7 +96,8 @@ inputs must be in `data.frame` form with both column and row names.
 - [**RE1.3**]{#RE1_3} *Regression Software which passes or otherwise transforms
   aspects of input data onto output structures should ensure that those output
   structures retain all relevant aspects of input data, notably including row
-  and column names, and potentially information from other `attributes()`.*
+  and column names, and potentially other metadata attached to the input
+  data.* ([original](../../standards/regression.md#L95))
     - [**RE1.3a**]{#RE1_3a} *Where otherwise relevant information is not
       transferred, this should be explicitly documented.*
 
@@ -114,13 +116,12 @@ This standard requires all such information to be retained.
 ### Pre-processing and Variable Transformation
 
 - [**RE2.0**]{#RE2_0} *Regression Software should document any transformations
-  applied to input data, for example conversion of label-values to `factor`,
-  and should provide ways to explicitly avoid any default transformations (with
-  error or warning conditions where appropriate).*
+  applied to input data, for example conversion of label-values to categorical
+  variables, and should provide ways to explicitly avoid any default
+  transformations (with error or warning conditions where appropriate).* ([original](../../standards/regression.md#L116))
 - [**RE2.1**]{#RE2_1} *Regression Software should implement explicit parameters
-  controlling the processing of missing values, ideally distinguishing `NA` or
-  `NaN` values from `Inf` values (for example, through use of `na.omit()` and
-  related functions from the `stats` package).*
+  controlling the processing of missing values, ideally distinguishing missing
+  or not-a-number (`NaN`) values from infinite (`Inf`) values.* ([original](../../standards/regression.md#L120))
 
 Note that fulfilling this standard ensures compliance with all *General
 Standard* for missing values (**G2.13**--**G2.16**).
@@ -165,9 +166,9 @@ or relies on iterative convergence algorithms should:
 ### Return Results
 
 - [**RE4.0**]{#RE4_0} *Regression Software should return some form of "model"
-  object, generally through using or modifying existing class structures for
-  model objects (such as `lm`, `glm`, or model objects from other packages), or
-  creating a new class of model objects.*
+  object, generally through using or modifying existing structures for model
+  objects (such as those of established modelling libraries), or creating a new
+  class of model objects.* ([original](../../standards/regression.md#L167))
 - [**RE4.1**]{#RE4_1} *Regression Software may enable an ability to generate
   a model object without actually fitting values. This may be useful for
   controlling batch processing of computationally intensive fitting
@@ -186,15 +187,15 @@ to the following descriptors. It is acknowledged that not all regression models
 can sensibly provide access to these descriptors, yet should include access
 provisions to all those that are applicable.
 
-- [**RE4.2**]{#RE4_2} *Model coefficients (via `coef()` / `coefficients()`)*
+- [**RE4.2**]{#RE4_2} *Model coefficients (via a documented accessor)* ([original](../../standards/regression.md#L189))
 - [**RE4.3**]{#RE4_3} *Confidence intervals on those coefficients (via
-  `confint()`)*
-- [**RE4.4**]{#RE4_4} *The specification of the model, generally as a formula
-  (via `formula()`)*
+  a documented accessor)* ([original](../../standards/regression.md#L190))
+- [**RE4.4**]{#RE4_4} *The specification of the model, generally in the
+  symbolic form in which it was specified (via a documented accessor)* ([original](../../standards/regression.md#L192))
 - [**RE4.5**]{#RE4_5} *Numbers of observations submitted to model (via
-  `nobs()`)*
+  a documented accessor)* ([original](../../standards/regression.md#L194))
 - [**RE4.6**]{#RE4_6} *The variance-covariance matrix of the model parameters
-  (via `vcov()`)*
+  (via a documented accessor)* ([original](../../standards/regression.md#L196))
 - [**RE4.7**]{#RE4_7} *Where appropriate, convergence statistics*
 
 Note that compliance with **RE4.6** should also heed *General Standard*
@@ -244,18 +245,18 @@ to process, categorical grouping variables:
 
 - [**RE4.16**]{#RE4_16} *Regression Software which models distinct responses
   for different categorical groups should include the ability to submit new
-  groups to `predict()` methods.*
+  groups to its prediction functions.* ([original](../../standards/regression.md#L245))
 
 #### Reporting Return Results
 
 - [**RE4.17**]{#RE4_17} *Model objects returned by Regression Software should
-  implement or appropriately extend a default `print` method which provides an
-  on-screen summary of model (input) parameters and (output) coefficients.*
-- [**RE4.18**]{#RE4_18} *Regression Software may also implement `summary`
-  methods for model objects, and in particular should implement distinct
-  `summary` methods for any cases in which calculation of summary statistics is
+  have a default printed representation which provides an on-screen summary of
+  model (input) parameters and (output) coefficients.* ([original](../../standards/regression.md#L251))
+- [**RE4.18**]{#RE4_18} *Regression Software may also implement summary
+  functions for model objects, and in particular should implement distinct
+  summary functions for any cases in which calculation of summary statistics is
   computationally non-trivial (for example, for bootstrapped estimates of
-  confidence intervals).*
+  confidence intervals).* ([original](../../standards/regression.md#L254))
 
 ### Documentation
 
@@ -270,25 +271,25 @@ ideally provide extended documentation including summary graphical reports of:
 ### Visualization
 
 - [**RE6.0**]{#RE6_0} *Model objects returned by Regression Software (see*
-  **RE4***) should have default `plot` methods, either through explicit
-  implementation, extension of methods for existing model objects, or through
-  ensuring default methods work appropriately.*
-- [**RE6.1**]{#RE6_1} *Where the default `plot` method is **NOT** a generic
-  `plot` method dispatched on the class of return objects (that is, through an
-  S3-type `plot.<myclass>` function or equivalent), that method dispatch (or
-  equivalent) should nevertheless exist in order to explicitly direct users to
-  the appropriate function.*
-- [**RE6.2**]{#RE6_2} *The default `plot` method should produce a plot of the
-  `fitted` values of the model, with optional visualisation of confidence
-  intervals or equivalent.*
+  **RE4***) should have default plotting functions, either through explicit
+  implementation, extension of plotting functions for existing model objects, or
+  through ensuring default plotting functions work appropriately.* ([original](../../standards/regression.md#L272))
+- [**RE6.1**]{#RE6_1} *Where the default plotting function is **NOT** reached
+  through the conventional plotting call on the returned model object (that is,
+  through dispatch on the class of return objects or equivalent), that
+  conventional call should nevertheless exist in order to explicitly direct
+  users to the appropriate function.* ([original](../../standards/regression.md#L276))
+- [**RE6.2**]{#RE6_2} *The default plotting function should produce a plot of
+  the fitted values of the model, with optional visualisation of confidence
+  intervals or equivalent.* ([original](../../standards/regression.md#L281))
 
 The following standard applies only to software fulfilling RE4.14-4.15, and the
 conditions described prior to those standards.
 
 - [**RE6.3**]{#RE6_3} *Where a model object is used to generate a forecast (for
-  example, through a `predict()` method), the default `plot` method should
-  provide clear visual distinction between modelled (interpolated) and forecast
-  (extrapolated) values.*
+  example, through its prediction function), the default plotting function
+  should provide clear visual distinction between modelled (interpolated) and
+  forecast (extrapolated) values.* ([original](../../standards/regression.md#L288))
 
 ### Testing
 

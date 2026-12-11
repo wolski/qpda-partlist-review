@@ -1,10 +1,11 @@
 import './app.css'
 import type { Tabulator } from '../shared/tabulator.js'
 import { exportUrl, loadExport } from './data.js'
+import { disagreementRows } from './projections/disagreements.js'
 import { reviewRows } from './projections/reviews.js'
 import { configTable } from './projections/tables.js'
 import { toolList } from './projections/tools.js'
-import { mountConfigTable, mountReviews } from './render/tabulator.js'
+import { mountConfigTable, mountDisagreements, mountReviews } from './render/tabulator.js'
 import './render/yaml-block.js'
 import { parseRoute } from './routes.js'
 import type { Route } from './types.js'
@@ -12,20 +13,23 @@ import './shell/qpdac-app.js'
 import '../shared/attribution.js'
 
 // Load the export once. The address names the view; the shell renders it, and the composition
-// root mounts the one table a view shows (the reviews, or a part-list table) when the view or its
-// host changes.
+// root mounts the one table a view shows (the reviews, the disagreements, or a table of config/)
+// when the view or its host changes.
 
 async function main (): Promise<void> {
   const app = document.querySelector('qpdac-app')
   if (!app) throw new Error('QPDAC viewer shell is missing')
   try {
     const data = await loadExport(exportUrl())
-    const defaults = { part: data.parts[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
+    const defaults = { chapter: data.chapters[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
     let table: { key: string; host: HTMLElement; table: Tabulator } | null = null
 
     // The table a route shows: its host key and how to build it; null for views without one.
     const tableFor = (route: Route): { key: string; build: (host: HTMLElement) => Promise<Tabulator> } | null => {
       if (route.view === 'reviews') return { key: 'reviews', build: async host => await mountReviews(host, reviewRows(data)) }
+      if (route.view === 'disagreements') {
+        return { key: 'disagreements', build: async host => await mountDisagreements(host, disagreementRows(data)) }
+      }
       if (route.view !== 'tables') return null
       const config = configTable(data, route.table)
       return config ? { key: `table-${config.id}`, build: async host => await mountConfigTable(host, config) } : null

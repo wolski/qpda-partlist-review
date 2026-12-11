@@ -1,8 +1,8 @@
 import { commitUrl, repositoryFile, repositoryUrl } from '../links.js'
 import type { Component, Export, Tool } from '../types.js'
 
-// One tool's configuration: what is reviewed at which pin, what it leaves out, its papers and
-// repository statistics, and the entry's YAML.
+// One tool's configuration: the chapters it is reviewed in, what is reviewed at which pin, the
+// sections left out of its scores, its papers and repository statistics, and the entry's YAML.
 
 export interface Link { text: string; href: string | null }
 
@@ -10,7 +10,8 @@ export interface ComponentRow {
   name: string
   repository: string
   version: string
-  parts: string
+  /** The sections the component is read for, or "All runs". */
+  sections: string
   licence: string
   language: string
 }
@@ -31,6 +32,9 @@ export interface StatsRow {
 
 export interface ToolPage {
   tool: Tool
+  /** Titles of the chapters the tool is reviewed in. */
+  chapters: string[]
+  /** Sections left out of its scores, as `QP2 · UI`. */
   excluded: string[]
   components: ComponentRow[]
   stats: StatsRow[]
@@ -41,8 +45,20 @@ export interface ToolPage {
 
 const MISSING = '—'
 
-function partTitles (data: Export, ids: string[]): string[] {
-  return ids.map(id => data.parts.find(part => part.id === id)?.title ?? id)
+function sectionTitles (data: Export, ids: string[]): string[] {
+  return ids.map(id => {
+    const section = data.sections.find(item => item.id === id)
+    if (!section) throw new Error(`No section ${id}`)
+    return `${section.id} · ${section.title}`
+  })
+}
+
+function chapterTitles (data: Export, ids: string[]): string[] {
+  return ids.map(id => {
+    const chapter = data.chapters.find(item => item.id === id)
+    if (!chapter) throw new Error(`No chapter ${id}`)
+    return chapter.title
+  })
 }
 
 function revision (repository: string, text: string, revision: string | undefined): Link {
@@ -91,12 +107,13 @@ export function toolPage (data: Export, toolId: string): ToolPage {
   const yamlFile = `tools/${tool.id}.yaml`
   return {
     tool,
-    excluded: partTitles(data, tool.excluded_parts),
+    chapters: chapterTitles(data, tool.chapters),
+    excluded: sectionTitles(data, tool.excluded_sections),
     components: tool.components.map(component => ({
       name: component.name,
       repository: repositoryUrl(component.repository),
       version: component.version,
-      parts: component.parts === null ? 'All parts' : partTitles(data, component.parts).join(', '),
+      sections: component.sections === null ? 'All runs' : sectionTitles(data, component.sections).join(', '),
       licence: component.licence,
       language: component.language
     })),

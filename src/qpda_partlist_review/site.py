@@ -31,8 +31,8 @@ title: Guides
 
 # QPDAC guides
 
-How the Quantitative Proteomics Downstream Analysis Comparison is built: the parts, standards and
-features a review fills in, how the reviews are run, and why. Every review report is a page of this
+How the Quantitative Proteomics Downstream Analysis Comparison is built: the chapters, sections,
+standards and features a review fills in, how the reviews are run, and why. Every review report is a page of this
 site, linked from the comparison.
 
 <a href="../">Open the comparison</a>
@@ -81,7 +81,7 @@ def stage_site(root: Path) -> Path:
         The staged folder.
 
     Raises:
-        QpdaError: If the part list is invalid or a report has no valid front matter.
+        QpdaError: If the chapters are invalid or a report has no valid front matter.
     """
     partlist = load_partlist(root)
     target = root / SITE_SOURCE
@@ -187,22 +187,22 @@ def report_page(path: Path, partlist: Partlist, note: str) -> str:
     The page's front matter holds only the report's title and the full-width setting: the site
     reads nothing else, and Zensical would take model-written text there, such as
     ``.var['n_missing']``, for link references. The page gets a heading built from the tool and
-    the part, a line naming the model, the harness, the date and the run files, and then the
+    the run, a line naming the model, the harness, the date and the run files, and then the
     report with its results first (:func:`results_first`) and its text escaped
     (:func:`escape_tags`).
 
     Args:
         path: The report as the agent wrote it, with ``run.json`` next to it if it has one.
-        partlist: The part list, for the part's title.
+        partlist: The chapters and runs, for the run's title.
         note: Sentence linking the adversary reviews, or the checked report.
 
     Raises:
-        QpdaError: If the report has no valid front matter or names an unknown part.
+        QpdaError: If the report has no valid front matter or names an unknown run.
     """
     _, body = split_front_matter(path.read_text(encoding="utf-8"))
     meta = front_matter(path)
     qpda = as_mapping(meta.get("qpda")) or {}
-    part = partlist.part(str(qpda.get("part")))
+    run = partlist.run(str(qpda.get("run")))
     kind = "adversary review" if qpda.get("kind") == "adversary" else "review"
     info = load_run_info(path.parent)
     model = info.model_label() if info else str(qpda.get("model"))
@@ -213,7 +213,7 @@ def report_page(path: Path, partlist: Partlist, note: str) -> str:
     lines = [
         f"---\n{HIDE_NAVIGATION}\ntitle: {json.dumps(str(meta['title']), ensure_ascii=False)}\n---",
         "",
-        f"# {qpda.get('tool')}: {part.title}, {kind}",
+        f"# {qpda.get('tool')}: {run.title}, {kind}",
         "",
         f"By {model.rsplit('/', 1)[-1]} with {harness}, {date}. {note} Run files: {downloads}.",
         "",

@@ -45,21 +45,22 @@ def test_default_targets_discover_new_tools_and_both_review_outputs(
     )
     added = set(default_review_targets(repo, config)) - before
     assert added == {
-        f"reviews/new_tool/{part}/{label}/{filename}"
-        for part in ("normalisation", "ui")
+        f"reviews/new_tool/{run}/{label}/{filename}"
+        for run in ("general", "normalisation", "ui")
         for label in ("pi-local-qwen-qwen", "pi-local-deepseek-deepseek", "codex-gpt-6-2-sol")
         for filename in ("report.md", "session.jsonl")
     }
     assert "reviews/new_tool/ui/claude-code-opus/report.md" in review_targets(repo, config)
 
 
-def test_review_grids_leave_out_parts_excluded_from_comparison(
+def test_review_grids_cover_the_tools_chapters_and_excluded_sections_too(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(sys, "path", [str(REPO_ROOT), *sys.path])
     from workflow_helpers import adversary_targets, default_review_targets, review_targets
 
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [ui]\npapers:")
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP2]\npapers:")
+    replace_in(repo / "tools/beta.yaml", "chapters: [general, qp]", "chapters: [general]")
     config = {
         "tools": "all",
         "models": [
@@ -73,9 +74,9 @@ def test_review_grids_leave_out_parts_excluded_from_comparison(
         *review_targets(repo, config),
         *adversary_targets(repo, config),
     ]
-    assert not [target for target in targets if target.startswith("reviews/alpha/ui/")]
-    assert "reviews/alpha/normalisation/claude-code-opus/report.md" in targets
-    assert "reviews/beta/ui/claude-code-opus/report.md" in targets
+    assert "reviews/alpha/ui/claude-code-opus/report.md" in targets
+    assert "reviews/beta/general/claude-code-opus/report.md" in targets
+    assert not [target for target in targets if target.startswith("reviews/beta/ui/")]
 
 
 def test_each_machine_runs_only_its_harnesses(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -94,7 +95,7 @@ def test_each_machine_runs_only_its_harnesses(repo: Path, monkeypatch: pytest.Mo
     reviews = review_targets(repo, config)
     assert "reviews/alpha/normalisation/pi-local-qwen-qwen/report.md" in reviews
     assert not [target for target in reviews if "/codex-" in target]
-    # The Codex review of normalisation is in the round, so pi checks it; the other parts wait.
+    # The Codex review of normalisation is in the round, so pi checks it; the other runs wait.
     assert adversary_targets(repo, config) == [
         "reviews/alpha/normalisation/codex-gpt-6-2-sol/adversary/pi-local-qwen-qwen/adversary.md"
     ]

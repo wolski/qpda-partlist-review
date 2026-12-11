@@ -1,7 +1,7 @@
-Review one part of one tool with the qpda-review skill. The skill and its references follow this task, as <file> and <standard> elements.
+Review one run of one tool with the qpda-review skill. The skill and its references follow this task, as <file>, <chapter> and <section> elements.
 
 Tool: {tool}
-Part: {part}
+Run: {run}
 Components, each a read-only copy at the given commit:
 {components}
 

@@ -23,7 +23,10 @@ from qpda_partlist_review.fields import (
     texts,
     unique,
 )
-from qpda_partlist_review.partlist import Part, Partlist
+from qpda_partlist_review.partlist import Partlist, Run
+
+REPORT_SCHEMA = 2
+"""Schema of the ``qpda:`` block: a report reviews one run."""
 
 REPORT_FILE = "report.md"
 """File name of a review report."""
@@ -63,7 +66,7 @@ class ReviewedComponent:
 
 @dataclass(frozen=True)
 class Verdict:
-    """The verdict on one standard of the part."""
+    """The verdict on one standard of the run."""
 
     standard: str
     verdict: str
@@ -83,7 +86,7 @@ class Defect:
 
 @dataclass(frozen=True)
 class FeatureFinding:
-    """What the reviewer found for one feature row of the part.
+    """What the reviewer found for one feature row of the run.
 
     ``implementation``, ``evidence`` (the implementing code) and ``documentation`` (where the
     tool documents it) are required when found, empty when not found, and optional when
@@ -108,7 +111,7 @@ class FeatureFinding:
 
 @dataclass(frozen=True)
 class NewFeature:
-    """A feature the reviewer found that no row of the part covers, with a proposed label."""
+    """A feature the reviewer found that no row of the run covers, with a proposed label."""
 
     label: str
     implementation: str
@@ -126,10 +129,10 @@ class NewFeature:
 
 @dataclass(frozen=True)
 class Review:
-    """The machine-read part of a review report."""
+    """The machine-read block of a review report."""
 
     tool: str
-    part: str
+    run: str
     components: tuple[ReviewedComponent, ...]
     harness: str
     model: str
@@ -188,10 +191,10 @@ class FeatureCheck:
 
 @dataclass(frozen=True)
 class AdversaryReview:
-    """The machine-read part of an adversary review."""
+    """The machine-read block of an adversary review."""
 
     tool: str
-    part: str
+    run: str
     harness: str
     model: str
     reviewed_report: ReviewedReport
@@ -243,8 +246,10 @@ def qpda_header(path: Path, kind: str) -> dict[str, object]:
     """
     where = f"{path}: qpda"
     header = mapping(field(front_matter(path), "qpda", str(path)), where)
-    if integer(header, "schema", where) != 1:
-        raise QpdaError(f"{where}.schema: unsupported schema {header['schema']!r}; expected 1")
+    if integer(header, "schema", where) != REPORT_SCHEMA:
+        raise QpdaError(
+            f"{where}.schema: unsupported schema {header['schema']!r}; expected {REPORT_SCHEMA}"
+        )
     found = text(header, "kind", where)
     if found != kind:
         raise QpdaError(f'{where}.kind: expected "{kind}", found "{found}"')
@@ -256,7 +261,7 @@ def load_review(path: Path, partlist: Partlist) -> Review:
 
     Args:
         path: The ``report.md`` file.
-        partlist: Part list to validate the part and standard codes against.
+        partlist: Chapters and runs to validate the run, standards and feature labels against.
 
     Returns:
         The review.
@@ -266,15 +271,15 @@ def load_review(path: Path, partlist: Partlist) -> Review:
 
     Raises:
         QpdaError: If a key is missing, a verdict or feature status is not allowed, a standard
-            or feature label does not belong to the part, a found feature has no implementation
+            or feature label does not belong to the run, a found feature has no implementation
             or evidence, or a feature label is duplicated within the report.
     """
     where = f"{path}: qpda"
     header = qpda_header(path, "review")
-    part = partlist.part(text(header, "part", where))
+    run = partlist.run(text(header, "run", where))
     verdicts = tuple(
         Verdict(
-            standard=_standard(item, label, part),
+            standard=_standard(item, label, run),
             verdict=one_of(text(item, "verdict", label), VERDICTS, f"{label}.verdict"),
             reason=text(item, "reason", label),
         )
@@ -282,7 +287,7 @@ def load_review(path: Path, partlist: Partlist) -> Review:
     )
     unique([verdict.standard for verdict in verdicts], "verdict for standard", where)
     features = tuple(
-        _finding(item, label, part)
+        _finding(item, label, run)
         for item, label in mappings(header, "features", where, optional=True)
     )
     new_features = tuple(
@@ -292,7 +297,7 @@ def load_review(path: Path, partlist: Partlist) -> Review:
     unique([feature.label for feature in (*features, *new_features)], "finding for feature", where)
     return Review(
         tool=text(header, "tool", where),
-        part=part.id,
+        run=run.id,
         components=tuple(
             ReviewedComponent(
                 name=text(item, "name", label),
@@ -320,22 +325,22 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
 
     Args:
         path: The ``adversary.md`` file.
-        partlist: Part list to validate the part and standard codes against.
+        partlist: Chapters and runs to validate the run and standards against.
 
     Returns:
         The adversary review.
 
     Raises:
         QpdaError: If a key is missing, an outcome value is not allowed, or a standard is not
-            one of the part's.
+            one of the run's.
     """
     where = f"{path}: qpda"
     header = qpda_header(path, "adversary")
-    part = partlist.part(text(header, "part", where))
+    run = partlist.run(text(header, "run", where))
     reviewed = mapping(field(header, "reviewed_report", where), f"{where}.reviewed_report")
     verdict_checks = tuple(
         VerdictCheck(
-            standard=_standard(item, label, part),
+            standard=_standard(item, label, run),
             outcome=one_of(text(item, "outcome", label), VERDICT_OUTCOMES, f"{label}.outcome"),
             reason=text(item, "reason", label),
         )
@@ -344,7 +349,7 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
     unique([check.standard for check in verdict_checks], "check for standard", where)
     return AdversaryReview(
         tool=text(header, "tool", where),
-        part=part.id,
+        run=run.id,
         harness=text(header, "harness", where),
         model=text(header, "model", where),
         reviewed_report=ReviewedReport(
@@ -367,21 +372,21 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
     )
 
 
-def _standard(data: dict[str, object], where: str, part: Part) -> str:
+def _standard(data: dict[str, object], where: str, run: Run) -> str:
     code = text(data, "standard", where)
-    if code not in part.standard_codes():
-        known = ", ".join(part.standard_codes())
+    if code not in run.standard_codes():
         raise QpdaError(
-            f"{where}.standard: {code!r} is not a standard of part {part.id!r} ({known})"
+            f"{where}.standard: {code!r} is not a standard of run {run.id!r} "
+            f"(sections {', '.join(run.section_ids())})"
         )
     return code
 
 
-def _finding(data: dict[str, object], where: str, part: Part) -> FeatureFinding:
+def _finding(data: dict[str, object], where: str, run: Run) -> FeatureFinding:
     label = text(data, "label", where)
-    if label not in part.feature_labels():
+    if label not in run.feature_labels():
         raise QpdaError(
-            f"{where}.label: {label!r} is not a feature row of part {part.id!r}; "
+            f"{where}.label: {label!r} is not a feature row of run {run.id!r}; "
             "list a feature without a row under new_features"
         )
     status = one_of(text(data, "status", where), FEATURE_STATUSES, f"{where}.status")
@@ -415,17 +420,17 @@ def _new_feature(data: dict[str, object], where: str) -> NewFeature:
 
 
 def check_complete(
-    review: Review, part: Part, pins: tuple[ReviewedComponent, ...], where: str
+    review: Review, run: Run, pins: tuple[ReviewedComponent, ...], where: str
 ) -> None:
-    """Check a fresh review against the current part and the resolved component pins."""
-    missing = [code for code in part.standard_codes() if review.verdict(code) is None]
+    """Check a fresh review against the current run and the resolved component pins."""
+    missing = [code for code in run.standard_codes() if review.verdict(code) is None]
     if missing:
         raise QpdaError(f"{where}: no verdict for {', '.join(missing)}")
-    labels = part.feature_labels()
+    labels = run.feature_labels()
     known_proposals = set(labels).intersection(feature.label for feature in review.new_features)
     if known_proposals:
         raise QpdaError(
-            f"{where}: {min(known_proposals)!r} is already a feature row of part {part.id!r}; "
+            f"{where}: {min(known_proposals)!r} is already a feature row of run {run.id!r}; "
             "list it under features"
         )
     rows = [label for label in labels if review.feature(label) is None]

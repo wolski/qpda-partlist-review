@@ -5,9 +5,9 @@
   "description": "The comparison as data, written by `qpda export` and read by the viewer.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "title", "repository", "build", "standards_source", "standards", "parts", "tables", "vocabularies", "models", "tools", "runs", "scores"],
+  "required": ["format", "title", "repository", "build", "standards_source", "chapters", "sections", "standards", "runs", "tables", "vocabularies", "models", "tools", "reviews", "scores"],
   "properties": {
-    "format": { "const": 4 },
+    "format": { "const": 5 },
     "title": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
     "build": {
@@ -24,20 +24,22 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["url", "repository", "commit"],
-      "description": "The pinned rOpenSci statistical software standards; our copy is in standards/.",
+      "description": "The pinned rOpenSci statistical software standards, vendored in standards/; our versions are in config/standards/.",
       "properties": {
         "url": { "type": "string" },
         "repository": { "type": "string" },
         "commit": { "type": "string" }
       }
     },
-    "standards": { "type": "array", "items": { "$ref": "#/$defs/standard" }, "description": "Every standard a review judges, rOpenSci's and QPDA's own." },
-    "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
-    "tables": { "type": "array", "items": { "$ref": "#/$defs/table" }, "description": "The part-list tables in config/, as their files hold them." },
+    "chapters": { "type": "array", "items": { "$ref": "#/$defs/chapter" } },
+    "sections": { "type": "array", "items": { "$ref": "#/$defs/section" }, "description": "Every section, in chapter order." },
+    "standards": { "type": "array", "items": { "$ref": "#/$defs/standard" }, "description": "Every standard a review judges, in chapter order." },
+    "runs": { "type": "array", "items": { "$ref": "#/$defs/run" }, "description": "The runs: each a set of sections of one chapter, reviewed in one session." },
+    "tables": { "type": "array", "items": { "$ref": "#/$defs/table" }, "description": "The tables in config/, as their files hold them." },
     "vocabularies": { "type": "array", "items": { "$ref": "#/$defs/vocabulary" } },
     "models": { "type": "array", "items": { "$ref": "#/$defs/model" } },
     "tools": { "type": "array", "items": { "$ref": "#/$defs/tool" } },
-    "runs": { "type": "array", "items": { "$ref": "#/$defs/run" } },
+    "reviews": { "type": "array", "items": { "$ref": "#/$defs/review" } },
     "scores": { "type": "array", "items": { "$ref": "#/$defs/score" } }
   },
   "$defs": {
@@ -53,28 +55,52 @@
         "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "description": "Cells in column order; line n + 2 of the file." }
       }
     },
-    "part": {
+    "chapter": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "label", "covers", "standards", "features"],
+      "required": ["id", "title", "short_title", "source", "location", "sections"],
       "properties": {
-        "id": { "type": "string" },
+        "id": { "type": "string", "description": "e.g. general; rOpenSci's category name, or qp." },
         "title": { "type": "string" },
-        "label": { "type": "string", "description": "Short title for narrow headings." },
-        "covers": { "type": "string" },
-        "standards": { "type": "array", "items": { "type": "string" }, "description": "Codes of the standards the part is judged on, in review order." },
+        "short_title": { "type": "string", "description": "For narrow headings." },
+        "source": { "enum": ["rOpenSci", "QPDA"] },
+        "location": { "type": "string", "description": "The chapter heading's line, e.g. config/standards/general.md#L4." },
+        "sections": { "type": "array", "items": { "type": "string" }, "description": "Section ids in document order." }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "chapter", "title", "location", "standards", "features"],
+      "properties": {
+        "id": { "type": "string", "description": "e.g. G2 or QP3." },
+        "chapter": { "type": "string" },
+        "title": { "type": "string" },
+        "location": { "type": "string", "description": "The section heading's line." },
+        "standards": { "type": "array", "items": { "type": "string" }, "description": "Codes of its standards in document order." },
         "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "chapter", "title", "sections"],
+      "properties": {
+        "id": { "type": "string", "description": "e.g. general_code; the folder under reviews/<tool>/." },
+        "chapter": { "type": "string" },
+        "title": { "type": "string" },
+        "sections": { "type": "array", "items": { "type": "string" } }
       }
     },
     "standard": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["code", "source", "label", "location"],
+      "required": ["code", "section", "label", "location"],
       "properties": {
         "code": { "type": "string" },
-        "source": { "enum": ["rOpenSci", "QPDA"] },
+        "section": { "type": "string" },
         "label": { "type": "string" },
-        "location": { "type": "string", "description": "Its line in the repository: rOpenSci's in our copy, e.g. standards/general.md#L60; QPDA's in config/qpda-standards.md." }
+        "location": { "type": "string", "description": "Its line in our version of its chapter, e.g. config/standards/general.md#L60." }
       }
     },
     "feature": {
@@ -151,11 +177,12 @@
     "tool": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "excluded_parts", "yaml", "profiled_on", "papers", "components"],
+      "required": ["id", "title", "chapters", "excluded_sections", "yaml", "profiled_on", "papers", "components"],
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
-        "excluded_parts": { "type": "array", "items": { "type": "string" } },
+        "chapters": { "type": "array", "items": { "type": "string" }, "description": "The chapters the tool is reviewed in." },
+        "excluded_sections": { "type": "array", "items": { "type": "string" }, "description": "Sections left out of the tool's scores; still reviewed." },
         "yaml": { "type": "string", "description": "Source of tools/<id>.yaml." },
         "profiled_on": { "$ref": "#/$defs/nullableString" },
         "papers": {
@@ -176,14 +203,14 @@
     "component": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "repository", "version", "licence", "language", "parts", "profile"],
+      "required": ["name", "repository", "version", "licence", "language", "sections", "profile"],
       "properties": {
         "name": { "type": "string" },
         "repository": { "type": "string" },
         "version": { "type": "string" },
         "licence": { "type": "string" },
         "language": { "type": "string" },
-        "parts": { "type": ["array", "null"], "items": { "type": "string" } },
+        "sections": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Sections the component is read for; null: every run." },
         "profile": {
           "oneOf": [
             { "type": "null" },
@@ -226,17 +253,17 @@
         }
       }
     },
-    "run": {
+    "review": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["tool", "part", "label", "harness", "effort", "report", "verdicts", "features", "defects", "adversaries"],
+      "required": ["tool", "run", "label", "harness", "effort", "report", "verdicts", "features", "defects", "adversaries"],
       "properties": {
         "tool": { "type": "string" },
-        "part": { "type": "string" },
+        "run": { "type": "string" },
         "label": { "type": "string" },
         "harness": { "type": "string" },
         "effort": { "$ref": "#/$defs/nullableString" },
-        "report": { "type": "string", "description": "reviews/<tool>/<part>/<label>/report.md" },
+        "report": { "type": "string", "description": "reviews/<tool>/<run>/<label>/report.md" },
         "verdicts": {
           "type": "array",
           "items": {
@@ -260,7 +287,7 @@
             "properties": {
               "label": { "type": "string" },
               "status": { "enum": ["found", "not found", "unclear"] },
-              "proposed": { "type": "boolean", "description": "Proposed by the review; no row of the part covers it." },
+              "proposed": { "type": "boolean", "description": "Proposed by the review; no row of the run covers it." },
               "name": { "$ref": "#/$defs/nullableString" },
               "implementation": { "type": "string" },
               "evidence": { "type": "string" },
@@ -301,13 +328,23 @@
     "score": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["model", "tool", "part", "ticks", "votes", "percent", "level"],
+      "required": ["model", "tool", "chapter", "ticks", "votes", "counts", "percent", "level"],
       "properties": {
-        "model": { "$ref": "#/$defs/nullableString", "description": "Run label; null for all models." },
+        "model": { "$ref": "#/$defs/nullableString", "description": "Review label; null for all models." },
         "tool": { "type": "string" },
-        "part": { "$ref": "#/$defs/nullableString", "description": "Part id; null for every part." },
-        "ticks": { "type": "integer", "minimum": 0 },
-        "votes": { "type": "integer", "minimum": 1 },
+        "chapter": { "$ref": "#/$defs/nullableString", "description": "Chapter id; null for every chapter." },
+        "ticks": { "type": "integer", "minimum": 0, "description": "Y verdicts; verdicts on excluded sections left out." },
+        "votes": { "type": "integer", "minimum": 1, "description": "Y, N and NA verdicts; verdicts on excluded sections left out." },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Y", "N", "NA"],
+          "properties": {
+            "Y": { "type": "integer", "minimum": 0 },
+            "N": { "type": "integer", "minimum": 0 },
+            "NA": { "type": "integer", "minimum": 0 }
+          }
+        },
         "percent": { "type": "integer", "minimum": 0, "maximum": 100 },
         "level": { "type": "integer", "minimum": 0, "maximum": 4 }
       }

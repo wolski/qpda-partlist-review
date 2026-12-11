@@ -9,7 +9,7 @@ export function reviewsView (data: Export): TemplateResult {
   const groups = defectGroups(data)
   return html`
     <section class="reviews">
-      <p>Every review the comparison shows, with the adversary reviews that checked it. Filter by tool, part or model in
+      <p>Every review the comparison shows, with the adversary reviews that checked it. Filter by tool, run or model in
         the column headings. <a href=${guidePage('running')}>How the reviews are run</a>.</p>
       <div class="table-host" data-host="reviews"></div>
       <h2>Defects noticed</h2>
@@ -19,7 +19,7 @@ export function reviewsView (data: Export): TemplateResult {
         ? html`<p>None noticed.</p>`
         : groups.map(group => html`
           <h3>${group.tool.title}</h3>
-          <ul class="defects">${group.items.map(item => html`<li>${item.part}, <a href=${reportPage(item.report)} target="_blank">${item.model}</a>:
+          <ul class="defects">${group.items.map(item => html`<li>${item.run}, <a href=${reportPage(item.report)} target="_blank">${item.model}</a>:
             ${item.summary} ${/^https?:\/\/\S+$/.test(item.evidence)
               ? html`(<a href=${item.evidence} target="_blank">evidence</a>)`
               : html`(evidence: ${item.evidence})`}</li>`)}</ul>`)}

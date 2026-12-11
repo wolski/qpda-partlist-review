@@ -4,11 +4,11 @@ The design choices behind this comparison, each with the reason it was made. Mos
 
 ## What is compared
 
-### Why are tools reviewed one part at a time?
+### Why are tools reviewed in chapters, sections and runs?
 
 A tool is a composition. prolfqua is a statistics library and prolfquapp is the application built on it; other tools combine a workflow manager with R or Python modules. A table with one row per capability and one column per tool marks a normalisation library down for having no graphical interface, although it never claimed one.
 
-Reviewing one part at a time removes that. A standard that does not apply to the tool comes back NA, which is different from N.
+We use rOpenSci's nomenclature. Standards come in chapters, each with numbered sections; a tool is reviewed in the chapters that fit it, as an rOpenSci package chooses its categories, and every standard of every section is judged, with NA where its concern is absent from the tool. A run covers a few sections of one chapter that the agent reads the same code for: the general chapter in two runs, documentation and tests (G1, G5) and the code (G2 to G4); QPDA's chapter in three, data preparation (QP1 to QP4), the statistical model (QP5 to QP7) and use and tracing (QP8 to QP10).
 
 ### Why do features carry no verdict?
 
@@ -18,11 +18,13 @@ So the feature rows only record what exists, with a link to the code. Whether wh
 
 ### Where do the standards come from?
 
-Most are [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html). They were written by other people for another purpose, so nobody can say they were shaped around one of the tools, including ours. Our pinned copy is in `standards/`, and [config/standards.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/standards.tsv) gives each one's line in it.
+Four chapters are [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html): general, exploratory data analysis, regression and unsupervised learning. They were written by other people for another purpose, so nobody can say they were shaped around one of the tools, including ours. Every standard of a chapter is judged; an earlier version judged 32 standards picked per step, with no rule recorded for the choice. The pinned copy is in `standards/`.
 
-QPDA adds 16 standards of its own, in the same table with source QPDA. Their text is in [config/qpda-standards.md](https://github.com/wolski/qpda-partlist-review/blob/main/config/qpda-standards.md), structured like the rOpenSci chapters: each with when it is met, why it matters, what typically earns an N and its references, grouped in families. Unbiasedness asks whether a step uses the group labels before testing, as group-aware imputation and filtering do, and whether the tool accounts for it. Provenance asks whether the output records what happened to each value: observed, filtered or imputed. Reproducibility and uncertainty reporting are candidate families until they have been discussed.
+rOpenSci wrote the chapters for R. Our versions in [config/standards/](https://github.com/wolski/qpda-partlist-review/blob/main/config/standards/) say what an entry checks wherever it names an R function, class or tool, for example a precondition check instead of `match.arg()`, so that tools in any language can be judged; each reworded entry links to its original. Typical Y and Typical N examples are added to a standard when reviews disagree on it.
 
-[config/part_standards.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/part_standards.tsv) says which standards each part is judged on.
+QPDA's own chapter, [qp](https://github.com/wolski/qpda-partlist-review/blob/main/config/standards/qp.md), has one section per analysis step, from IO to UI, with the feature rows of that step. Its 16 standards say when they are met, why they matter and what typically earns a Y or an N. Two concerns run through them. Unbiasedness asks whether a step uses the group labels before testing, as group-aware imputation and filtering do, and whether the tool accounts for it. Provenance asks whether the output records what happened to each value: observed, filtered or imputed.
+
+A tool entry lists the chapters the tool is reviewed in. Sections a tool leaves out are still reviewed but left out of its scores, so a tool that excludes a section and still meets its standards shows.
 
 ### Why is each standard judged on its own?
 
@@ -34,7 +36,7 @@ A standard that is half met gets N, and the one-line reason says which half is m
 
 ### Why is there no overall score or ranking?
 
-Overview shows the share Y / (Y + N + NA) of recorded verdicts, as rOpenSci computes it, by tool and part, for all models together or for one model. Skipped reviews contribute no votes. The Comparison shows the individual verdicts and reasons.
+Overview shows the share Y / (Y + N + NA) of recorded verdicts, as rOpenSci computes it, by tool and chapter, for all models together or for one model. Verdicts on sections a tool excludes are shown but left out of its score. Skipped reviews contribute no votes. The Comparison shows the individual verdicts and reasons.
 
 ### Does this replace a benchmark?
 
@@ -44,7 +46,7 @@ No. A review shows what a tool offers and how its design is documented. How well
 
 ### Why do verdicts judge the documented design and not hunt for bugs?
 
-In the first test runs, two models reviewed the same part of one of our own tools. One went beyond reading, wrote its own experiment, found a real defect and gave N. The other read the same code and gave Y. The verdict depended on how deeply the reviewer probed, and that is a property of the reviewer.
+In the first test runs, two models reviewed the same step of one of our own tools. One went beyond reading, wrote its own experiment, found a real defect and gave N. The other read the same code and gave Y. The verdict depended on how deeply the reviewer probed, and that is a property of the reviewer.
 
 Verdicts now judge the documented design: the documentation, the tests, and the code of the documented entry points. A defect that a reviewer notices in passing goes on a separate list for the tool's authors and never changes a verdict.
 
@@ -72,11 +74,11 @@ Now the same form goes to every tool, and the review fills it in. What a tool of
 
 ### What happens when a review finds a method that has no row?
 
-The review proposes a row with a neutral label that names the method and not the tool's function. If the row is merged into the part list, it becomes part of the form for every tool. Tools reviewed earlier show the new row as not yet checked until their part is reviewed again.
+The review proposes a row with a neutral label that names the method and not the tool's function. If the row is merged into the feature rows, it becomes part of the form for every tool. Tools reviewed earlier show the new row as not yet checked until their run is reviewed again.
 
 ### Where can I find the PSI terminology?
 
-The [feature list](https://github.com/wolski/qpda-partlist-review/blob/main/config/features.tsv) defines the rows used in these reviews. Selected rows link to terms from the [draft PSI-Quant TSV](https://github.com/wolski/qpda-partlist-review/blob/main/config/vocabularies/psi-quant-overlap.tsv). The Parts catalog shows those links and the term definitions. Follow [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary.
+The [feature list](https://github.com/wolski/qpda-partlist-review/blob/main/config/features.tsv) defines the rows used in these reviews. Selected rows link to terms from the [draft PSI-Quant TSV](https://github.com/wolski/qpda-partlist-review/blob/main/config/vocabularies/psi-quant-overlap.tsv). The Features catalog shows those links and the term definitions. Follow [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary.
 
 ### Why are citations and repository history measured by a script?
 
@@ -90,7 +92,7 @@ The authors of a tool run the reviews of their own tool and submit them as a pul
 
 ### Why a fixed prompt?
 
-Wording steers a model. If each submitter wrote their own prompt, nobody could tell a property of the tool from a property of the prompt. The prompt is rendered from fixed sources: a task template with three placeholders, the review skill, the part and the standards it cites. Every model reviewing a tool and part gets the same text, each run keeps it as `prompt.md`, and a script checks that the first message of every session equals it.
+Wording steers a model. If each submitter wrote their own prompt, nobody could tell a property of the tool from a property of the prompt. The prompt is rendered from fixed sources: a task template with three placeholders, the review skill, the chapter's intro and the full text of the run's sections. Every model reviewing a tool and run gets the same text, each run keeps it as `prompt.md`, and a script checks that the first message of every session equals it.
 
 ### Why is the full agent session published with each report?
 

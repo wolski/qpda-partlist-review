@@ -1,8 +1,8 @@
 # Running reviews
 
-A review is one agent run on one part of one tool. It starts in a fresh directory that holds a read-only copy of the tool's code at the pinned commit, from one prompt that holds everything else the agent reads. The reviewer's own instruction files, skills, memories and MCP servers are switched off. The agent needs no network and never installs or runs the tool's code.
+A review is one agent run on one run of one tool: the sections of one chapter that one session covers. It starts in a fresh directory that holds a read-only copy of the tool's code at the pinned commit, from one prompt that holds everything else the agent reads. The reviewer's own instruction files, skills, memories and MCP servers are switched off. The agent needs no network and never installs or runs the tool's code.
 
-Each run saves four files in `reviews/<tool>/<part>/<harness>-<model>/` of the current [review round](#review-rounds):
+Each review saves four files in `reviews/<tool>/<run>/<harness>-<model>/` of the current [review round](#review-rounds):
 
 - `prompt.md`: the prompt
 - `report.md`: the report
@@ -66,10 +66,10 @@ The review host runs everything that needs Python or pi in one image: Python 3.1
 ```bash
 .venv/bin/snakemake -s workflow.smk -n                                              # what would run
 .venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
-.venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<part>/<run>/report.md -j 1   # redo one review
+.venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<run>/<label>/report.md -j 1   # redo one review
 ```
 
-The default target reads the tool entries in `tools/` when it starts and runs their missing reviews with the default models. The `all` target builds the site, and with it every review of every model, every adversary review and the repository statistics. Parts in a tool's `excluded_parts` are skipped; name a report to review one anyway.
+The default target reads the tool entries in `tools/` when it starts and runs their missing reviews with the default models. The `all` target builds the site, and with it every review of every model, every adversary review and the repository statistics. Each tool gets the runs of the chapters its entry names; sections it excludes are reviewed and left out of its scores only.
 
 | Setting | Where | What it does |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ The default target reads the tool entries in `tools/` when it starts and runs th
 | `pi_agent_dir` | `config/review-grid.yaml` | pi agent folder with the local providers; every run redacts their hosts |
 | `--resources codex=2` | command line | Limits how many Codex runs are active at once |
 
-- Finished reviews are kept: editing a tool entry, the part list or a prompt reruns nothing. Rerun on purpose with `-f <report>` or `-R review`
+- Finished reviews are kept: editing a tool entry, the chapters or a prompt reruns nothing. Rerun on purpose with `-f <report>` or `-R review`
 - Logs are in `logs/<rule>/`; a failed run keeps its run directory, which the log names
 - Put explicit targets before `--resources`, which takes every following word as a resource. In zsh, keep several targets in an array (`"${targets[@]}"`)
 - With Snakemake metadata from before the move into `config/`, add `--rerun-triggers code mtime params software-env`, or the moved manifest reschedules finished reviews
@@ -91,22 +91,22 @@ The default target reads the tool entries in `tools/` when it starts and runs th
 ## One review
 
 ```bash
-.venv/bin/qpda run <tool> <part> --harness pi --model <provider>/<model>
-.venv/bin/qpda run <tool> <part> --harness claude-code --model <claude model> --effort medium
-.venv/bin/qpda run <tool> <part> --harness codex --model <openai model>
+.venv/bin/qpda run <tool> <run> --harness pi --model <provider>/<model>
+.venv/bin/qpda run <tool> <run> --harness claude-code --model <claude model> --effort medium
+.venv/bin/qpda run <tool> <run> --harness codex --model <openai model>
 ```
 
 `qpda run` renders the prompt, copies the code into a fresh run directory, starts the harness, checks the report and the prompt, redacts local paths and saves the four files.
 
-A fresh report must give one verdict, Y, N or NA, per standard of the part and answer every feature row. It lists each component configured for the part once, with its repository, version and the commit `qpda clone` resolved. Every feature link must start with `<repository>/blob/<commit>/` of a listed component, or the report is not saved.
+A fresh report must give one verdict, Y, N or NA, per standard of the run's sections and answer every feature row of those sections. It lists each component configured for the run once, with its repository, version and the commit `qpda clone` resolved. Every feature link must start with `<repository>/blob/<commit>/` of a listed component, or the report is not saved.
 
 ## Adversary reviews
 
 An adversary review tries to refute one report. Its prompt adds the report, the report's prompt check, the scope and a digest of the review session, one line per tool call. It opens every cited line and marks each verdict as confirmed or disputed, and each found feature as confirmed or a false claim.
 
 ```bash
-.venv/bin/qpda run <tool> <part> --kind adversary \
-  --report reviews/<tool>/<part>/<run>/report.md --harness pi --model <provider>/<model>
+.venv/bin/qpda run <tool> <run> --kind adversary \
+  --report reviews/<tool>/<run>/<label>/report.md --harness pi --model <provider>/<model>
 ```
 
 - Saved in `adversary/<harness>-<model>/` below the checked run
@@ -118,14 +118,14 @@ An adversary review tries to refute one report. Its prompt adds the report, the 
 
 ```bash
 .venv/bin/qpda clone [<tool> ...]     # check out each component once; default: every tool
-.venv/bin/qpda prompts                # write every review prompt to build/prompts/<tool>/<part>.md
-.venv/bin/qpda render-prompt <tool> <part>
+.venv/bin/qpda prompts                # write every review prompt to build/prompts/<tool>/<run>.md
+.venv/bin/qpda render-prompt <tool> <run>
 ```
 
 - `qpda clone` checks out each component of a [tool entry](tool-entry.md) at its pinned version into `clones/<tool>/<component>/` (git-ignored) and records the resolved commits in `clones/<tool>/clones.json`
 - A clone is kept until its pin changes. `qpda run` clones what is missing, under a lock, so a grid needs no separate setup
 - Each run gets a read-only copy of the working trees, without `.git`, in `./src/<component>`
-- The prompt of a tool and part is the same for every model: the task, the review skill's `SKILL.md`, the part's section of the part list, the standards that part cites, and the report template. The skill in `skills/` stays the source
+- The prompt of a tool and run is the same for every model: the task, the review skill's `SKILL.md`, the run's block of `references/runs.md`, the chapter's intro and the full text of the run's sections without their references, and the report template. The skill in `skills/` stays the source
 - `qpda check-prompt <run dir>` compares the session's first user message with `prompt.md`; `qpda run` does this itself and writes the result to `run.json`
 
 ## Redaction and export
@@ -133,7 +133,7 @@ An adversary review tries to refute one report. Its prompt adds the report, the 
 - Run directory, home directory and this repository's folder become `<run-dir>`, `<home>` and `<repository>`
 - Hosts of the pi providers become `<pi-provider-host>` in every run. They are read from the pi agent folder: `--pi-agent-dir`, else `$PI_CODING_AGENT_DIR`, else `~/.pi/agent`; the workflow sets the variable from `pi_agent_dir`
 - Codex runs also lose the account and user ids in the session metadata
-- `qpda export` writes the part list, its tables cell by cell, the active tool entries and every review the comparison shows to `qpdac.json`, in the structure of `schema/qpdac.schema.json`. It computes the scores, so every reader shows the same numbers
+- `qpda export` writes the chapters, sections, standards and runs, the tables cell by cell, the active tool entries and every review the comparison shows to `qpdac.json`, in the structure of `schema/qpdac.schema.json`. It computes the scores, so every reader shows the same numbers
 
 ## The site
 
@@ -146,7 +146,7 @@ QPDA_DEPLOY_TARGET=user@web-host.example.org:/srv/www/site/ .venv/bin/qpda deplo
 
 The published site in `build/site/` has three parts:
 
-- the comparison viewer at the root: Overview, Comparison, Reviews, Tool configurations, Parts catalog and Tables, which shows each part-list table in `config/` as its file holds it
+- the comparison viewer at the root: Overview, Comparison, Reviews, Disagreements, Tool configurations, Features catalog and Tables, which shows each table in `config/` as its file holds it
 - `data/qpdac.json`, the export the viewer reads
 - `docs/`, the guides and every report page
 

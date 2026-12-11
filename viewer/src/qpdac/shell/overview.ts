@@ -2,29 +2,30 @@ import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { heatmap, levelRange, SCORE_LEVELS, tiles } from '../projections/overview.js'
 import type { Cell } from '../projections/overview.js'
+import { scoreBadge } from '../render/score.js'
 import { routeHash } from '../routes.js'
 import type { Export } from '../types.js'
 
 function score (cell: Cell, href: string, total = false): TemplateResult {
   switch (cell.kind) {
-    case 'score': return html`<td class="score-cell"><a class="score ${total ? 'total' : ''}" data-level=${cell.level} href=${href}
-      title="${cell.ticks} of ${cell.votes} verdicts are Y">${cell.percent}%</a></td>`
-    case 'out': return html`<td class="out-of-scope" title="The tool entry leaves this part out of the comparison">Out of scope</td>`
+    case 'score': return html`<td class="score-cell">${scoreBadge(cell, href, total)}</td>`
+    case 'out': return html`<td class="out-of-scope" title="The tool entry does not review this chapter">Out of scope</td>`
     case 'missing': return html`<td class="missing" title="No review yet">—</td>`
   }
 }
 
-/** Tiles, the model picker and the heatmap of the share of standards met per tool and part. */
+/** Tiles, the model picker and the heatmap of the share of standards met per tool and chapter. */
 export function overviewView (data: Export, model: string | null): TemplateResult {
   const map = heatmap(data, model)
   const legend = Array.from({ length: SCORE_LEVELS }, (_, level) => html`<span class="score" data-level=${level}>${levelRange(level)}</span>`)
   return html`
     <section class="overview">
-      <p class="tagline">QPDAC is an agentic, part-by-part comparison of analysis tools.</p>
+      <p class="tagline">QPDAC is an agentic, chapter-by-chapter comparison of analysis tools.</p>
       <p>Compare open-source tools for processing proteomics quantification tables and testing for differential
-        expression. AI reviewers read each tool's code and judge, one analysis step at a time, each of the step's
-        standards Y, N or NA, as rOpenSci's srr compliance assessment does. Each cell shows the share Y / (Y + N + NA);
-        darker is better. Select a step for its standards and evidence, or a tool for its configuration.</p>
+        expression. AI reviewers read each tool's code and judge, a few sections of one chapter at a time, each
+        standard Y, N or NA, as rOpenSci's srr compliance assessment does. Each cell shows the share Y / (Y + N + NA)
+        and, beneath it, the Y · N · NA counts; darker is better. Select a chapter for its standards and evidence, or a
+        tool for its configuration.</p>
       <div class="tiles">
         ${tiles(data).map(tile => html`<div><span>${tile.label}</span><strong>${tile.value.toLocaleString('en')}</strong></div>`)}
       </div>
@@ -40,7 +41,7 @@ export function overviewView (data: Export, model: string | null): TemplateResul
             <tr>
               <th scope="col">Tool</th>
               <th scope="col">Overall <small>(${map.standards})</small></th>
-              ${map.columns.map(column => html`<th scope="col"><a href=${routeHash({ view: 'comparison', part: column.part, tool: null })}
+              ${map.columns.map(column => html`<th scope="col"><a href=${routeHash({ view: 'comparison', chapter: column.chapter, tool: null })}
                 title=${column.title}>${column.label}</a> <small>(${column.standards})</small></th>`)}
               ${model === null ? html`<th scope="col">Cited by</th>` : nothing}
             </tr>
@@ -53,7 +54,7 @@ export function overviewView (data: Export, model: string | null): TemplateResul
                   ${model === null && row.models > 0 ? html`<span class="models">${row.models} ${row.models === 1 ? 'model' : 'models'}</span>` : nothing}
                 </th>
                 ${score(row.overall, routeHash({ view: 'tools', tool: row.tool.id }), true)}
-                ${row.parts.map((cell, index) => score(cell, routeHash({ view: 'comparison', part: map.columns[index]?.part ?? '', tool: row.tool.id })))}
+                ${row.chapters.map((cell, index) => score(cell, routeHash({ view: 'comparison', chapter: map.columns[index]?.chapter ?? '', tool: row.tool.id })))}
                 ${model === null
                   ? html`<td class="citations">${row.citations.length === 0
                     ? '—'
@@ -65,13 +66,17 @@ export function overviewView (data: Export, model: string | null): TemplateResul
       </div>
       <details class="note">
         <summary>How the score is computed</summary>
-        <p><em>All models</em> ranks tools by the share Y / (Y + N + NA) of recorded verdicts, as rOpenSci computes it.
-          For example, Y Y N for one standard gives 2/3; NA counts in the denominator. Hover over a cell for the counts.
-          A single model ranks tools by its own share.</p>
-        <p>Tools reviewed by more models have more verdicts, so compare shares, not counts. The numbers under the column
-          headings show how many standards each part is judged on.</p>
-        <p>Out-of-scope parts and skipped reviews contribute no votes. Disputed Y verdicts still count. An em dash (—)
-          marks missing data. Citation counts come from OpenAlex.</p>
+        <p>A chapter's score is the share Y / (Y + N + NA) of the verdicts on its standards over all its runs, as
+          rOpenSci computes it; <em>Overall</em> takes the verdicts of every chapter the tool is reviewed in. For
+          example, Y Y N for one standard gives 2/3; NA counts in the denominator. The counts under each share are
+          Y · N · NA. <em>All models</em> pools the verdicts of every model; a single model ranks tools by its own
+          share.</p>
+        <p>Tools reviewed by more models have more verdicts, so compare shares, not counts. The numbers beside the
+          column headings show how many standards each chapter has.</p>
+        <p>Verdicts on the sections a tool's entry excludes are left out of its scores; the Comparison still shows them,
+          marked as excluded. Chapters a tool is not reviewed in are out of scope and skipped reviews contribute no
+          votes. Disputed Y verdicts still count. An em dash (—) marks missing data. Citation counts come from
+          OpenAlex.</p>
       </details>
     </section>
   `

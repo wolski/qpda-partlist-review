@@ -5,11 +5,11 @@ import { configTable, tableLabel } from '../projections/tables.js'
 import { routeHash } from '../routes.js'
 import type { Export } from '../types.js'
 
-/** The part-list tables, one subtab each; the composition root mounts the chosen table in the host. */
+/** The tables of config/, one subtab each; the composition root mounts the chosen table in the host. */
 export function tablesView (data: Export, id: string): TemplateResult {
   const table = configTable(data, id)
   return html`
-    <nav class="tabs parts" role="tablist" aria-label="Tables">
+    <nav class="tabs subtabs" role="tablist" aria-label="Tables">
       ${data.tables.map(item => html`<a role="tab" href=${routeHash({ view: 'tables', table: item.id })}
         aria-selected=${String(item.id === id)}>${tableLabel(item)}</a>`)}
     </nav>

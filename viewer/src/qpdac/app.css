@@ -88,7 +88,7 @@ small { color: var(--muted); }
 .tabs .external { margin-left: auto; display: flex; gap: 4px; }
 .tabs .external a { color: var(--accent); }
 
-.tabs.parts { margin-top: 0; }
+.tabs.subtabs { margin-top: 0; }
 
 /* Shared pieces */
 
@@ -158,6 +158,7 @@ table.heatmap td.citations { font-size: 12px; }
 }
 td > .score { display: block; padding-block: 0.6em; }
 .score.total { font-weight: 700; }
+.score small.counts { display: block; color: inherit; font-size: 10px; font-weight: normal; line-height: 1.2; opacity: 0.85; }
 .score[data-level="0"] { background: var(--level-0); color: #0c447c; }
 .score[data-level="1"] { background: var(--level-1); color: #0c447c; }
 .score[data-level="2"] { background: var(--level-2); color: #042c53; }
@@ -177,24 +178,19 @@ table.matrix th[scope="row"] small { display: block; font-weight: normal; }
 table.matrix .chosen { background: var(--chosen); }
 table.matrix td { white-space: nowrap; }
 
-table.matrix.standards thead th { white-space: normal; vertical-align: bottom; min-width: 9rem; max-width: 14rem; }
-table.matrix.standards thead th small { display: block; font-weight: normal; }
-table.matrix.standards th[scope="row"] { min-width: 10rem; max-width: 16rem; white-space: nowrap; }
-table.matrix.standards tr.chosen > * { background: var(--chosen); }
-table.matrix.standards td.score-cell { padding: 2px 6px; }
+table.matrix thead th .score { display: block; margin-top: 4px; }
+table.matrix.chapter thead th { white-space: normal; vertical-align: bottom; min-width: 8rem; }
+table.matrix.chapter th[scope="row"] { font-weight: normal; }
+table.matrix.chapter tr.section-row > * { border-top: 2px solid var(--line); background: var(--panel); }
+table.matrix.chapter tr.section-row th { font-size: 15px; font-weight: 700; }
+table.matrix.chapter tr.features-heading th { padding-top: 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
+table.matrix.chapter tr.reasons-row td { white-space: normal; background: var(--panel); }
+table.matrix.chapter tr.reasons-row ul { margin: 0.2em 0; padding-left: 1.2em; }
+table.matrix.chapter tr.reasons-row p { margin: 0.2em 0; }
 
-button.sort {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-button.sort .arrow { margin-left: 0.3em; color: var(--muted); font-size: 11px; }
-th[aria-sort="ascending"] button.sort .arrow, th[aria-sort="descending"] button.sort .arrow { color: var(--accent); }
+table.matrix td.excluded { background: repeating-linear-gradient(45deg, #ffffff, #ffffff 4px, var(--panel) 4px, var(--panel) 8px); }
+table.matrix td.excluded > .mark { opacity: 0.5; }
+.excluded-label { display: inline-block; padding: 0 5px; border-radius: 3px; background: var(--line); color: var(--muted); font-size: 11px; font-weight: 600; }
 
 .reasons-toggle {
   display: block;
@@ -209,13 +205,9 @@ th[aria-sort="ascending"] button.sort .arrow, th[aria-sort="descending"] button.
 }
 .reasons-toggle::before { content: "▸ "; }
 .reasons-toggle[aria-expanded="true"]::before { content: "▾ "; }
-h4 .reasons-toggle { display: inline; margin-left: 0.6em; }
 
 .hint { color: var(--muted); font-size: 12px; }
 
-section.reasons { margin: 10px 0; padding: 8px 12px; border-radius: 4px; background: var(--panel); }
-section.reasons h4 { margin: 0 0 4px; }
-section.reasons ul { margin: 0.3em 0; padding-left: 1.2em; }
 
 .mark { display: inline-block; min-width: 1.6em; margin-right: 0.3em; text-align: center; text-decoration: none; }
 .mark.verdict-met { color: #1a7f37; font-weight: 700; }
@@ -257,14 +249,14 @@ pre.yaml .tok-string { color: #032f62; }
 pre.yaml .tok-number, pre.yaml .tok-bool, pre.yaml .tok-atom, pre.yaml .tok-literal { color: #e36209; }
 pre.yaml .tok-punctuation, pre.yaml .tok-operator, pre.yaml .tok-meta { color: #6a737d; }
 
-/* Parts catalog */
+/* Features catalog */
 
 .catalog-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 8px; }
 .catalog-toolbar input, .catalog-toolbar select { font: inherit; padding: 3px 6px; margin-left: 4px; }
 .catalog-toolbar input { width: 18rem; }
 .catalog-toolbar [role="status"] { color: var(--muted); }
-.catalog-part table th[scope="row"] code { display: block; font-size: 11px; color: var(--muted); }
-.catalog-part table td small { display: block; }
+.catalog-section table th[scope="row"] code { display: block; font-size: 11px; color: var(--muted); }
+.catalog-section table td small { display: block; }
 
 details.term { padding: 6px 0; border-bottom: 1px solid var(--line); }
 details.term summary { cursor: pointer; }

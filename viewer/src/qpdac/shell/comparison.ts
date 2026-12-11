@@ -1,12 +1,12 @@
 import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { reportPage, standardSource } from '../links.js'
-import { partView, sortRows, SYMBOLS } from '../projections/comparison.js'
+import { chapterView, SYMBOLS } from '../projections/comparison.js'
+import type { ChapterView, FeatureMark, FeatureRow, Mark, StandardRow, ToolColumn } from '../projections/comparison.js'
 import { featureClassMark } from '../render/feature-class.js'
-import type { FeatureMark, FeatureRow, Mark, Sort } from '../projections/comparison.js'
-import type { Cell } from '../projections/overview.js'
+import { scoreBadge } from '../render/score.js'
 import { routeHash } from '../routes.js'
-import type { Export, Standard, Tool } from '../types.js'
+import type { Export } from '../types.js'
 
 const DISPUTED = '†'
 
@@ -26,65 +26,70 @@ function featureMark (item: FeatureMark): TemplateResult {
   }
 }
 
-function overallCell (cell: Cell): TemplateResult {
-  if (cell.kind !== 'score') return html`<td class="missing">—</td>`
-  return html`<td class="score-cell"><span class="score" data-level=${cell.level} title="${cell.ticks} of ${cell.votes} verdicts are Y">${cell.percent}%</span></td>`
+/** The classes of a tool's cell: the chosen tool's column, and a section its entry excludes. */
+function cellClass (chosen: boolean, excluded: boolean): string {
+  return [chosen ? 'chosen' : '', excluded ? 'excluded' : ''].filter(Boolean).join(' ')
 }
 
-/** A column heading that orders the table by its column; a second click reverses the order. */
-function sortHeading (label: TemplateResult | string, key: string, sort: Sort, order: (key: string) => void, extra: TemplateResult | typeof nothing = nothing): TemplateResult {
-  const active = sort.key === key
-  const state = active ? (sort.descending ? 'descending' : 'ascending') : 'none'
-  return html`<th scope="col" aria-sort=${state}>
-    <button class="sort" @click=${() => { order(key) }} title="Order by this column">${label}<span class="arrow">${active ? (sort.descending ? '▼' : '▲') : '↕'}</span></button>${extra}</th>`
+function toolHeading (column: ToolColumn, chosen: string | null): TemplateResult {
+  return html`<th scope="col" class=${column.tool.id === chosen ? 'chosen' : ''}>
+    <a href=${routeHash({ view: 'tools', tool: column.tool.id })}>${column.tool.title}</a>
+    ${column.score.kind === 'score' ? scoreBadge(column.score, null) : html`<span class="missing" title="No score yet">—</span>`}</th>`
 }
 
-function toolHeading (tool: Tool, chosen: string | null): TemplateResult {
-  return html`<th scope="col" class=${tool.id === chosen ? 'chosen' : ''}><a href=${routeHash({ view: 'tools', tool: tool.id })}>${tool.title}</a></th>`
+function featureRows (rows: FeatureRow[], view: ChapterView, excluded: boolean[], chosen: string | null): TemplateResult[] {
+  return rows.map(row => html`
+    <tr class="feature">
+      <th scope="row">${row.label}${featureClassMark(row.featureClass, row.caution)}${row.description ? html`<small>${row.description}</small>` : nothing}</th>
+      ${row.cells.map((marks, index) => html`<td class=${cellClass(view.tools[index]?.tool.id === chosen, excluded[index] ?? false)}>${marks.map(featureMark)}</td>`)}
+    </tr>`)
 }
 
-function featureTable (heading: string, rows: FeatureRow[], tools: Tool[], chosen: string | null): TemplateResult {
+function standardRows (data: Export, row: StandardRow, view: ChapterView, excluded: boolean[], chosen: string | null,
+  open: ReadonlySet<string>, toggle: (standard: string) => void): TemplateResult {
+  const { standard } = row
+  const shown = open.has(standard.code)
   return html`
-    <div class="table-scroll">
-      <table class="matrix">
-        <thead><tr><th scope="col">${heading}</th>${tools.map(tool => toolHeading(tool, chosen))}</tr></thead>
-        <tbody>
-          ${rows.map(row => html`
-            <tr>
-              <th scope="row">${row.label}${featureClassMark(row.featureClass, row.caution)}${row.description ? html`<small>${row.description}</small>` : nothing}</th>
-              ${row.cells.map((marks, index) => html`<td class=${tools[index]?.id === chosen ? 'chosen' : ''}>${marks.map(featureMark)}</td>`)}
-            </tr>`)}
-        </tbody>
-      </table>
-    </div>
-  `
+    <tr>
+      <th scope="row"><a href=${standardSource(data.repository, data.build.commit, standard)} target="_blank" rel="noopener"
+        title="The standard's text">${standard.code}</a> ${standard.label}
+        <button class="reasons-toggle" aria-expanded=${String(shown)} @click=${() => { toggle(standard.code) }}
+          title="Show every tool's and model's reasons">reasons</button></th>
+      ${row.cells.map((marks, index) => html`<td class=${cellClass(view.tools[index]?.tool.id === chosen, excluded[index] ?? false)}>${marks.map(mark)}</td>`)}
+    </tr>
+    ${shown
+      ? html`<tr class="reasons-row"><td colspan=${view.tools.length + 1}>
+          ${row.reasons.length === 0
+            ? html`<p>No verdicts yet.</p>`
+            : html`<ul>${row.reasons.map(reason => html`<li>
+                <strong>${reason.tool.title}</strong>, <a href=${reportPage(reason.report)} target="_blank">${reason.model.short}</a>:
+                ${reason.verdict}${reason.disputed ? DISPUTED : ''} ${reason.reason}${reason.excluded ? html` <span class="excluded-label">excluded</span>` : nothing}</li>`)}</ul>`}
+        </td></tr>`
+      : nothing}`
 }
 
-/** A standard's code, linked to its text, with its source. */
-function standardTag (data: Export, standard: Standard): TemplateResult {
-  return html`<a href=${standardSource(data.repository, data.build.commit, standard)} target="_blank" rel="noopener"
-    >${standard.code}</a> · ${standard.source}`
-}
-
-/** One part: its standards and features across the tools, one answer per model in each cell. */
-export function comparisonView (data: Export, partId: string, chosen: string | null, open: ReadonlySet<string>,
-  toggle: (standard: string) => void, sort: Sort, order: (key: string) => void): TemplateResult {
-  const view = partView(data, partId)
-  const { part, tools, models } = view
-  const rows = sortRows(view.rows, view.standards, sort)
+/** One chapter: its standards, by section, across the tools reviewed in it, one answer per model in each cell. */
+export function comparisonView (data: Export, chapterId: string, chosen: string | null, open: ReadonlySet<string>,
+  toggle: (standard: string) => void): TemplateResult {
+  const view = chapterView(data, chapterId)
+  const { chapter, tools, models } = view
+  const chapterText = standardSource(data.repository, data.build.commit, chapter)
   return html`
-    <nav class="tabs parts" role="tablist" aria-label="Analysis parts">
-      ${data.parts.map(item => html`<a role="tab" href=${routeHash({ view: 'comparison', part: item.id, tool: chosen })}
-        aria-selected=${String(item.id === part.id)} title=${item.title}>${item.label}</a>`)}
+    <nav class="tabs subtabs" role="tablist" aria-label="Chapters">
+      ${data.chapters.map(item => html`<a role="tab" href=${routeHash({ view: 'comparison', chapter: item.id, tool: chosen })}
+        aria-selected=${String(item.id === chapter.id)} title=${item.title}>${item.short_title}</a>`)}
     </nav>
-    <section class="part">
-      <h2>${part.title}</h2>
-      <p>${part.covers}</p>
-      ${view.excluded.length > 0 ? html`<p class="out-of-scope-line">Out of scope · ${view.excluded.map(tool => tool.title).join(', ')}</p>` : nothing}
+    <section class="chapter">
+      <h2>${chapter.title}</h2>
+      <p>${chapter.source === 'rOpenSci'
+        ? html`Standards from <a href=${data.standards_source.url} target="_blank">rOpenSci's statistical software standards</a>,
+            in <a href=${chapterText} target="_blank" rel="noopener">our version</a>.`
+        : html`QPDA's own standards: <a href=${chapterText} target="_blank" rel="noopener">their text</a>.`}</p>
+      ${view.notReviewed.length > 0 ? html`<p class="out-of-scope-line">Not reviewed in this chapter · ${view.notReviewed.map(tool => tool.title).join(', ')}</p>` : nothing}
       <p class="model-order">Each cell gives one answer per model, in this order:
         ${models.map((model, index) => html`<span title=${model.name}>${index + 1}. ${model.short}</span>`)}</p>
       <details class="note">
-        <summary>How to read the tables</summary>
+        <summary>How to read the table</summary>
         <table class="marks">
           <tbody>
             <tr><td>${SYMBOLS.Y}</td><td>standard met; the mark opens the report</td></tr>
@@ -94,6 +99,7 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
             <tr><td>no</td><td>feature not found</td></tr>
             <tr><td>?</td><td>the reviewer could not decide</td></tr>
             <tr><td>${DISPUTED}</td><td>an adversary review disputes the answer</td></tr>
+            <tr><td><span class="excluded-label">excluded</span></td><td>muted cells: the tool's entry leaves the section out of its scores; the verdicts are still shown</td></tr>
             <tr><td>${featureClassMark('disputed', null)}</td><td>feature row: a widely used method, valid only under assumptions that often fail; hover for the caution</td></tr>
             <tr><td>${featureClassMark('unsafe', null)}</td><td>feature row: a method that breaks the test's error control unless the tool accounts for it</td></tr>
             <tr><td>—</td><td>no review yet</td></tr>
@@ -101,45 +107,38 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
         </table>
       </details>
 
-      <h3>Standards</h3>
-      <p class="hint">Each standard is judged on its own, Y, N or NA, as in rOpenSci's srr compliance assessment. Click a
-        column heading to order the tools; "reasons" shows the reasons for a standard.</p>
+      <p class="hint">Each standard is judged on its own, Y, N or NA, as in rOpenSci's srr compliance assessment. Tools are
+        ordered by their score in this chapter, given under each name with its Y · N · NA counts. "reasons" shows every
+        tool's and model's reasons for a standard.</p>
       <div class="table-scroll">
-        <table class="matrix standards">
-          <thead>
-            <tr>
-              ${sortHeading('Tool', 'tool', sort, order)}
-              ${sortHeading('Overall', 'overall', sort, order)}
-              ${view.standards.map(standard => sortHeading(standard.label, standard.code, sort, order, html`
-                <button class="reasons-toggle" aria-expanded=${String(open.has(standard.code))} @click=${() => { toggle(standard.code) }}
-                  title="Show the reasons">reasons</button>
-                <small>${standardTag(data, standard)}</small>`))}
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(row => html`
-              <tr class=${row.tool.id === chosen ? 'chosen' : ''}>
-                <th scope="row"><a href=${routeHash({ view: 'tools', tool: row.tool.id })}>${row.tool.title}</a></th>
-                ${overallCell(row.overall)}
-                ${row.cells.map(marks => html`<td>${marks.map(mark)}</td>`)}
-              </tr>`)}
-          </tbody>
+        <table class="matrix chapter">
+          <thead><tr><th scope="col">Standard</th>${tools.map(column => toolHeading(column, chosen))}</tr></thead>
+          ${view.sections.map(group => html`
+            <tbody>
+              <tr class="section-row">
+                <th scope="rowgroup"><a href=${standardSource(data.repository, data.build.commit, group.section)} target="_blank" rel="noopener"
+                  title="The section's text">${group.section.id}</a> ${group.section.title}</th>
+                ${tools.map((column, index) => html`<td class=${cellClass(column.tool.id === chosen, group.excluded[index] ?? false)}>${group.excluded[index]
+                  ? html`<span class="excluded-label" title="${column.tool.title}'s entry leaves ${group.section.id} out of its scores">excluded</span>`
+                  : nothing}</td>`)}
+              </tr>
+              ${group.standards.map(row => standardRows(data, row, view, group.excluded, chosen, open, toggle))}
+              ${group.features.length > 0
+                ? html`<tr class="features-heading"><th colspan=${tools.length + 1}>Features of ${group.section.id}</th></tr>
+                    ${featureRows(group.features, view, group.excluded, chosen)}`
+                : nothing}
+            </tbody>`)}
         </table>
       </div>
-      ${view.reasons.filter(item => open.has(item.standard.code)).map(item => html`
-        <section class="reasons">
-          <h4>${item.standard.label} <small>${standardTag(data, item.standard)}</small>
-            <button class="reasons-toggle" aria-expanded="true" @click=${() => { toggle(item.standard.code) }}>hide</button></h4>
-          <ul>${rows.flatMap(row => item.reasons.filter(reason => reason.tool.id === row.tool.id)).map(reason => html`<li>
-            <strong>${reason.tool.title}</strong>, <a href=${reportPage(reason.report)} target="_blank">${reason.model.short}</a>:
-            ${reason.verdict}${reason.disputed ? DISPUTED : ''} ${reason.reason}</li>`)}</ul>
-        </section>`)}
 
-      <h3>Features</h3>
-      ${view.features.length > 0 ? featureTable('Feature', view.features, tools, chosen) : html`<p>No feature rows.</p>`}
       ${view.proposed.length > 0
         ? html`<details class="note"><summary>Feature rows proposed by the reviews: ${view.proposed.length}</summary>
-            ${featureTable('Proposed feature (new)', view.proposed, tools, chosen)}</details>`
+            <div class="table-scroll">
+              <table class="matrix">
+                <thead><tr><th scope="col">Proposed feature (new)</th>${tools.map(column => toolHeading(column, chosen))}</tr></thead>
+                <tbody>${featureRows(view.proposed, view, [], chosen)}</tbody>
+              </table>
+            </div></details>`
         : nothing}
 
       <h3>Defects noticed</h3>
@@ -147,7 +146,7 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
         never changes a verdict.</p>
       ${view.defects.length === 0
         ? html`<p>None noticed.</p>`
-        : html`<ul class="defects">${view.defects.map(defect => html`<li><strong>${defect.tool.title}</strong>,
+        : html`<ul class="defects">${view.defects.map(defect => html`<li><strong>${defect.tool.title}</strong>, ${defect.run},
             <a href=${reportPage(defect.report)} target="_blank">${defect.model.short}</a>: ${defect.summary}
             ${/^https?:\/\/\S+$/.test(defect.evidence) ? html`(<a href=${defect.evidence} target="_blank">evidence</a>)` : html`(evidence: ${defect.evidence})`}</li>`)}</ul>`}
     </section>

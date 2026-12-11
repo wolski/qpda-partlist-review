@@ -41,7 +41,7 @@ type Handler = Callable[[argparse.Namespace, Path], int]
 
 def _render_prompt(args: argparse.Namespace, root: Path) -> int:
     reviewed = None if args.report is None else args.report.resolve().parent
-    sys.stdout.write(render_prompt(root, prompt_kind(args.kind), args.tool, args.part, reviewed))
+    sys.stdout.write(render_prompt(root, prompt_kind(args.kind), args.tool, args.run, reviewed))
     return 0
 
 
@@ -62,7 +62,7 @@ def _run(args: argparse.Namespace, root: Path) -> int:
     result = run(
         root,
         args.tool,
-        args.part,
+        args.run,
         parse_harness(args.harness),
         args.model,
         kind=prompt_kind(args.kind),
@@ -146,7 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser of ``qpda``."""
     parser = argparse.ArgumentParser(
         prog="qpda",
-        description="Part-by-part review of QPDA tools: prompts, runs, checks, comparison.",
+        description="Run-by-run review of QPDA tools: prompts, runs, checks, comparison.",
     )
     parser.add_argument(
         "--root",
@@ -167,7 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
     command.set_defaults(handler=_clone)
 
     command = commands.add_parser(
-        "prompts", help="write the review prompt of every tool and part in the comparison"
+        "prompts", help="write the review prompt of every tool and run in the comparison"
     )
     command.add_argument(
         "--out", type=Path, default=Path("build/prompts"), help="folder (default: build/prompts)"
@@ -267,7 +267,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _add_run_target(command: argparse.ArgumentParser) -> None:
     command.add_argument("tool", help="tool id")
-    command.add_argument("part", help="part id")
+    command.add_argument("run", help="run id, from config/runs.tsv")
     command.add_argument("--kind", choices=("review", "adversary"), default="review")
 
 

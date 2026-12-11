@@ -1,4 +1,4 @@
-<!-- Edit the .Rmd not the .md file -->
+<!-- QPDA's version of rOpenSci's chapter standards/general.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check; each links to its original. -->
 
 
 ## General Standards for Statistical Software {#standards-general}
@@ -69,11 +69,13 @@ Until that time, the most suitable reference for equivalent algorithms or
 implementations should be provided.
 
 - [**G1.1**]{#G1_1} *Statistical Software should document whether the
-  algorithm(s) it implements are:*
+  algorithm(s) it implements are:* ([original](../../standards/general.md#L71))
     - *The first implementation of a novel algorithm*; or
-    - *The first implementation within **R** of an algorithm which has
-      previously been implemented in other languages or contexts*; or
-    - *An improvement on other implementations of similar algorithms in **R***.
+    - *The first implementation within the software's own language of an
+      algorithm which has previously been implemented in other languages or
+      contexts*; or
+    - *An improvement on other implementations of similar algorithms in the
+      software's own language*.
 
 The second and third options additionally require references to comparable
 algorithms or implementations to be documented somewhere within the software,
@@ -125,12 +127,13 @@ must be explicitly clarified.
 
 #### Function-level Documentation
 
-- [**G1.4**]{#G1_4} *Software should use
-  [`roxygen2`](https://roxygen2.r-lib.org/) to document all functions.*
+- [**G1.4**]{#G1_4} *Software should document all functions in a standard,
+  structured in-source documentation format from which reference
+  documentation is generated.* ([original](../../standards/general.md#L128))
     - [**G1.4a**]{#G1_4a} *All internal (non-exported) functions should also be
-      documented in standard [`roxygen2`](https://roxygen2.r-lib.org/) format,
-      along with a final `@noRd` tag to suppress automatic generation of `.Rd`
-      files or [`@keywords internal`](https://roxygen2.r-lib.org/reference/tags-index-crossref.html?q=keywords%20internal#null) if documentation is still desired.*
+      documented in that standard format, and marked so that no user-facing
+      reference documentation is generated for them, or so that it is marked
+      as internal if such documentation is still desired.* ([original](../../standards/general.md#L130))
 
 #### Supplementary Documentation
 
@@ -152,7 +155,7 @@ Where claims regarding aspects of software performance are made with respect to
 other extant R packages, the following standard applies:
 
 - [**G1.6**]{#G1_6} *Software should include code necessary to compare
-  performance claims with alternative implementations in other R packages.*
+  performance claims with alternative implementations in other packages.* ([original](../../standards/general.md#L154))
 
 
 
@@ -189,25 +192,27 @@ Given this, inputs expected to be univariate should:
 - [**G2.2**]{#G2_2} *Appropriately prohibit or restrict submission of
   multivariate input to parameters expected to be univariate.*
 - [**G2.3**]{#G2_3} *For univariate character input:*
-    - [**G2.3a**]{#G2_3a} *Use `match.arg()` or equivalent where applicable to
-      only permit expected values.*
-    - [**G2.3b**]{#G2_3b} *Either: use `tolower()` or equivalent to ensure
-      input of character parameters is not case dependent; or explicitly
-      document that parameters are strictly case-sensitive.*
+    - [**G2.3a**]{#G2_3a} *Check fixed-option arguments against their allowed
+      values (a precondition check), so that only expected values are
+      accepted.* ([original](../../standards/general.md#L192))
+    - [**G2.3b**]{#G2_3b} *Either: normalise the case of character parameters
+      (for example, by converting them to lower case) to ensure input is not
+      case dependent; or explicitly document that parameters are strictly
+      case-sensitive.* ([original](../../standards/general.md#L194))
 - [**G2.4**]{#G2_4} *Provide appropriate mechanisms to convert between
   different data types, potentially including:*
-    - [**G2.4a**]{#G2_4a} *explicit conversion to `integer` via `as.integer()`*
-    - [**G2.4b**]{#G2_4b} *explicit conversion to continuous via
-      `as.numeric()`*
-    - [**G2.4c**]{#G2_4c} *explicit conversion to character via
-      `as.character()` (and not `paste` or `paste0`)*
-    - [**G2.4d**]{#G2_4d} *explicit conversion to factor via `as.factor()`*
-    - [**G2.4e**]{#G2_4e} *explicit conversion from factor via `as...()`
-      functions*
-- [**G2.5**]{#G2_5} *Where inputs are expected to be of `factor` type,
+    - [**G2.4a**]{#G2_4a} *explicit conversion to integer* ([original](../../standards/general.md#L199))
+    - [**G2.4b**]{#G2_4b} *explicit conversion to continuous (floating point)
+      type* ([original](../../standards/general.md#L200))
+    - [**G2.4c**]{#G2_4c} *explicit conversion to character by a dedicated
+      type conversion (and not by string concatenation or formatting)* ([original](../../standards/general.md#L202))
+    - [**G2.4d**]{#G2_4d} *explicit conversion to a categorical type* ([original](../../standards/general.md#L204))
+    - [**G2.4e**]{#G2_4e} *explicit conversion from a categorical type to
+      other types* ([original](../../standards/general.md#L205))
+- [**G2.5**]{#G2_5} *Where inputs are expected to be of a categorical type,
   secondary documentation should explicitly state whether these should be
-  `ordered` or not, and those inputs should provide appropriate error or other
-  routines to ensure inputs follow these expectations.*
+  ordered or not, and those inputs should provide appropriate error or other
+  routines to ensure inputs follow these expectations.* ([original](../../standards/general.md#L207))
 
 A few packages implement R versions of "static type" forms common in other
 languages, whereby the type of a variable must be explicitly specified prior to
@@ -283,10 +288,9 @@ should confirm in tests the ability to accept these types of input.
   sub-functions of a package receive inputs of a single defined class or type.*
 - [**G2.9**]{#G2_9} *Software should issue diagnostic messages for type
   conversion in which information is lost (such as conversion of variables from
-  factor to character; standardisation of variable names; or removal of
-  meta-data such as those associated with
-  [`sf`-format](https://r-spatial.github.io/sf/) data) or added (such as
-  insertion of variable or column names where none were provided).*
+  categorical to character; standardisation of variable names; or removal of
+  meta-data such as those associated with spatial data formats) or added (such
+  as insertion of variable or column names where none were provided).* ([original](../../standards/general.md#L284))
 
 Note, for example, that an `array` may have column names which start with
 numeric values, but that a `data.frame` may not.
@@ -357,17 +361,16 @@ The following standards apply to `data.frame`-like tabular objects (including al
 derived and otherwise compatible classes), and so do not apply to `matrix` or
 `array` objects.
 
-- [**G2.11**]{#G2_11} *Software should ensure that `data.frame`-like tabular
-  objects which have columns which do not themselves have standard class
-  attributes (typically, `vector`) are appropriately processed, and do not
-  error without reason. This behaviour should be tested. Again, columns created
-  by the [`units` package](https://github.com/r-quantities/units/) provide
-  a good test case.*
-- [**G2.12**]{#G2_12} *Software should ensure that `data.frame`-like tabular
+- [**G2.11**]{#G2_11} *Software should ensure that data-frame-like tabular
+  objects which have columns which are not plain vectors of a standard type
+  (for example, columns of a custom class) are appropriately processed, and do
+  not error without reason. This behaviour should be tested. Again, columns
+  holding values with attached measurement units provide a good test case.* ([original](../../standards/general.md#L360))
+- [**G2.12**]{#G2_12} *Software should ensure that data-frame-like tabular
   objects which have list columns should ensure that those columns are
   appropriately pre-processed either through being removed, converted to
   equivalent vector columns where appropriate, or some other appropriate
-  treatment such as an informative error. This behaviour should be tested.*
+  treatment such as an informative error. This behaviour should be tested.* ([original](../../standards/general.md#L366))
 
 #### Missing or Undefined Values
 
@@ -375,19 +378,17 @@ derived and otherwise compatible classes), and so do not apply to `matrix` or
   for missing data as part of initial pre-processing prior to passing data to
   analytic algorithms.*
 - [**G2.14**]{#G2_14} *Where possible, all functions should provide options for
-  users to specify how to handle missing (`NA`) data, with options minimally
-  including:*
+  users to specify how to handle missing data, with options minimally
+  including:* ([original](../../standards/general.md#L377))
   - [**G2.14a**]{#G2_14a} *error on missing data*
   - [**G2.14b**]{#G2_14b} *ignore missing data with default warnings or
     messages issued*
   - [**G2.14c**]{#G2_14c} *replace missing data with appropriately imputed
     values*
 - [**G2.15**]{#G2_15} *Functions should never assume non-missingness, and
-  should never pass data with potential missing values to any base routines
-  with default `na.rm = FALSE`-type parameters (such as
-  [`mean()`](https://stat.ethz.ch/R-manual/R-devel/library/base/html/mean.html),
-  [`sd()`](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/sd.html) or
-  [`cor()`](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.html)).*
+  should never pass data with potential missing values to any library routines
+  whose default is not to remove missing values (such as routines computing
+  means, standard deviations or correlations).* ([original](../../standards/general.md#L385))
 - [**G2.16**]{#G2_16} *All functions should also provide options to handle
   undefined values (e.g., `NaN`, `Inf` and `-Inf`), including potentially
   ignoring or removing such values.*
@@ -420,10 +421,11 @@ comparisons to floating point numbers.
 
 - [**G3.1**]{#G3_1} *Statistical software which relies on covariance
   calculations should enable users to choose between different algorithms for
-  calculating covariances, and should not rely solely on covariances from the
-  `stats::cov` function.*
+  calculating covariances, and should not rely solely on covariances from a
+  single default covariance function.* ([original](../../standards/general.md#L421))
     - [**G3.1a**]{#G3_1a} *The ability to use arbitrarily specified covariance
-      methods should be documented (typically in examples or vignettes).*
+      methods should be documented (typically in examples or long-form
+      documentation such as tutorials).* ([original](../../standards/general.md#L425))
 
 Estimates of covariance can be very sensitive to outliers, and a variety of
 methods have been developed for "robust" estimates of covariance, implemented
@@ -458,7 +460,7 @@ test coverage. Extant R packages which may be useful for testing include
 - [**G5.0**]{#G5_0} *Where applicable or practicable, tests should use standard
   data sets with known properties (for example, the [NIST Standard Reference
   Datasets](https://www.itl.nist.gov/div898/strd/), or data sets provided by
-  other widely-used R packages).*
+  other widely-used packages).* ([original](../../standards/general.md#L458))
 - [**G5.1**]{#G5_1} *Data sets created within, and used to test, a package
   should be exported (or otherwise made generally available) so that users can
   confirm tests and run examples.*
@@ -467,14 +469,14 @@ test coverage. Extant R packages which may be useful for testing include
 
 - [**G5.2**]{#G5_2} *Appropriate error and warning behaviour of all functions
   should be explicitly demonstrated through tests. In particular,*
-    - [**G5.2a**]{#G5_2a} *Every message produced within R code by `stop()`,
-      `warning()`, `message()`, or equivalent should be unique*
+    - [**G5.2a**]{#G5_2a} *Every error, warning, or informational message
+      produced by the software's code should be unique* ([original](../../standards/general.md#L470))
     - [**G5.2b**]{#G5_2b} *Explicit tests should demonstrate conditions which
       trigger every one of those messages, and should compare the result with
       expected values.*
 - [**G5.3**]{#G5_3} *For functions which are expected to return objects
-  containing no missing (`NA`) or undefined (`NaN`, `Inf`) values, the absence
-  of any such values in return objects should be explicitly tested.*
+  containing no missing or undefined (`NaN`, `Inf`) values, the absence
+  of any such values in return objects should be explicitly tested.* ([original](../../standards/general.md#L475))
 
 #### Algorithm Tests
 
@@ -483,14 +485,14 @@ following types:
 
 - [**G5.4**]{#G5_4} **Correctness tests** *to test that statistical algorithms
   produce expected results to some fixed test data sets (potentially through
-  comparisons using binding frameworks such as
-  [RStata](https://github.com/lbraglia/RStata)).*
+  comparisons using binding frameworks that call other statistical
+  software).* ([original](../../standards/general.md#L484))
     - [**G5.4a**]{#G5_4a} *For new methods, it can be difficult to separate out
       correctness of the method from the correctness of the implementation, as
       there may not be reference for comparison.  In this case, testing may be
       implemented against simple, trivial cases or against multiple
-      implementations such as an initial R implementation compared with results
-      from a C/C++ implementation.*
+      implementations such as an initial implementation in a high-level language
+      compared with results from a C/C++ implementation.* ([original](../../standards/general.md#L488))
     - [**G5.4b**]{#G5_4b} *For new implementations of existing methods,
       correctness tests should include tests against previous implementations.
       Such testing may explicitly call those implementations in testing,
@@ -529,15 +531,16 @@ defaulting to the value defined by `base::all_equal()` of
     - [**G5.8a**]{#G5_8a} *Zero-length data*
     - [**G5.8b**]{#G5_8b} *Data of unsupported types (e.g., character or
       complex numbers in for functions designed only for numeric data)*
-    - [**G5.8c**]{#G5_8c} *Data with all-`NA` fields or columns or all
-      identical fields or columns*
+    - [**G5.8c**]{#G5_8c} *Data with all-missing fields or columns or all
+      identical fields or columns* ([original](../../standards/general.md#L532))
     - [**G5.8d**]{#G5_8d} *Data outside the scope of the algorithm (for
       example, data with more fields (columns) than observations (rows) for
       some regression algorithms)*
 - [**G5.9**]{#G5_9} **Noise susceptibility tests** *Packages should test for
   expected stochastic behaviour, such as through the following conditions:*
     - [**G5.9a**]{#G5_9a} *Adding trivial noise (for example, at the scale of
-      `.Machine$double.eps`) to data does not meaningfully change results*
+      the machine epsilon of double-precision floating point numbers) to data
+      does not meaningfully change results* ([original](../../standards/general.md#L539))
     - [**G5.9b**]{#G5_9b} *Running under different random seeds or initial
       conditions does not meaningfully change results*
 

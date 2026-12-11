@@ -1,102 +1,102 @@
-part	id	label	description	class	caution	references	prepaired_row
-io	reads_diann	reads DIA-NN output	Imports quantification tables produced by DIA-NN.	standard			
-io	reads_maxquant	reads MaxQuant output	Imports quantification tables produced by MaxQuant.	standard			
-io	reads_fragpipe	reads FragPipe output	Imports quantification tables produced by FragPipe.	standard			
-io	reads_spectronaut	reads Spectronaut output	Imports quantification tables produced by Spectronaut.	standard			
-io	reads_alphadia	reads AlphaDIA output	Imports quantification tables produced by AlphaDIA.	standard			
-io	reads_alphapept	reads AlphaPept output	Imports quantification tables produced by AlphaPept.	standard			
-io	reads_sage	reads Sage output	Imports label-free or isobaric quantification tables produced by Sage.	standard			
-io	reads_proline	reads Proline output	Imports proteomics quantification tables produced by Proline.	standard			
-io	reads_generic_table	reads a generic long or wide table	Imports a user-supplied long or wide quantification table through a documented entry point.	standard			
-io	writes_analysis_container	writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)	Writes measurements and their sample and feature metadata to a container usable for downstream analysis.	standard			
-io	reads_msstats	reads MSstats-format tables or objects	Reads quantification tables in MSstats input format, or summarised MSstats or MSstatsTMT objects.	standard			
-io	reads_mztab	reads mzTab	Reads quantification results from mzTab files.	standard			
-io	reads_proteome_discoverer	reads Proteome Discoverer output	Reads Proteome Discoverer result tables.	standard			
-io	reads_peaks	reads PEAKS output	Reads PEAKS result tables.	standard			
-io	writes_result_tables	writes result tables (CSV/TSV or Excel)	Writes results as delimited text files or spreadsheets.	standard			
-io	reads_saved_container	reads back a saved analysis container (e.g. MSnSet, MuData)	Reloads a dataset the tool saved earlier, with its measurements and annotations.	standard			
-filtering	score_filter	filter by q-value or score	Removes identifications or values that fail a q-value or score threshold.	standard			
-filtering	peptide_count_filter	filter by number of peptides per protein	Drops proteins with fewer than a specified number of supporting peptides.	standard			
-filtering	overall_detection_filter	filter by detection count across all samples	Keeps features that meet a detection count across all samples.	standard			
-filtering	group_detection_filter	filter by detection count per group	Keeps features according to a detection count calculated within experimental groups.	unsafe	Selects features whose groups already differ, so the filter is not independent of the test statistic.	10.1073/pnas.0914005107	
-filtering	quantification_status	filter by counts or proportions of selected quantification-status tags	Filters features by the number or fraction of entries carrying selected quantification statuses.	standard			
-filtering	sample_detection	filter samples by number or fraction of detected features	Removes samples with too few observed features or too low a fraction of observed features.	standard			
-filtering	contaminant_decoy_removal	removal of contaminants and decoys	Removes contaminant and decoy entries, e.g. by identifier pattern or flag.	standard			
-filtering	metadata_filter	filter samples or features by metadata or an identifier list	Keeps or removes samples or features by annotation values or a supplied list of identifiers.	standard			
-filtering	shared_peptide_exclusion	exclusion of shared or non-proteotypic peptides	Excludes peptides or precursors that map to more than one protein or protein group.	standard			
-filtering	isolation_purity_filter	precursor isolation-purity filter (isobaric labelling)	Removes isobaric-labelling spectra whose precursor isolation purity is below a threshold.	standard			
-filtering	sample_outlier_removal	automatic sample-outlier detection and removal	Flags samples as outliers from quality metrics and removes them from the analysis.	standard			
-filtering	minimum_intensity_threshold	minimum-intensity threshold (values below set to missing)	Sets intensities below a threshold to missing.	disputed	Turns low but measured values into missing values, which later steps impute or drop.		
-normalisation	normalisation_choice	choice among several normalisation methods	Lets users select among multiple intensity normalisation methods.	standard			Normalisation method choice
-normalisation	median_or_mean_centring	median or mean centring	Aligns sample intensities by centring on a sample median or mean.	standard			
-normalisation	quantile_normalisation	quantile normalisation	Aligns empirical intensity distributions across samples by quantile.	disputed	Assumes that global differences between samples are technical; can remove biological variation.	10.1186/s13059-015-0679-0	
-normalisation	variance_stabilising_normalisation	variance-stabilising normalisation	Applies a normalisation transformation intended to reduce the dependence of variance on mean intensity.	standard			
-normalisation	robust_scaling	robust scaling (e.g. z-score with robust estimators)	Scales intensities using robust estimates of location or spread.	standard			
-normalisation	cyclic_loess	cyclic LOESS normalisation	Uses cyclic local regression to reduce intensity-dependent differences between samples.	standard			
-normalisation	total_abundance_scaling	column-sum (total-abundance) scaling	Scales sample abundances using the sum of their measured intensities.	standard			
-normalisation	within_group_normalisation	normalisation within groups (uses group labels)	Normalises samples within each experimental group, using the group labels.	disputed	Removes or creates between-group differences before the test.		
-normalisation	reference_feature_normalisation	normalisation to reference or spike-in features (internal standards, external calibrants)	Scales samples using features of known or assumed constant abundance, such as internal standards or spike-in calibrants.	standard			
-normalisation	ptm_protein_adjustment	adjustment of PTM-site intensities by their parent protein	Corrects modified-site intensities for changes in the abundance of their parent protein.	standard			
-missing_values	matrix_imputation	matrix imputation	Fills missing entries in a quantification matrix.	standard			Imputation
-missing_values	left_censored_imputation	left-censored imputation (e.g. down-shifted normal, minimum)	Replaces missing values using a method for low-abundance or below-detection measurements.	disputed	Assumes values are missing because of low abundance; random draws change the variance.	10.1021/acs.jproteome.5b00981	
-missing_values	knn_or_random_forest_imputation	kNN or random-forest imputation	Estimates missing intensities using nearest neighbours or random forests.	standard			
-missing_values	mechanism_specific_imputation	missingness-mechanism-specific imputation, chosen per value or per protein	Chooses an imputation method per value or protein using its inferred missingness mechanism.	standard			Per-value missingness-type-specific imputation
-missing_values	within_batch_imputation	hierarchical or within-batch imputation	Uses a batch hierarchy or restricts imputation to observations within the same batch.	standard			Hierarchical / within-batch imputation
-missing_values	model_based_missing_values	model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)	Accounts for unobserved values within the statistical model without first filling the quantification matrix.	standard			
-missing_values	fixed_value_imputation	constant (fixed-value) imputation	Fills missing intensities with a fixed value chosen by the user.	unsafe	Identical invented values shrink the variance and inflate the test statistics.	10.1021/acs.jproteome.5b00981	
-missing_values	denoising_autoencoder_imputation	denoising autoencoder imputation	Predicts missing intensities with an autoencoder trained to reconstruct inputs after corruption.	standard			
-missing_values	variational_autoencoder_imputation	variational autoencoder imputation	Predicts missing intensities by decoding a learned probabilistic representation of the data.	standard			
-missing_values	collaborative_filtering_imputation	collaborative filtering with sample and feature embeddings	Predicts missing intensities using embeddings of samples and measured features.	standard			
-missing_values	feature_mean_median_imputation	feature mean or median imputation	Replaces a feature's missing values with the mean or median of its observed values.	unsafe	One invented value per feature shrinks the variance and inflates the test statistics.	10.1021/acs.jproteome.5b00981	
-missing_values	within_group_imputation	imputation within groups (uses group labels)	Imputes each group's missing values from that group's observed values.	unsafe	Imputing from a group's own values narrows its spread and lets invented values pass as measurements.	10.1021/acs.jproteome.5b00981	
-missing_values	low_rank_imputation	low-rank or likelihood-based matrix imputation (e.g. BPCA, SVD, EM)	Imputes from a low-rank or multivariate model of the whole matrix, e.g. Bayesian PCA, iterative SVD or maximum likelihood.	standard			
-missing_values	multiple_imputation	multiple imputation (repeated draws, pooled)	Imputes several completed matrices and pools the results, so the uncertainty of the imputation enters the estimates.	standard			
-missing_values	missingness_diagnostics	diagnostics of the missingness mechanism (e.g. MNAR vs MAR, detection limit)	Characterises why values are missing, e.g. by relating missingness to intensity or estimating a detection limit.	standard			
-missing_values	imputation_benchmarking	benchmarking of imputation methods on masked values	Compares imputation methods by masking observed values and measuring the error of their imputation.	standard			
-technical_effects	matrix_correction	technical effects handled as a corrected matrix	Produces an intensity matrix with estimated technical effects removed.	disputed	A test on the corrected matrix overstates confidence when groups are unbalanced across batches.	10.1093/biostatistics/kxv027	Matrix-level technical-effect correction
-technical_effects	technical_model_term	technical effects handled as a model term	Accounts for a technical factor as a covariate or blocking term in the model used for inference.	standard			
-technical_effects	run_order_drift_correction	run-order drift correction	Uses acquisition order or time to estimate and correct systematic signal drift.	standard			
-technical_effects	technical_effect_assessment	assessment of technical effects (e.g. PC regression, null-split check)	Measures how much technical factors explain the data, before or after a correction.	standard			
-technical_effects	internal_reference_scaling	internal reference scaling across isobaric plexes (IRS)	Aligns isobaric-labelling plexes through a reference channel shared by all plexes.	standard			
-summarisation	sum_or_top_n	sum or top-N	Summarises input intensities by summing them or aggregating the N highest-intensity inputs.	standard			
-summarisation	median_polish	median polish or Tukey's median polish	Uses Tukey’s median polish to summarise peptide-level measurements into protein abundances.	standard			
-summarisation	maxlfq	MaxLFQ	Summarises peptide intensities into protein abundances using MaxLFQ.	standard			
-summarisation	robust_linear_model	robust linear model per protein	Fits a robust linear model per protein to summarise its peptide measurements.	standard			
-summarisation	peptide_model_without_summarisation	peptide-level model without summarisation	Fits a model to peptide-level measurements directly, without first rolling them up to protein intensities.	standard			
-summarisation	shared_peptide_redistribution	iterative proportional redistribution of shared peptide intensities	Iteratively apportions a shared peptide's intensity between candidate proteins in proportion to their estimated abundances.	standard			
-summarisation	arithmetic_mean	arithmetic mean of all eligible peptide intensities	Averages eligible peptide intensities within each protein and sample.	standard			
-summarisation	group_aware_summarisation	summarisation using group labels	Rolls peptide values up to proteins using the group labels, e.g. separately per condition.	disputed	Protein values built per condition carry the group difference into the test.		
-summarisation	median_summarisation	median of peptide or precursor intensities	Takes the median of a protein's peptide or precursor intensities per sample.	standard			
-summarisation	directlfq	directLFQ	Summarises peptide intensities into protein abundances using directLFQ.	standard			
-summarisation	ibaq	iBAQ	Divides the summed protein intensity by the number of theoretically observable peptides (intensity-based absolute quantification).	standard			
-summarisation	upstream_protein_quantities	protein quantities taken from the quantification software (no roll-up)	Uses the protein quantities reported by the quantification software instead of summarising peptides itself.	standard			
-summarisation	ptm_site_summarisation	summarisation to PTM sites	Summarises peptide or precursor intensities to modification sites.	standard			
-differential_expression	de_testing	differential-expression testing	Tests abundance differences between experimental conditions or contrasts.	standard			Differential-expression testing
-differential_expression	moderated_t_test	moderated t-test (limma or equivalent)	Tests a contrast with a t-statistic whose residual variance estimate is moderated across features.	standard			
-differential_expression	linear_or_mixed_effects	linear or mixed-effects models	Fits a linear or mixed-effects model to estimate abundance changes.	standard			
-differential_expression	peptide_level_model	peptide-level models	Estimates differential abundance using a model of peptide-level measurements.	standard			
-differential_expression	bayesian_model	Bayesian models	Uses a Bayesian statistical model for differential-abundance inference.	standard			
-differential_expression	unmoderated_t_tests	Unmoderated two-sample t-tests (Student and Welch)	Offers Student or Welch two-sample t-tests using the observed variance estimates.	standard			
-differential_expression	omnibus_anova	Omnibus ANOVA-style test	Uses an omnibus F test to assess a difference across several conditions.	standard			
-differential_expression	imputation_p_value_pushing	p-value pushing to limit the influence of imputed values per comparison	Sets the p-value to 1 when too few values in the compared conditions were observed.	standard			
-differential_expression	permutation_tests	permutation tests (label permutation)	Tests differences against a null distribution obtained by permuting the sample labels.	standard			
-differential_expression	empirical_fdr	empirical-null or permutation-based FDR	Estimates false discovery rates from an empirical null distribution, e.g. from permutations or the observed statistics.	standard			
-differential_expression	rank_or_robust_tests	rank-based or robust tests (e.g. Wilcoxon, robust regression)	Uses rank-based tests or robust regression that down-weights outlying values.	standard			
-differential_expression	time_course_models	time-course models (e.g. splines, group × time)	Models changes over time, e.g. with splines or group-by-time interactions.	standard			
-transparency	per_value_provenance	per-value filtering and imputation provenance	Records which individual values were removed or imputed during processing.	standard			Per-value filtering and imputation provenance
-transparency	per_step_qc	automated per-step visual QC	Automatically generates visual quality checks for individual processing steps.	standard			Automated per-step visual QC
-transparency	analysis_report	analysis report (HTML or PDF)	Produces a human-readable analysis report in HTML or PDF.	standard			
-transparency	retains_intermediate_datasets	retention of intermediate dataset versions	Saves intermediate datasets so users can inspect earlier processing steps.	standard			
-transparency	processing_record	machine-readable processing record (steps, parameters, versions)	Records the steps, their parameters and the software versions in a machine-readable file kept with the results.	standard			
-transparency	stored_normalisation_factors	stored per-sample normalisation factors	Keeps the factor or offset that normalisation applied to each sample.	standard			
-workflow	noninteractive_config_run	full run without interaction, from a configuration file	Runs the full analysis non-interactively from a configuration file.	standard			Containerised, non-interactive workflow execution
-workflow	container_image	container image (Docker, Apptainer)	Provides a container image for running the analysis with Docker or Apptainer.	standard			
-workflow	parameter_validation	pre-execution parameter validation	Checks analysis parameters before processing begins.	standard			Pre-execution parameter validation
-workflow	workflow_restart	re-entry or restart from any step	Restarts or re-enters the workflow from an intermediate step.	standard			Arbitrary module order / restart from any step
-workflow	workflow_manager	workflow manager integration (Nextflow, Snakemake)	Provides integration with a workflow manager such as Nextflow or Snakemake.	standard			
-workflow	example_notebooks	end-to-end example notebooks or vignettes	Provides worked analyses from input to results as notebooks or vignettes.	standard			
-workflow	analysis_replay	replay of a recorded analysis	Reruns a recorded analysis from its stored record, e.g. after changing a setting.	standard			
-workflow	recorded_environment	recorded software environment (e.g. renv lockfile)	Records the software environment used, e.g. as a lockfile or environment export.	standard			
-ui	graphical_configuration	graphical configuration	Lets users configure analysis settings through a graphical interface.	standard			Graphical configuration
-ui	web_application	web application	Provides a browser-based interface to the analysis tool.	standard			
-ui	interactive_results	interactive result exploration	Lets users interactively inspect analysis results.	standard			
+section	id	label	description	class	caution	references	prepaired_row
+QP1	reads_diann	reads DIA-NN output	Imports quantification tables produced by DIA-NN.	standard			
+QP1	reads_maxquant	reads MaxQuant output	Imports quantification tables produced by MaxQuant.	standard			
+QP1	reads_fragpipe	reads FragPipe output	Imports quantification tables produced by FragPipe.	standard			
+QP1	reads_spectronaut	reads Spectronaut output	Imports quantification tables produced by Spectronaut.	standard			
+QP1	reads_alphadia	reads AlphaDIA output	Imports quantification tables produced by AlphaDIA.	standard			
+QP1	reads_alphapept	reads AlphaPept output	Imports quantification tables produced by AlphaPept.	standard			
+QP1	reads_sage	reads Sage output	Imports label-free or isobaric quantification tables produced by Sage.	standard			
+QP1	reads_proline	reads Proline output	Imports proteomics quantification tables produced by Proline.	standard			
+QP1	reads_generic_table	reads a generic long or wide table	Imports a user-supplied long or wide quantification table through a documented entry point.	standard			
+QP1	writes_analysis_container	writes an analysis-ready container (e.g. SummarizedExperiment, AnnData)	Writes measurements and their sample and feature metadata to a container usable for downstream analysis.	standard			
+QP1	reads_msstats	reads MSstats-format tables or objects	Reads quantification tables in MSstats input format, or summarised MSstats or MSstatsTMT objects.	standard			
+QP1	reads_mztab	reads mzTab	Reads quantification results from mzTab files.	standard			
+QP1	reads_proteome_discoverer	reads Proteome Discoverer output	Reads Proteome Discoverer result tables.	standard			
+QP1	reads_peaks	reads PEAKS output	Reads PEAKS result tables.	standard			
+QP1	writes_result_tables	writes result tables (CSV/TSV or Excel)	Writes results as delimited text files or spreadsheets.	standard			
+QP1	reads_saved_container	reads back a saved analysis container (e.g. MSnSet, MuData)	Reloads a dataset the tool saved earlier, with its measurements and annotations.	standard			
+QP2	score_filter	filter by q-value or score	Removes identifications or values that fail a q-value or score threshold.	standard			
+QP2	peptide_count_filter	filter by number of peptides per protein	Drops proteins with fewer than a specified number of supporting peptides.	standard			
+QP2	overall_detection_filter	filter by detection count across all samples	Keeps features that meet a detection count across all samples.	standard			
+QP2	group_detection_filter	filter by detection count per group	Keeps features according to a detection count calculated within experimental groups.	unsafe	Selects features whose groups already differ, so the filter is not independent of the test statistic.	10.1073/pnas.0914005107	
+QP2	quantification_status	filter by counts or proportions of selected quantification-status tags	Filters features by the number or fraction of entries carrying selected quantification statuses.	standard			
+QP2	sample_detection	filter samples by number or fraction of detected features	Removes samples with too few observed features or too low a fraction of observed features.	standard			
+QP2	contaminant_decoy_removal	removal of contaminants and decoys	Removes contaminant and decoy entries, e.g. by identifier pattern or flag.	standard			
+QP2	metadata_filter	filter samples or features by metadata or an identifier list	Keeps or removes samples or features by annotation values or a supplied list of identifiers.	standard			
+QP2	shared_peptide_exclusion	exclusion of shared or non-proteotypic peptides	Excludes peptides or precursors that map to more than one protein or protein group.	standard			
+QP2	isolation_purity_filter	precursor isolation-purity filter (isobaric labelling)	Removes isobaric-labelling spectra whose precursor isolation purity is below a threshold.	standard			
+QP2	sample_outlier_removal	automatic sample-outlier detection and removal	Flags samples as outliers from quality metrics and removes them from the analysis.	standard			
+QP2	minimum_intensity_threshold	minimum-intensity threshold (values below set to missing)	Sets intensities below a threshold to missing.	disputed	Turns low but measured values into missing values, which later steps impute or drop.		
+QP3	normalisation_choice	choice among several normalisation methods	Lets users select among multiple intensity normalisation methods.	standard			Normalisation method choice
+QP3	median_or_mean_centring	median or mean centring	Aligns sample intensities by centring on a sample median or mean.	standard			
+QP3	quantile_normalisation	quantile normalisation	Aligns empirical intensity distributions across samples by quantile.	disputed	Assumes that global differences between samples are technical; can remove biological variation.	10.1186/s13059-015-0679-0	
+QP3	variance_stabilising_normalisation	variance-stabilising normalisation	Applies a normalisation transformation intended to reduce the dependence of variance on mean intensity.	standard			
+QP3	robust_scaling	robust scaling (e.g. z-score with robust estimators)	Scales intensities using robust estimates of location or spread.	standard			
+QP3	cyclic_loess	cyclic LOESS normalisation	Uses cyclic local regression to reduce intensity-dependent differences between samples.	standard			
+QP3	total_abundance_scaling	column-sum (total-abundance) scaling	Scales sample abundances using the sum of their measured intensities.	standard			
+QP3	within_group_normalisation	normalisation within groups (uses group labels)	Normalises samples within each experimental group, using the group labels.	disputed	Removes or creates between-group differences before the test.		
+QP3	reference_feature_normalisation	normalisation to reference or spike-in features (internal standards, external calibrants)	Scales samples using features of known or assumed constant abundance, such as internal standards or spike-in calibrants.	standard			
+QP3	ptm_protein_adjustment	adjustment of PTM-site intensities by their parent protein	Corrects modified-site intensities for changes in the abundance of their parent protein.	standard			
+QP4	sum_or_top_n	sum or top-N	Summarises input intensities by summing them or aggregating the N highest-intensity inputs.	standard			
+QP4	median_polish	median polish or Tukey's median polish	Uses Tukey’s median polish to summarise peptide-level measurements into protein abundances.	standard			
+QP4	maxlfq	MaxLFQ	Summarises peptide intensities into protein abundances using MaxLFQ.	standard			
+QP4	robust_linear_model	robust linear model per protein	Fits a robust linear model per protein to summarise its peptide measurements.	standard			
+QP4	peptide_model_without_summarisation	peptide-level model without summarisation	Fits a model to peptide-level measurements directly, without first rolling them up to protein intensities.	standard			
+QP4	shared_peptide_redistribution	iterative proportional redistribution of shared peptide intensities	Iteratively apportions a shared peptide's intensity between candidate proteins in proportion to their estimated abundances.	standard			
+QP4	arithmetic_mean	arithmetic mean of all eligible peptide intensities	Averages eligible peptide intensities within each protein and sample.	standard			
+QP4	group_aware_summarisation	summarisation using group labels	Rolls peptide values up to proteins using the group labels, e.g. separately per condition.	disputed	Protein values built per condition carry the group difference into the test.		
+QP4	median_summarisation	median of peptide or precursor intensities	Takes the median of a protein's peptide or precursor intensities per sample.	standard			
+QP4	directlfq	directLFQ	Summarises peptide intensities into protein abundances using directLFQ.	standard			
+QP4	ibaq	iBAQ	Divides the summed protein intensity by the number of theoretically observable peptides (intensity-based absolute quantification).	standard			
+QP4	upstream_protein_quantities	protein quantities taken from the quantification software (no roll-up)	Uses the protein quantities reported by the quantification software instead of summarising peptides itself.	standard			
+QP4	ptm_site_summarisation	summarisation to PTM sites	Summarises peptide or precursor intensities to modification sites.	standard			
+QP5	matrix_imputation	matrix imputation	Fills missing entries in a quantification matrix.	standard			Imputation
+QP5	left_censored_imputation	left-censored imputation (e.g. down-shifted normal, minimum)	Replaces missing values using a method for low-abundance or below-detection measurements.	disputed	Assumes values are missing because of low abundance; random draws change the variance.	10.1021/acs.jproteome.5b00981	
+QP5	knn_or_random_forest_imputation	kNN or random-forest imputation	Estimates missing intensities using nearest neighbours or random forests.	standard			
+QP5	mechanism_specific_imputation	missingness-mechanism-specific imputation, chosen per value or per protein	Chooses an imputation method per value or protein using its inferred missingness mechanism.	standard			Per-value missingness-type-specific imputation
+QP5	within_batch_imputation	hierarchical or within-batch imputation	Uses a batch hierarchy or restricts imputation to observations within the same batch.	standard			Hierarchical / within-batch imputation
+QP5	model_based_missing_values	model-based handling without an imputed matrix (e.g. hurdle model, probabilistic dropout)	Accounts for unobserved values within the statistical model without first filling the quantification matrix.	standard			
+QP5	fixed_value_imputation	constant (fixed-value) imputation	Fills missing intensities with a fixed value chosen by the user.	unsafe	Identical invented values shrink the variance and inflate the test statistics.	10.1021/acs.jproteome.5b00981	
+QP5	denoising_autoencoder_imputation	denoising autoencoder imputation	Predicts missing intensities with an autoencoder trained to reconstruct inputs after corruption.	standard			
+QP5	variational_autoencoder_imputation	variational autoencoder imputation	Predicts missing intensities by decoding a learned probabilistic representation of the data.	standard			
+QP5	collaborative_filtering_imputation	collaborative filtering with sample and feature embeddings	Predicts missing intensities using embeddings of samples and measured features.	standard			
+QP5	feature_mean_median_imputation	feature mean or median imputation	Replaces a feature's missing values with the mean or median of its observed values.	unsafe	One invented value per feature shrinks the variance and inflates the test statistics.	10.1021/acs.jproteome.5b00981	
+QP5	within_group_imputation	imputation within groups (uses group labels)	Imputes each group's missing values from that group's observed values.	unsafe	Imputing from a group's own values narrows its spread and lets invented values pass as measurements.	10.1021/acs.jproteome.5b00981	
+QP5	low_rank_imputation	low-rank or likelihood-based matrix imputation (e.g. BPCA, SVD, EM)	Imputes from a low-rank or multivariate model of the whole matrix, e.g. Bayesian PCA, iterative SVD or maximum likelihood.	standard			
+QP5	multiple_imputation	multiple imputation (repeated draws, pooled)	Imputes several completed matrices and pools the results, so the uncertainty of the imputation enters the estimates.	standard			
+QP5	missingness_diagnostics	diagnostics of the missingness mechanism (e.g. MNAR vs MAR, detection limit)	Characterises why values are missing, e.g. by relating missingness to intensity or estimating a detection limit.	standard			
+QP5	imputation_benchmarking	benchmarking of imputation methods on masked values	Compares imputation methods by masking observed values and measuring the error of their imputation.	standard			
+QP6	matrix_correction	technical effects handled as a corrected matrix	Produces an intensity matrix with estimated technical effects removed.	disputed	A test on the corrected matrix overstates confidence when groups are unbalanced across batches.	10.1093/biostatistics/kxv027	Matrix-level technical-effect correction
+QP6	technical_model_term	technical effects handled as a model term	Accounts for a technical factor as a covariate or blocking term in the model used for inference.	standard			
+QP6	run_order_drift_correction	run-order drift correction	Uses acquisition order or time to estimate and correct systematic signal drift.	standard			
+QP6	technical_effect_assessment	assessment of technical effects (e.g. PC regression, null-split check)	Measures how much technical factors explain the data, before or after a correction.	standard			
+QP6	internal_reference_scaling	internal reference scaling across isobaric plexes (IRS)	Aligns isobaric-labelling plexes through a reference channel shared by all plexes.	standard			
+QP7	de_testing	differential-expression testing	Tests abundance differences between experimental conditions or contrasts.	standard			Differential-expression testing
+QP7	moderated_t_test	moderated t-test (limma or equivalent)	Tests a contrast with a t-statistic whose residual variance estimate is moderated across features.	standard			
+QP7	linear_or_mixed_effects	linear or mixed-effects models	Fits a linear or mixed-effects model to estimate abundance changes.	standard			
+QP7	peptide_level_model	peptide-level models	Estimates differential abundance using a model of peptide-level measurements.	standard			
+QP7	bayesian_model	Bayesian models	Uses a Bayesian statistical model for differential-abundance inference.	standard			
+QP7	unmoderated_t_tests	Unmoderated two-sample t-tests (Student and Welch)	Offers Student or Welch two-sample t-tests using the observed variance estimates.	standard			
+QP7	omnibus_anova	Omnibus ANOVA-style test	Uses an omnibus F test to assess a difference across several conditions.	standard			
+QP7	imputation_p_value_pushing	p-value pushing to limit the influence of imputed values per comparison	Sets the p-value to 1 when too few values in the compared conditions were observed.	standard			
+QP7	permutation_tests	permutation tests (label permutation)	Tests differences against a null distribution obtained by permuting the sample labels.	standard			
+QP7	empirical_fdr	empirical-null or permutation-based FDR	Estimates false discovery rates from an empirical null distribution, e.g. from permutations or the observed statistics.	standard			
+QP7	rank_or_robust_tests	rank-based or robust tests (e.g. Wilcoxon, robust regression)	Uses rank-based tests or robust regression that down-weights outlying values.	standard			
+QP7	time_course_models	time-course models (e.g. splines, group × time)	Models changes over time, e.g. with splines or group-by-time interactions.	standard			
+QP8	per_value_provenance	per-value filtering and imputation provenance	Records which individual values were removed or imputed during processing.	standard			Per-value filtering and imputation provenance
+QP8	per_step_qc	automated per-step visual QC	Automatically generates visual quality checks for individual processing steps.	standard			Automated per-step visual QC
+QP8	analysis_report	analysis report (HTML or PDF)	Produces a human-readable analysis report in HTML or PDF.	standard			
+QP8	retains_intermediate_datasets	retention of intermediate dataset versions	Saves intermediate datasets so users can inspect earlier processing steps.	standard			
+QP8	processing_record	machine-readable processing record (steps, parameters, versions)	Records the steps, their parameters and the software versions in a machine-readable file kept with the results.	standard			
+QP8	stored_normalisation_factors	stored per-sample normalisation factors	Keeps the factor or offset that normalisation applied to each sample.	standard			
+QP9	noninteractive_config_run	full run without interaction, from a configuration file	Runs the full analysis non-interactively from a configuration file.	standard			Containerised, non-interactive workflow execution
+QP9	container_image	container image (Docker, Apptainer)	Provides a container image for running the analysis with Docker or Apptainer.	standard			
+QP9	parameter_validation	pre-execution parameter validation	Checks analysis parameters before processing begins.	standard			Pre-execution parameter validation
+QP9	workflow_restart	re-entry or restart from any step	Restarts or re-enters the workflow from an intermediate step.	standard			Arbitrary module order / restart from any step
+QP9	workflow_manager	workflow manager integration (Nextflow, Snakemake)	Provides integration with a workflow manager such as Nextflow or Snakemake.	standard			
+QP9	example_notebooks	end-to-end example notebooks or vignettes	Provides worked analyses from input to results as notebooks or vignettes.	standard			
+QP9	analysis_replay	replay of a recorded analysis	Reruns a recorded analysis from its stored record, e.g. after changing a setting.	standard			
+QP9	recorded_environment	recorded software environment (e.g. renv lockfile)	Records the software environment used, e.g. as a lockfile or environment export.	standard			
+QP10	graphical_configuration	graphical configuration	Lets users configure analysis settings through a graphical interface.	standard			Graphical configuration
+QP10	web_application	web application	Provides a browser-based interface to the analysis tool.	standard			
+QP10	interactive_results	interactive result exploration	Lets users interactively inspect analysis results.	standard			

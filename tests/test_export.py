@@ -21,9 +21,11 @@ def _export(repo: Path) -> dict[str, Any]:
     return json.loads(json.dumps(export_data(repo, now=NOW), ensure_ascii=False))
 
 
-def _score(data: dict[str, Any], model: str | None, tool: str, part: str | None) -> dict[str, Any]:
+def _score(
+    data: dict[str, Any], model: str | None, tool: str, chapter: str | None
+) -> dict[str, Any]:
     (score,) = [
-        s for s in data["scores"] if (s["model"], s["tool"], s["part"]) == (model, tool, part)
+        s for s in data["scores"] if (s["model"], s["tool"], s["chapter"]) == (model, tool, chapter)
     ]
     return score
 
@@ -36,10 +38,20 @@ def test_export_matches_the_schema(repo: Path) -> None:
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     jsonschema.validate(data, schema, cls=jsonschema.Draft202012Validator)
     assert data["build"] == {"commit": None, "dirty": None, "generated": "2026-12-10T17:00:00Z"}
-    g10 = next(s for s in data["standards"] if s["code"] == "G1.0")
-    assert (g10["source"], g10["location"]) == ("rOpenSci", "standards/general.md#L3")
-    assert data["parts"][0]["standards"] == ["G1.0", "G1.3", "NRM-PRV-RAW", "NRM-UNC-REPORT"]
-    choice, median = data["parts"][0]["features"]
+    raw = next(s for s in data["standards"] if s["code"] == "QP1.2")
+    assert (raw["section"], raw["location"]) == ("QP1", "config/standards/qp.md#L13")
+    assert [(c["id"], c["source"], c["sections"]) for c in data["chapters"]] == [
+        ("general", "rOpenSci", ["G1"]),
+        ("qp", "QPDA", ["QP1", "QP2"]),
+    ]
+    assert [(r["id"], r["chapter"], r["sections"]) for r in data["runs"]] == [
+        ("general", "general", ["G1"]),
+        ("normalisation", "qp", ["QP1"]),
+        ("ui", "qp", ["QP2"]),
+    ]
+    normalisation = data["sections"][1]
+    assert normalisation["standards"] == ["QP1.0", "QP1.1", "QP1.2", "QP1.3"]
+    choice, median = normalisation["features"]
     assert (choice["class"], choice["caution"], choice["references"]) == ("standard", None, [])
     assert (median["class"], median["caution"], median["references"]) == (
         "unsafe",
@@ -48,14 +60,15 @@ def test_export_matches_the_schema(repo: Path) -> None:
     )
 
 
-def test_scores_count_y_verdicts_per_model_tool_and_part(repo: Path) -> None:
+def test_scores_count_y_verdicts_per_model_tool_and_chapter(repo: Path) -> None:
     data = _export(repo)
-    assert _score(data, None, "alpha", "normalisation") == {
+    assert _score(data, None, "alpha", "qp") == {
         "model": None,
         "tool": "alpha",
-        "part": "normalisation",
+        "chapter": "qp",
         "ticks": 5,
         "votes": 8,
+        "counts": {"Y": 5, "N": 1, "NA": 2},
         "percent": 63,
         "level": 3,
     }
@@ -67,9 +80,10 @@ def test_scores_count_y_verdicts_per_model_tool_and_part(repo: Path) -> None:
 
 def test_runs_carry_verdicts_features_and_adversary_findings(repo: Path) -> None:
     data = _export(repo)
-    (run,) = [r for r in data["runs"] if r["report"] == f"{ALPHA_RUN.as_posix()}/report.md"]
+    (run,) = [r for r in data["reviews"] if r["report"] == f"{ALPHA_RUN.as_posix()}/report.md"]
+    assert run["run"] == "normalisation"
     disputed = {v["standard"]: v["disputed"] for v in run["verdicts"]}
-    assert disputed == {"G1.0": False, "G1.3": False, "NRM-PRV-RAW": True, "NRM-UNC-REPORT": False}
+    assert disputed == {"QP1.0": False, "QP1.1": False, "QP1.2": True, "QP1.3": False}
     features = {f["label"]: f for f in run["features"]}
     assert features["median centring"]["name"] == "normalise"
     assert features["robust z-score"]["proposed"] is True
@@ -85,15 +99,24 @@ def test_models_are_listed_once_in_label_order(repo: Path) -> None:
     assert "codex-gpt-6-2-sol" in labels
 
 
-def test_excluded_parts_and_archived_tools_are_left_out(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
+def test_excluded_sections_stay_in_the_reviews_but_leave_the_scores(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP1]\npapers:")
+    data = _export(repo)
+    alpha = next(tool for tool in data["tools"] if tool["id"] == "alpha")
+    assert (alpha["chapters"], alpha["excluded_sections"]) == (["general", "qp"], ["QP1"])
+    assert len([r for r in data["reviews"] if r["tool"] == "alpha"]) == 2
+    assert [s for s in data["scores"] if s["tool"] == "alpha"] == []
+    assert _score(data, None, "beta", "qp")["votes"] == 3
+
+
+def test_archived_tools_and_chapters_a_tool_leaves_out_are_dropped(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "chapters: [general, qp]", "chapters: [general]")
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
     data = _export(repo)
     assert [tool["id"] for tool in data["tools"]] == ["alpha"]
-    assert data["tools"][0]["excluded_parts"] == ["normalisation"]
-    assert data["runs"] == []
+    assert data["reviews"] == []
     assert data["scores"] == []
 
 
@@ -103,12 +126,14 @@ def test_tools_carry_their_yaml_source(repo: Path) -> None:
     assert alpha["yaml"] == (repo / "tools/alpha.yaml").read_text(encoding="utf-8")
 
 
-def test_tables_hold_the_part_list_files_cell_by_cell(repo: Path) -> None:
+def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
     tables = {table["id"]: table for table in _export(repo)["tables"]}
     assert list(tables) == [
-        "parts",
+        "chapters",
+        "sections",
         "standards",
-        "part_standards",
+        "runs",
+        "run_sections",
         "features",
         "feature_terms",
     ]
@@ -123,4 +148,4 @@ def test_tables_hold_the_part_list_files_cell_by_cell(repo: Path) -> None:
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 4
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 5

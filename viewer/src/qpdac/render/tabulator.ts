@@ -1,8 +1,10 @@
 import type { CellComponent, ColumnDefinition, Options, Tabulator } from '../../shared/tabulator.js'
 import { TabulatorFull } from '../../shared/tabulator.js'
 import { reportPage } from '../links.js'
+import type { DisagreementRow } from '../projections/disagreements.js'
 import type { ReviewRow } from '../projections/reviews.js'
 import { tableRows } from '../projections/tables.js'
+import { routeHash } from '../routes.js'
 import type { ConfigTable } from '../types.js'
 
 // The table boundary follows the apb-studio viewers: TabulatorFull is pinned behind one
@@ -19,7 +21,7 @@ const listFilter = { headerFilter: 'list', headerFilterParams: { valuesLookup: '
 
 const COLUMNS: ColumnDefinition[] = [
   { title: 'Tool', field: 'tool', ...listFilter },
-  { title: 'Part', field: 'part', ...listFilter },
+  { title: 'Run', field: 'run', ...listFilter },
   { title: 'Model', field: 'model', ...listFilter },
   { title: 'Harness', field: 'harness', headerFilter: 'input', maxWidth: 240, tooltip: true },
   { title: 'Y', field: 'y', hozAlign: 'right', headerTooltip: 'Standards met' },
@@ -35,8 +37,30 @@ const COLUMNS: ColumnDefinition[] = [
   }
 ]
 
-/** Columns of the part-list tables whose cells are sentences: wrapped instead of cut. */
-const PROSE = new Set(['title', 'covers', 'description', 'caution'])
+const DISAGREEMENT_COLUMNS: ColumnDefinition[] = [
+  {
+    title: 'Standard',
+    field: 'code',
+    headerFilter: 'input',
+    formatter: 'link',
+    formatterParams: { urlField: 'source', target: '_blank' },
+    headerTooltip: 'Opens the standard\'s text'
+  },
+  { title: 'Label', field: 'label', headerFilter: 'input', maxWidth: 360, tooltip: true },
+  {
+    title: 'Chapter',
+    field: 'chapter',
+    ...listFilter,
+    formatter: 'link',
+    formatterParams: { url: (cell: CellComponent) => routeHash({ view: 'comparison', chapter: String(cell.getRow().getData().chapterId), tool: null }) }
+  },
+  { title: 'Section', field: 'section', ...listFilter, maxWidth: 320, tooltip: true },
+  { title: 'Tools', field: 'count', hozAlign: 'right', headerTooltip: 'Tools whose models give different verdicts, or with a verdict an adversary review disputed' },
+  { title: 'Which tools', field: 'tools', headerFilter: 'input', maxWidth: 420, tooltip: true }
+]
+
+/** Columns of the tables whose cells are sentences: wrapped instead of cut. */
+const PROSE = new Set(['title', 'description', 'caution'])
 
 async function build (host: HTMLElement, options: Options): Promise<Tabulator> {
   const table = new TabulatorFull(host, { ...DEFAULTS, ...options })
@@ -49,7 +73,12 @@ export async function mountReviews (host: HTMLElement, rows: ReviewRow[]): Promi
   return await build(host, { data: rows, columns: COLUMNS })
 }
 
-/** Mount a part-list table in `host`: its columns as in the file, each with a text filter. */
+/** Mount the standards the reviewers disagree on in `host`. */
+export async function mountDisagreements (host: HTMLElement, rows: DisagreementRow[]): Promise<Tabulator> {
+  return await build(host, { data: rows, columns: DISAGREEMENT_COLUMNS, placeholder: 'No disagreements' })
+}
+
+/** Mount a table of config/ in `host`: its columns as in the file, each with a text filter. */
 export async function mountConfigTable (host: HTMLElement, table: ConfigTable): Promise<Tabulator> {
   const columns: ColumnDefinition[] = table.columns.map(column => ({
     title: column,

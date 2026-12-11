@@ -1,0 +1,9 @@
+id	chapter	title
+general_docs_tests	general	G docs & tests
+general_code	general	G code
+eda	eda	EDA
+regression	regression	Regression
+unsupervised	unsupervised	UL
+data_preparation	qp	Data preparation
+statistical_model	qp	Statistical model
+use_and_tracing	qp	Use and tracing

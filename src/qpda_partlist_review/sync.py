@@ -1,140 +1,90 @@
-"""Render the standards guide pages and each skill's Markdown reference from the part list."""
+"""Check the chapter documents against the tables and render each skill's references."""
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
+from qpda_partlist_review.chapters import ChapterText, read_chapter
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import (
-    Part,
-    Partlist,
-    Standard,
-    StandardsSource,
-    load_partlist,
-)
+from qpda_partlist_review.partlist import Chapter, Partlist, Run, load_partlist
 
 SKILLS = ("qpda-review", "qpda-adversary-review")
 """Skill folders under ``skills/`` that receive the references."""
 
-STANDARDS_DIR = "standards"
-"""Folder of the vendored standards text, at the root and in each skill's references."""
+RUNS_REFERENCE = "runs.md"
+"""Each skill's reference listing every run: its sections, standards and feature rows."""
 
-QPDA_STANDARDS_FILE = "config/qpda-standards.md"
-"""QPDA's own standards, written in the structure of the vendored rOpenSci chapters."""
-
-STANDARD_ENTRY = re.compile(r"^\s*- \[\*\*([A-Z][A-Z0-9.-]*[a-z]*)\*\*\]\{#[^}]+\}")
-"""Start of a standard or sub-standard in the vendored rOpenSci Markdown."""
-
-STANDARDS_URL = "https://stats-devguide.ropensci.org/standards.html"
-"""Published rOpenSci standards chapter."""
-
-STANDARDS_CITATION = (
-    "by Mark Padgham, Noam Ross et al. "
-    "([doi:10.5281/zenodo.5556755](https://doi.org/10.5281/zenodo.5556755))"
-)
-"""Authors and Zenodo DOI of the rOpenSci Statistical Software Peer Review book."""
-
-STANDARD_ANCHOR = re.compile(r"\[\*\*([A-Z][A-Z0-9.-]*[a-z]*)\*\*\]\{#([^}]+)\}")
-"""A standard's code with its anchor, as the vendored rOpenSci Markdown writes it."""
-
-HEADING_ID = re.compile(r"^(#+ .*?)\s*\{#[^}]+\}[ \t]*$", re.MULTILINE)
-"""A bookdown heading id, which the guides' site would show as text."""
-
-CHAPTER_LINKS = {
-    "#general-standards": "ropensci-general.md",
-    "#pkgdev": "https://stats-devguide.ropensci.org/pkgdev.html",
-}
-"""Links from the vendored chapters to other chapters of the rOpenSci book."""
+MANAGED = ("partlist.md", "standards", "config")
+"""Paths under each skill's ``references/`` that ``sync`` owns; files there without a source
+are removed."""
 
 COMMENT = (
-    "<!-- Rendered from config/parts.tsv, config/part_standards.tsv, config/standards.tsv, "
-    "config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->"
+    "<!-- Rendered from config/chapters.tsv, config/sections.tsv, config/standards.tsv, "
+    "config/runs.tsv, config/run_sections.tsv, config/features.tsv and "
+    "config/feature_terms.tsv by `qpda sync`. -->"
 )
 """Maintainer note for generated Markdown."""
 
 
-def standards_page_name(file_name: str) -> str:
-    """Return the guide page of a vendored chapter, e.g. ``general.md`` → ``ropensci-general.md``."""
-    return f"ropensci-{Path(file_name).stem}.md"
+def check_chapters(root: Path, partlist: Partlist) -> None:
+    """Check that each chapter document holds the chapter's sections and standards where the
+    tables place them.
 
-
-def standard_anchors(standards: dict[str, bytes]) -> dict[str, str]:
-    """Return each standard's guide page and anchor, e.g. ``G2.0`` → ``ropensci-general.md#G2_0``."""
-    return {
-        match[1]: f"{standards_page_name(name)}#{match[2]}"
-        for name, content in standards.items()
-        for match in STANDARD_ANCHOR.finditer(content.decode("utf-8"))
-    }
-
-
-def read_standards(root: Path) -> dict[str, bytes]:
-    """Return the vendored rOpenSci chapters by file name."""
-    return {path.name: path.read_bytes() for path in sorted((root / STANDARDS_DIR).glob("*.md"))}
-
-
-def standards_page(name: str, content: bytes, source: StandardsSource) -> str:
-    """Return a vendored rOpenSci chapter as a guide page.
-
-    The page names the pinned commit and links the published chapter. Each standard gets an
-    anchor, bookdown heading ids are dropped, and links to other chapters
-    of the rOpenSci book lead to the copy or to the published book.
+    Raises:
+        QpdaError: If a heading, a section or a standard is not where ``chapters.tsv``,
+            ``sections.tsv`` or ``standards.tsv`` says, or a document has a standard the tables
+            lack.
     """
-    text = content.decode("utf-8").removeprefix("<!-- Edit the .Rmd not the .md file -->\n")
-    text = STANDARD_ANCHOR.sub(r'<a id="\2"></a>**\1**', text)
-    text = HEADING_ID.sub(r"\1", text).lstrip("\n").replace("## ", "# ", 1)
-    for target, link in CHAPTER_LINKS.items():
-        text = text.replace(f"]({target})", f"]({link})")
-    stem = Path(name).stem
-    note = (
-        f"Copy of the [rOpenSci Statistical Software Standards]({STANDARDS_URL}) "
-        f"{STANDARDS_CITATION}, at commit "
-        f"[`{source.commit[:7]}`]({source.repository}/blob/{source.commit}/standards/{stem}.Rmd)"
-        f" ({source.licence}). QPDA reviewers read this text; the published chapter may have "
-        "changed since."
-    )
-    title, _, body = text.partition("\n")
-    return "\n".join(
-        [
-            f"<!-- Rendered from {STANDARDS_DIR}/{name} by `qpda sync`. -->",
-            "",
-            title,
-            "",
-            note,
-            body,
-        ]
-    )
+    wrong: list[str] = []
+    for chapter in partlist.chapters:
+        wrong += _chapter_mismatches(chapter, read_chapter(root, chapter.path()))
+    if wrong:
+        raise QpdaError("chapter documents do not match the tables: " + "; ".join(wrong))
+
+
+def _chapter_mismatches(chapter: Chapter, text: ChapterText) -> list[str]:
+    wrong: list[str] = []
+    found = f"{text.path}#L{text.line}"
+    if (text.title, found) != (chapter.title, chapter.location):
+        wrong.append(f"chapter {chapter.id}: {text.title!r} at {found}")
+    headings = [(section.title, f"{text.path}#L{section.line}") for section in text.sections]
+    expected = [(section.title, section.location) for section in chapter.sections]
+    if headings != expected:
+        wrong.append(f"sections of {chapter.id}: found {headings}")
+    numbered = [f"{chapter.prefix}{index + 1}" for index in range(len(text.sections))]
+    if [section.id for section in chapter.sections] != numbered:
+        wrong.append(f"sections of {chapter.id} are not numbered {', '.join(numbered)}")
+    entries = {
+        entry.code: (f"{chapter.prefix}{entry.section + 1}", f"{text.path}#L{entry.line}")
+        for entry in text.entries
+    }
+    standards = {
+        standard.code: (standard.section, standard.location)
+        for section in chapter.sections
+        for standard in section.standards
+    }
+    for code in sorted(entries.keys() | standards.keys()):
+        if entries.get(code) != standards.get(code):
+            wrong.append(f"{code}: tables {standards.get(code)}, document {entries.get(code)}")
+    return wrong
 
 
 def expected_files(root: Path) -> dict[Path, bytes]:
     """Return every file ``sync`` maintains under ``root``, with its expected content."""
     partlist = load_partlist(root)
-    standards = read_standards(root)
-    locations = standard_locations(root)
-    wrong = [
-        f"{standard.code} at {standard.location} (found at {locations.get(standard.code)})"
-        for standard in partlist.standards
-        if locations.get(standard.code) != standard.location
-    ]
-    if wrong:
-        raise QpdaError(
-            "config/standards.tsv: location does not hold the standard: " + ", ".join(wrong)
-        )
-    reference = _partlist_reference(partlist).encode("utf-8")
+    check_chapters(root, partlist)
+    reference = _runs_reference(partlist).encode("utf-8")
     files: dict[Path, bytes] = {}
-    for name, content in standards.items():
-        page = standards_page(name, content, partlist.standards_source)
-        files[root / "docs" / standards_page_name(name)] = page.encode("utf-8")
     for skill in SKILLS:
         references = root / "skills" / skill / "references"
-        files[references / "partlist.md"] = reference
-        files.update({references / STANDARDS_DIR / name: data for name, data in standards.items()})
-        files[references / QPDA_STANDARDS_FILE] = (root / QPDA_STANDARDS_FILE).read_bytes()
+        files[references / RUNS_REFERENCE] = reference
+        for chapter in partlist.chapters:
+            files[references / chapter.path()] = (root / chapter.path()).read_bytes()
     return files
 
 
 def sync(root: Path, check: bool = False) -> list[Path]:
-    """Bring the rendered documents and the skill references in line with their sources.
+    """Bring each skill's references in line with the tables and the chapter documents.
 
     Args:
         root: Repository root.
@@ -142,14 +92,15 @@ def sync(root: Path, check: bool = False) -> list[Path]:
 
     Returns:
         The files that differ from their source (written, or to be written, or removed: a
-        standards copy without a source), sorted.
+        file under ``MANAGED`` without a source), sorted.
     """
     expected = expected_files(root)
     stale = [
         path
         for skill in SKILLS
-        for path in (root / "skills" / skill / "references" / STANDARDS_DIR).glob("*")
-        if path.is_file() and path not in expected
+        for name in MANAGED
+        for path in _files(root / "skills" / skill / "references" / name)
+        if path not in expected
     ]
     drift = [
         path
@@ -165,57 +116,55 @@ def sync(root: Path, check: bool = False) -> list[Path]:
     return sorted(drift + stale)
 
 
-def standard_locations(root: Path) -> dict[str, str]:
-    """Return each standard's file and line as found in the rOpenSci chapters in ``standards/``
-    and in ``QPDA_STANDARDS_FILE``, e.g. ``G2.0`` → ``standards/general.md#L180``."""
-    paths = [*(f"{STANDARDS_DIR}/{name}" for name in read_standards(root)), QPDA_STANDARDS_FILE]
-    locations: dict[str, str] = {}
-    for path in paths:
-        text = (root / path).read_text(encoding="utf-8")
-        for number, line in enumerate(text.splitlines(), start=1):
-            if match := STANDARD_ENTRY.match(line):
-                locations[match[1]] = f"{path}#L{number}"
-    return locations
+def _files(path: Path) -> list[Path]:
+    if path.is_file():
+        return [path]
+    return sorted(item for item in path.rglob("*") if item.is_file())
 
 
-def _partlist_reference(partlist: Partlist) -> str:
-    lines = ["# Part list", "", COMMENT, ""]
-    for part in partlist.parts:
-        lines += [part_reference(part), ""]
+def _runs_reference(partlist: Partlist) -> str:
+    lines = ["# Runs", "", COMMENT, ""]
+    for run in partlist.runs:
+        lines += [run_reference(run), ""]
     return "\n".join(lines)
 
 
-def part_reference(part: Part) -> str:
-    """Return one part's section of the skills' part list: scope, standards and feature rows."""
+def run_reference(run: Run) -> str:
+    """Return one run's block of the skills' runs reference: chapter, sections, standards and
+    feature rows."""
+    sections = ", ".join(f"{section.id} {section.title}" for section in run.sections)
     lines = [
-        f"## {part.title}",
+        f"## {run.title}",
         "",
-        f"- id: `{part.id}`",
-        f"- covers: {part.covers}",
+        f"- id: `{run.id}`",
+        f"- chapter: {run.chapter.title} (`{run.chapter.id}`)",
+        f"- sections: {sections}",
         "",
         "### Standards",
         "",
-        *(_standard_line(standard) for standard in part.standards),
+        *(
+            f"- `{standard.code}` {standard.label}: [{standard.location}]({standard.location})"
+            for standard in run.standards()
+        ),
         "",
         "### Feature rows",
         "",
     ]
-    for feature in part.features:
-        lines.append(f"- {feature.label}")
-        if feature.description:
-            lines.append(f"    - Scope. {feature.description}")
-        if feature.psi_terms:
-            terms = ", ".join(
-                f"{ref.term.label} ({ref.relation}, {ref.snapshot}/{ref.term.id})"
-                for ref in feature.psi_terms
-            )
-            lines.append(f"    - PSI draft terms. {terms}")
-    if not part.features:
-        lines.append("No feature rows.")
-    return "\n".join(lines)
-
-
-def _standard_line(standard: Standard) -> str:
-    """Return one standard of a part: code, label, source and where its text is."""
-    location = standard.location
-    return f"- `{standard.code}` {standard.label}: {standard.source}, [{location}]({location})."
+    for section in run.sections:
+        if not section.features:
+            continue
+        lines += [f"#### {section.id} {section.title}", ""]
+        for feature in section.features:
+            lines.append(f"- {feature.label}")
+            if feature.description:
+                lines.append(f"    - Scope. {feature.description}")
+            if feature.psi_terms:
+                terms = ", ".join(
+                    f"{ref.term.label} ({ref.relation}, {ref.snapshot}/{ref.term.id})"
+                    for ref in feature.psi_terms
+                )
+                lines.append(f"    - PSI draft terms. {terms}")
+        lines.append("")
+    if not run.features():
+        lines += ["No feature rows.", ""]
+    return "\n".join(lines).rstrip("\n")

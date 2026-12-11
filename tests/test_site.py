@@ -51,8 +51,8 @@ def test_site_leaves_out_archived_tool_reports(repo: Path) -> None:
     assert (site / ALPHA_RUN / "report.md").is_file()
 
 
-def test_reports_of_excluded_parts_keep_their_pages(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_parts: [normalisation]\npapers:")
+def test_reports_of_excluded_sections_keep_their_pages(repo: Path) -> None:
+    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP1]\npapers:")
     site = stage_site(repo)
     assert (site / ALPHA_RUN / "report.md").is_file()
     assert (site / ALPHA_ADVERSARY_RUN / "adversary.md").is_file()

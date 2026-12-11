@@ -1,6 +1,7 @@
-schema: 1
+schema: 2
 tool: beta
 title: Beta
+chapters: [general, qp]
 components:
   - name: betapy
     repository: https://example.org/beta/betapy

@@ -33,18 +33,18 @@ def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_render_prompt(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "render-prompt", "alpha", "normalisation"]) == 0
-    assert capsys.readouterr().out.startswith("Review one part of one tool")
+    assert capsys.readouterr().out.startswith("Review one run of one tool")
     report = str(repo / ALPHA_RUN / "report.md")
     command = ["render-prompt", "--kind", "adversary", "--report", report, "alpha", "normalisation"]
     assert main(["--root", str(repo), *command]) == 0
     assert capsys.readouterr().out.startswith("Check one review report")
 
 
-def test_prompts_are_written_for_every_tool_and_part(
+def test_prompts_are_written_for_every_tool_and_run(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["--root", str(repo), "prompts"]) == 0
-    assert capsys.readouterr().out.splitlines()[0] == "build/prompts/alpha/normalisation.md"
+    assert capsys.readouterr().out.splitlines()[0] == "build/prompts/alpha/general.md"
     assert (repo / "build/prompts/beta/ui.md").is_file()
 
 
@@ -217,7 +217,7 @@ def test_deploy_without_a_target_is_an_error(
 
 def test_sync_and_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "sync", "--check"]) == 1
-    assert "differs: docs/ropensci-general.md" in capsys.readouterr().out
+    assert "differs: skills/qpda-review/references/runs.md" in capsys.readouterr().out
     assert main(["--root", str(repo), "sync"]) == 0
-    assert "updated: docs/ropensci-general.md" in capsys.readouterr().out
+    assert "updated: skills/qpda-review/references/runs.md" in capsys.readouterr().out
     assert main(["--root", str(repo), "sync", "--check"]) == 0

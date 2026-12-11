@@ -1,6 +1,7 @@
-schema: 1
+schema: 2
 tool: dapar
 title: DAPAR + ProStaR
+chapters: [general, regression, qp]
 components:
   - name: DAPAR
     repository: https://github.com/bioc/DAPAR

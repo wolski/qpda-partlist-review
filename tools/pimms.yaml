@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: pimms
 title: PIMMS
-excluded_parts: [summarisation]
+chapters: [general, regression, unsupervised, qp]
+excluded_sections: [QP4]
 components:
   - name: PIMMS
     repository: https://github.com/RasmussenLab/pimms

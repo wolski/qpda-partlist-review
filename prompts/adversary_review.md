@@ -1,7 +1,7 @@
-Check one review report with the qpda-adversary-review skill. The skill and its references follow this task, as <file> and <standard> elements, then the reviewed report, its prompt check, the scope to check and the session digest.
+Check one review report with the qpda-adversary-review skill. The skill and its references follow this task, as <file>, <chapter> and <section> elements, then the reviewed report, its prompt check, the scope to check and the session digest.
 
 Tool: {tool}
-Part: {part}
+Run: {run}
 Components, each a read-only copy at the given commit:
 {components}
 

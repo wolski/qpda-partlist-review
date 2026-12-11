@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: proteobridge
 title: ProteoBridge
-excluded_parts: [normalisation, technical_effects, summarisation, differential_expression]
+chapters: [general, qp]
+excluded_sections: [QP3, QP4, QP6, QP7]
 components:
   - name: apb2
     repository: https://github.com/anndata-omics-bridge/apb2

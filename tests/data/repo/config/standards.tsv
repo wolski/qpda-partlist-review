@@ -1,6 +1,8 @@
-code	source	label	location
-G1.0	rOpenSci	Primary reference	standards/general.md#L3
-G1.3	rOpenSci	Statistical terminology	standards/general.md#L4
-NRM-PRV-RAW	QPDA	Retention of unnormalised values	config/qpda-standards.md#L9
-NRM-UNC-REPORT	QPDA	Calibration and reporting of uncertainty	config/qpda-standards.md#L25
-UI-REP-EXPORT	QPDA	Reuse of interface settings	config/qpda-standards.md#L17
+code	section	label	location
+G1.0	G1	Primary reference	config/standards/general.md#L7
+G1.3	G1	Statistical terminology	config/standards/general.md#L8
+QP1.0	QP1	Primary reference	config/standards/qp.md#L11
+QP1.1	QP1	Statistical terminology	config/standards/qp.md#L12
+QP1.2	QP1	Retention of unnormalised values	config/standards/qp.md#L13
+QP1.3	QP1	Calibration and reporting of uncertainty	config/standards/qp.md#L17
+QP2.0	QP2	Reuse of interface settings	config/standards/qp.md#L26

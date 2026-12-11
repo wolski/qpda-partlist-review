@@ -1,5 +1,6 @@
-"""The part list: the tables in ``config/``, declared in ``config/schema.sql``, and the manifest
-naming the pinned rOpenSci standards and the PSI vocabularies.
+"""The chapters of standards, their sections, the feature rows and the runs: the tables in
+``config/``, declared in ``config/schema.sql``, and the manifest naming the pinned rOpenSci
+standards and the PSI vocabularies.
 
 Every table is loaded into an in-memory SQLite database built from the schema, so its keys,
 foreign keys and allowed values are checked where they are declared.
@@ -21,21 +22,21 @@ from qpda_partlist_review.vocabulary import (
 )
 
 PARTLIST_FILE = "config/partlist.yaml"
-"""Part-list manifest, relative to the repository root."""
+"""Manifest, relative to the repository root."""
 
-PARTLIST_SCHEMA = 3
-"""Manifest schema: the part list is in the tables of ``SCHEMA_FILE``."""
+PARTLIST_SCHEMA = 4
+"""Manifest schema: chapters, sections, standards, runs and features are tables of ``SCHEMA_FILE``."""
 
 SCHEMA_FILE = "config/schema.sql"
-"""Declaration of the part-list tables: one ``CREATE TABLE`` per file ``config/<table>.tsv``."""
+"""Declaration of the tables: one ``CREATE TABLE`` per file ``config/<table>.tsv``."""
 
 CONFIG_DIR = "config"
-"""Folder of the part-list tables, relative to the repository root."""
+"""Folder of the tables, relative to the repository root."""
 
 
 @dataclass(frozen=True)
 class Table:
-    """One part-list table as its file holds it: ``rows[n]`` is line n + 2 of ``path``."""
+    """One table as its file holds it: ``rows[n]`` is line n + 2 of ``path``."""
 
     name: str
     path: str
@@ -47,12 +48,12 @@ class Table:
 class Standard:
     """One standard a review judges with Y, N or NA; its text is at ``location``.
 
-    rOpenSci standards are in our pinned copy of their book, e.g. ``standards/general.md#L60``;
-    QPDA's own are in ``config/qpda-standards.md``, written in the same structure.
+    ``location`` is the standard's line in our version of its chapter, e.g.
+    ``config/standards/general.md#L60``.
     """
 
     code: str
-    source: str
+    section: str
     label: str
     location: str
 
@@ -67,7 +68,7 @@ class Standard:
 
 @dataclass(frozen=True)
 class Feature:
-    """One feature row of a part; ``prepaired_row`` names the matching PrePAIReD table row."""
+    """One feature row of a section; ``prepaired_row`` names the matching PrePAIReD table row."""
 
     id: str
     label: str
@@ -83,28 +84,70 @@ class Feature:
 
 
 @dataclass(frozen=True)
-class Part:
-    """One part of a QPDA tool, reviewed on its own."""
+class Section:
+    """One numbered section of a chapter, such as G2 or QP3, with its standards and features."""
+
+    id: str
+    chapter: str
+    title: str
+    location: str
+    """The line of the section's ``###`` heading in its chapter document."""
+    standards: tuple[Standard, ...]
+    features: tuple[Feature, ...]
+
+    def line(self) -> int:
+        """Return the line of the section's heading in its chapter document."""
+        return int(self.location.rsplit("#L", 1)[1])
+
+
+@dataclass(frozen=True)
+class Chapter:
+    """One chapter of standards: an rOpenSci category such as ``general``, or QPDA's ``qp``."""
 
     id: str
     title: str
-    covers: str
-    standards: tuple[Standard, ...]
-    """The standards the part is judged on, in review order."""
-    features: tuple[Feature, ...]
-    short_title: str | None = None
+    short_title: str
+    prefix: str
+    """The letters that start the chapter's section ids and standard codes, e.g. ``G``."""
+    source: str
+    """``rOpenSci`` or ``QPDA``, for citation."""
+    location: str
+    """The line of the chapter's ``##`` heading in its document."""
+    sections: tuple[Section, ...]
 
-    def label(self) -> str:
-        """Return the short title for narrow places such as table headers, else the title."""
-        return self.short_title or self.title
+    def path(self) -> str:
+        """Return the chapter document, relative to the repository root."""
+        return self.location.split("#", 1)[0]
+
+
+@dataclass(frozen=True)
+class Run:
+    """One run: a set of sections of one chapter, reviewed in one agent session."""
+
+    id: str
+    chapter: Chapter
+    title: str
+    sections: tuple[Section, ...]
+
+    def section_ids(self) -> tuple[str, ...]:
+        """Return the ids of the run's sections in chapter order."""
+        return tuple(section.id for section in self.sections)
+
+    def standards(self) -> tuple[Standard, ...]:
+        """Return the standards of the run's sections in chapter order."""
+        return tuple(standard for section in self.sections for standard in section.standards)
 
     def standard_codes(self) -> tuple[str, ...]:
-        """Return the codes of the part's standards in review order."""
-        return tuple(standard.code for standard in self.standards)
+        """Return the codes of the run's standards in chapter order."""
+        return tuple(standard.code for standard in self.standards())
+
+    def features(self) -> tuple[Feature, ...]:
+        """Return the feature rows of the run's sections in table order."""
+        return tuple(feature for section in self.sections for feature in section.features)
 
     def feature_labels(self) -> tuple[str, ...]:
-        """Return the feature row labels in part-list order."""
-        return tuple(feature.label for feature in self.features)
+        """Return the labels of the run's feature rows in table order."""
+        return tuple(feature.label for feature in self.features())
 
 
 @dataclass(frozen=True)
@@ -119,30 +162,50 @@ class StandardsSource:
 
 @dataclass(frozen=True)
 class Partlist:
-    """The whole part list."""
+    """The chapters, their sections and standards, the feature rows and the runs."""
 
     standards_source: StandardsSource
-    parts: tuple[Part, ...]
-    standards: tuple[Standard, ...]
+    chapters: tuple[Chapter, ...]
+    runs: tuple[Run, ...]
     tables: tuple[Table, ...]
     """Every table as its file holds it, in the order of ``SCHEMA_FILE``."""
     vocabularies: tuple[Vocabulary, ...] = ()
 
-    def part_ids(self) -> tuple[str, ...]:
-        """Return the part ids in part-list order."""
-        return tuple(part.id for part in self.parts)
+    def sections(self) -> tuple[Section, ...]:
+        """Return every section in chapter order."""
+        return tuple(section for chapter in self.chapters for section in chapter.sections)
 
-    def part(self, part_id: str) -> Part:
-        """Return the part with id ``part_id``.
+    def standards(self) -> tuple[Standard, ...]:
+        """Return every standard in chapter order."""
+        return tuple(standard for section in self.sections() for standard in section.standards)
+
+    def chapter(self, chapter_id: str) -> Chapter:
+        """Return the chapter with id ``chapter_id``.
 
         Raises:
-            QpdaError: If there is no such part.
+            QpdaError: If there is no such chapter.
         """
-        for part in self.parts:
-            if part.id == part_id:
-                return part
-        known = ", ".join(self.part_ids())
-        raise QpdaError(f"unknown part {part_id!r}; {CONFIG_DIR}/parts.tsv has: {known}")
+        for chapter in self.chapters:
+            if chapter.id == chapter_id:
+                return chapter
+        known = ", ".join(chapter.id for chapter in self.chapters)
+        raise QpdaError(f"unknown chapter {chapter_id!r}; {CONFIG_DIR}/chapters.tsv has: {known}")
+
+    def run_ids(self) -> tuple[str, ...]:
+        """Return the run ids in table order."""
+        return tuple(run.id for run in self.runs)
+
+    def run(self, run_id: str) -> Run:
+        """Return the run with id ``run_id``.
+
+        Raises:
+            QpdaError: If there is no such run.
+        """
+        for run in self.runs:
+            if run.id == run_id:
+                return run
+        known = ", ".join(self.run_ids())
+        raise QpdaError(f"unknown run {run_id!r}; {CONFIG_DIR}/runs.tsv has: {known}")
 
 
 def find_root(start: Path) -> Path:
@@ -159,17 +222,18 @@ def find_root(start: Path) -> Path:
 
 
 def load_partlist(root: Path) -> Partlist:
-    """Read and validate the manifest and the part-list tables.
+    """Read and validate the manifest and the tables.
 
     Args:
         root: Repository root.
 
     Returns:
-        The part list.
+        The chapters, runs and feature rows.
 
     Raises:
-        QpdaError: If a file is missing or invalid, or a row breaks a key, a foreign key or an
-            allowed value declared in ``SCHEMA_FILE``, or names an unknown PSI term.
+        QpdaError: If a file is missing or invalid, a row breaks a key, a foreign key or an
+            allowed value declared in ``SCHEMA_FILE`` or names an unknown PSI term, a standard's
+            code does not start with its section id, or a run is not one chapter's sections.
     """
     where = PARTLIST_FILE
     manifest = root / PARTLIST_FILE
@@ -187,30 +251,82 @@ def load_partlist(root: Path) -> Partlist:
     )
     tables = load_tables(root)
     rows = {table.name: _records(table) for table in tables}
-    standards = {row["code"]: _standard(row) for row, _ in rows["standards"]}
-    by_part: dict[str, list[Standard]] = {}
-    for row, _ in rows["part_standards"]:
-        by_part.setdefault(row["part"], []).append(standards[row["standard"]])
     vocabularies = load_vocabularies(data, manifest)
     features = _features(rows, vocabularies)
-    parts = tuple(
-        Part(
+    standards: dict[str, list[Standard]] = {}
+    for row, where in rows["standards"]:
+        if row["code"].split(".", 1)[0] != row["section"]:
+            raise QpdaError(f"{where}: {row['code']} is not a standard of section {row['section']}")
+        standards.setdefault(row["section"], []).append(_standard(row))
+    sections: dict[str, list[Section]] = {}
+    for row, _ in rows["sections"]:
+        section = Section(
+            id=row["id"],
+            chapter=row["chapter"],
+            title=row["title"],
+            location=row["location"],
+            standards=tuple(standards.get(row["id"], ())),
+            features=features.get(row["id"], ()),
+        )
+        sections.setdefault(row["chapter"], []).append(section)
+    chapters = {
+        row["id"]: Chapter(
             id=row["id"],
             title=row["title"],
-            covers=row["covers"],
-            standards=tuple(by_part.get(row["id"], ())),
-            features=features.get(row["id"], ()),
-            short_title=row["short_title"] or None,
+            short_title=row["short_title"],
+            prefix=row["prefix"],
+            source=row["source"],
+            location=row["location"],
+            sections=tuple(sections.get(row["id"], ())),
         )
-        for row, _ in rows["parts"]
-    )
+        for row, _ in rows["chapters"]
+    }
     return Partlist(
         standards_source=standards_source,
-        parts=parts,
-        standards=tuple(standards.values()),
+        chapters=tuple(chapters.values()),
+        runs=_runs(rows, chapters),
         tables=tables,
         vocabularies=tuple(vocabularies.values()),
     )
+
+
+def _runs(
+    rows: dict[str, list[tuple[dict[str, str], str]]], chapters: dict[str, Chapter]
+) -> tuple[Run, ...]:
+    """Return the runs, each with its sections; every section is in one run of its chapter."""
+    by_id = {section.id: section for chapter in chapters.values() for section in chapter.sections}
+    members: dict[str, list[str]] = {}
+    chapter_of = {row["id"]: row["chapter"] for row, _ in rows["runs"]}
+    for row, where in rows["run_sections"]:
+        section = by_id[row["section"]]
+        if section.chapter != chapter_of[row["run"]]:
+            raise QpdaError(
+                f"{where}: section {section.id} is in chapter {section.chapter}, "
+                f"not in run {row['run']}'s chapter {chapter_of[row['run']]}"
+            )
+        members.setdefault(row["run"], []).append(section.id)
+    covered = {section for ids in members.values() for section in ids}
+    for row, where in rows["sections"]:
+        if row["id"] not in covered:
+            raise QpdaError(f"{where}: section {row['id']} is in no run of run_sections.tsv")
+    runs: list[Run] = []
+    for row, where in rows["runs"]:
+        run = Run(
+            id=row["id"],
+            chapter=chapters[row["chapter"]],
+            title=row["title"],
+            sections=tuple(
+                section
+                for section in chapters[row["chapter"]].sections
+                if section.id in members.get(row["id"], ())
+            ),
+        )
+        labels = run.feature_labels()
+        repeated = sorted({label for label in labels if labels.count(label) > 1})
+        if repeated:
+            raise QpdaError(f"{where}: feature labels repeat across its sections: {repeated}")
+        runs.append(run)
+    return tuple(runs)
 
 
 def load_tables(root: Path) -> tuple[Table, ...]:
@@ -288,13 +404,13 @@ def _list(cell: str) -> tuple[str, ...]:
 
 
 def _standard(row: dict[str, str]) -> Standard:
-    return Standard(row["code"], row["source"], row["label"], row["location"])
+    return Standard(row["code"], row["section"], row["label"], row["location"])
 
 
 def _features(
     rows: dict[str, list[tuple[dict[str, str], str]]], vocabularies: dict[str, Vocabulary]
 ) -> dict[str, tuple[Feature, ...]]:
-    """Return the feature rows by part id, each with its PSI term links."""
+    """Return the feature rows by section id, each with its PSI term links."""
     links: dict[str, list[TermReference]] = {}
     for link, where in rows["feature_terms"]:
         links.setdefault(link["feature"], []).append(term_reference(link, where, vocabularies))
@@ -310,5 +426,5 @@ def _features(
             references=_list(row["references"]),
             psi_terms=tuple(links.get(row["id"], ())),
         )
-        features.setdefault(row["part"], []).append(feature)
-    return {part: tuple(items) for part, items in features.items()}
+        features.setdefault(row["section"], []).append(feature)
+    return {section: tuple(items) for section, items in features.items()}

@@ -3,10 +3,10 @@ title: "alpha — Normalisation: AI-assisted part review"
 author: "A. Reviewer (AI-assisted, claude-code 2.1.309 / claude-opus-4-1)"
 date: 2026-12-05
 qpda:
-  schema: 1
+  schema: 2
   kind: review
   tool: alpha
-  part: normalisation
+  run: normalisation
   components:
     - name: alphalib
       repository: https://example.org/alpha/alphalib
@@ -20,16 +20,16 @@ qpda:
   model: claude-opus-4-1
   skill: qpda-review
   verdicts:
-    - standard: G1.0
+    - standard: QP1.0
       verdict: "Y"
       reason: "Each method cites a primary reference. See 1."
-    - standard: G1.3
+    - standard: QP1.1
       verdict: "Y"
       reason: "Each method cites a primary reference. See 1."
-    - standard: NRM-PRV-RAW
+    - standard: QP1.2
       verdict: "N"
       reason: "Raw values are overwritten. See 2."
-    - standard: NRM-UNC-REPORT
+    - standard: QP1.3
       verdict: "NA"
       reason: "Normalisation reports no uncertainty. See 3."
   features:

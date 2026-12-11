@@ -30,7 +30,7 @@
   overflow-wrap: normal;
 }
 
-/* Tables of one part line up: each takes the full width of the page. */
+/* Tables of one report line up: each takes the full width of the page. */
 .md-typeset__table {
   display: block;
   width: 100%;
