@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { guideAnchor, guidePage, reportPage, repositoryUrl, slug } from '../../viewer/src/qpdac/links.ts'
+import { criterionSource, guideAnchor, guidePage, reportPage, repositoryUrl, slug } from '../../viewer/src/qpdac/links.ts'
 import { parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
 
 const DEFAULTS = { part: 'io', tool: 'alpha' }
@@ -35,4 +35,12 @@ test('links lead to report pages, guides and standards', () => {
   assert.equal(slug('Technical-effect correction'), 'technical-effect-correction')
   assert.equal(guideAnchor('ropensci-general.md#G5_8a'), 'docs/ropensci-general/#G5_8a')
   assert.equal(repositoryUrl('https://github.com/x/y.git/'), 'https://github.com/x/y')
+})
+
+test('a criterion links to its line in the part YAML', () => {
+  const part = { id: 'missing_values', yaml: 'id: missing_values\ncriteria:\n  - id: MIS-STD-CHECKS\n    title: t\n  - id: MIS-STD-OPTIONS\n' }
+  assert.equal(
+    criterionSource('https://github.com/x/y', 'abc123', part, 'MIS-STD-OPTIONS'),
+    'https://github.com/x/y/blob/abc123/config/parts/missing_values.yaml#L5'
+  )
 })

@@ -1,6 +1,6 @@
 # Tool entry
 
-A tool entry, `tools/<tool>.yaml`, defines the comparison scope, tells `qpda clone` what to check out and lists the papers to count citations for. The reviews fill the [feature rows](features.md) with links to the code.
+A tool entry, `tools/<tool>.yaml`, defines the comparison scope, tells `qpda clone` what to check out and lists the papers to count citations for. The reviews fill the [feature rows](https://github.com/wolski/qpda-partlist-review/blob/main/config/features.tsv) with links to the code.
 
 ```yaml
 schema: 1
@@ -20,7 +20,7 @@ papers:
 
 A tool can have several components, for example a library and the application built on it. Omit `parts` to include a repository in every review for that tool. Use `parts` to include it only in the listed part reviews. AlphaPeptTools includes AlphaBase in its IO review so the reviewer can trace the readers called by AlphaPeptTools. Each part needs at least one repository.
 
-Use `excluded_parts` with IDs from the [part list](partlist.md) when an entire category falls outside the tool's scope. The export marks those parts out of scope and omits their findings from the comparison and scores. The review grid skips those parts; a single review can still be run by naming its report. Reports already written for them stay available at their original URLs. Omit `excluded_parts` to include every part in the comparison.
+Use `excluded_parts` with IDs from the [part list](https://github.com/wolski/qpda-partlist-review/blob/main/config/partlist.yaml) when an entire category falls outside the tool's scope. The export marks those parts out of scope and omits their findings from the comparison and scores. The review grid skips those parts; a single review can still be run by naming its report. Reports already written for them stay available at their original URLs. Omit `excluded_parts` to include every part in the comparison.
 
 Open **Tool configurations** in the comparison viewer, then select a tool to see its current setup and its YAML. Individual reports record the repositories and commits used for that run.
 

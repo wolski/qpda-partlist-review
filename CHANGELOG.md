@@ -2,6 +2,7 @@
 
 ## 0.1.0
 
+- Criteria, feature rows and parts are linked at their only source: a criterion id in the Comparison opens its line in `config/parts/<part>.yaml`, and the README and guides link `config/parts/`, `config/features.tsv` and `config/partlist.yaml` instead of the generated pages.
 - Cite the rOpenSci Statistical Software Peer Review book with its authors and Zenodo DOI on the Parts, Criteria and standards pages and in the README.
 - Reviews leave git: each review round is a folder outside the repository, named by its start date and linked as `reviews` with `make round`. A new round starts empty. `make sync-round` copies new runs both ways between two machines without overwriting any.
 - The grid's `harnesses` setting limits a machine to its own harnesses, e.g. the local models on the review host and Codex and Claude Code on a workstation; `make grid HARNESSES='[pi]'`.

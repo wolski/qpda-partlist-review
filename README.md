@@ -10,11 +10,11 @@ Site: <https://fgcz-ms.uzh.ch/public/qpda-partlist-review/>
 
 ## How a review works
 
-- One agent run reviews one of ten [parts](docs/partlist.md) of one tool, from IO to UI, at a pinned commit
+- One agent run reviews one of ten [parts](config/partlist.yaml) of one tool, from IO to UI, at a pinned commit
 - The prompt holds everything the agent reads: the task, the review skill, the part's criteria and feature rows, the standards they cite, the report template. It is the same for every model
 - The agent reads a read-only copy of the code. It never installs or runs it, and has no network
-- [Feature rows](docs/features.md) record what the tool offers, with links to code and documentation, and carry no verdict
-- [Criteria](docs/criteria.md) are judged ✓, ✗ or "not claimed". They come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html) and from two added properties, unbiasedness and provenance ([QPDA standards](docs/qpda-standards.md))
+- [Feature rows](config/features.tsv) record what the tool offers, with links to code and documentation, and carry no verdict
+- [Criteria](config/parts/) are judged ✓, ✗ or "not claimed". They come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html) and from two added properties, unbiasedness and provenance ([QPDA standards](docs/qpda-standards.md))
 - Several models review each part; a different model then tries to refute each review
 - Citations and repository history are measured by a script (OpenAlex and git)
 

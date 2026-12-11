@@ -1,6 +1,6 @@
 # Term requests
 
-This page records candidate term requests from the [feature list](features.md). See [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary and its term discussion.
+This page records candidate term requests from the [feature list](https://github.com/wolski/qpda-partlist-review/blob/main/config/features.tsv). See [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary and its term discussion.
 
 | Part | Label | Proposed by |
 | --- | --- | --- |

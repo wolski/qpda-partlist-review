@@ -32,6 +32,12 @@ export function repositoryFile (repository: string, commit: string | null, path:
   return `${repository}/blob/${commit ?? 'main'}/${path}`
 }
 
+/** A criterion where it is defined, the only source: the line `- id: <criterion>` of its part's YAML. */
+export function criterionSource (repository: string, commit: string | null, part: { id: string, yaml: string }, criterion: string): string {
+  const line = part.yaml.split('\n').findIndex(text => text.trim() === `- id: ${criterion}`) + 1
+  return `${repositoryFile(repository, commit, `config/parts/${part.id}.yaml`)}#L${line}`
+}
+
 /** A repository URL without a trailing slash or `.git`. */
 export function repositoryUrl (repository: string): string {
   return repository.replace(/\/+$/, '').replace(/\.git$/, '')

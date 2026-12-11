@@ -72,7 +72,7 @@ The review proposes a row with a neutral label that names the method and not the
 
 ### Where can I find the PSI terminology?
 
-The [feature list](features.md) defines the rows used in these reviews. Selected rows link to terms from the [draft PSI-Quant TSV](https://github.com/wolski/qpda-partlist-review/blob/main/config/vocabularies/psi-quant-overlap.tsv). The Parts catalog shows those links and the term definitions. Follow [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary.
+The [feature list](https://github.com/wolski/qpda-partlist-review/blob/main/config/features.tsv) defines the rows used in these reviews. Selected rows link to terms from the [draft PSI-Quant TSV](https://github.com/wolski/qpda-partlist-review/blob/main/config/vocabularies/psi-quant-overlap.tsv). The Parts catalog shows those links and the term definitions. Follow [PSI-Quant-CV](https://github.com/HUPO-PSI/PSI-Quant-CV) for the upstream vocabulary.
 
 ### Why are citations and repository history measured by a script?
 
