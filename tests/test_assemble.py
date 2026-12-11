@@ -55,7 +55,7 @@ def test_adversary_findings_count_disputes_and_false_claims(repo: Path) -> None:
     (run,) = [run for run in load_comparison(repo).runs if run.path.parent == ALPHA_RUN]
     (adversary,) = run.adversaries
     assert adversary_findings(adversary, run.review) == [
-        "1 of 3 verdicts disputed",
+        "1 of 4 verdicts disputed",
         "1 false feature claim",
         "1 unchecked feature",
     ]

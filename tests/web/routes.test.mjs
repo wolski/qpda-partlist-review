@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { criterionSource, guideAnchor, guidePage, reportPage, repositoryUrl } from '../../viewer/src/qpdac/links.ts'
+import { guideAnchor, guidePage, reportPage, repositoryUrl, standardSource } from '../../viewer/src/qpdac/links.ts'
 import { parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
 
 const DEFAULTS = { part: 'io', tool: 'alpha', table: 'parts' }
@@ -16,7 +16,7 @@ test('routes survive a round trip through the address', () => {
     { view: 'catalog', mode: 'features', term: null },
     { view: 'catalog', mode: 'terms', term: null },
     { view: 'catalog', mode: 'terms', term: { snapshot: 'psi-quant-overlap', id: 'R8Y2' } },
-    { view: 'tables', table: 'criterion_standards' }
+    { view: 'tables', table: 'part_standards' }
   ]
   for (const route of routes) assert.deepEqual(parseRoute(routeHash(route), DEFAULTS), route)
 })
@@ -38,10 +38,10 @@ test('links lead to report pages, guides and standards', () => {
   assert.equal(repositoryUrl('https://github.com/x/y.git/'), 'https://github.com/x/y')
 })
 
-test('a criterion links to its row in the criteria table', () => {
-  const tables = [{ id: 'criteria', path: 'config/criteria.tsv', columns: ['part', 'id'], rows: [['io', 'IO-STD-INPUT'], ['io', 'IO-PRV-SOURCE']] }]
-  assert.equal(
-    criterionSource('https://github.com/x/y', 'abc123', tables, 'IO-PRV-SOURCE'),
-    'https://github.com/x/y/blob/abc123/config/criteria.tsv#L3'
-  )
+test('a standard links to its text: an rOpenSci line in our copy, a QPDA row of the standards table', () => {
+  const tables = [{ id: 'standards', path: 'config/standards.tsv', columns: ['code', 'source'], rows: [['G1.0', 'rOpenSci'], ['IO-PRV-SOURCE', 'QPDA']] }]
+  const g10 = { code: 'G1.0', source: 'rOpenSci', label: 'Primary reference', location: 'standards/general.md#L60', family: null, statement: null, why: null, typical_fail: null, references: [] }
+  const own = { ...g10, code: 'IO-PRV-SOURCE', source: 'QPDA', location: null, family: 'PRV' }
+  assert.equal(standardSource('https://github.com/x/y', 'abc123', tables, g10), 'https://github.com/x/y/blob/abc123/standards/general.md#L60')
+  assert.equal(standardSource('https://github.com/x/y', 'abc123', tables, own), 'https://github.com/x/y/blob/abc123/config/standards.tsv#L3')
 })

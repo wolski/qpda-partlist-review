@@ -1,4 +1,4 @@
-"""Tests for reading the part-list manifest and its tables."""
+"""Tests for reading the part-list manifest and its tables, declared in config/schema.sql."""
 
 from __future__ import annotations
 
@@ -12,29 +12,39 @@ from qpda_partlist_review.partlist import find_root, load_partlist
 from support import MEDIAN_ROW, REPO_ROOT, median_row, replace_in
 
 
-def test_load_partlist_reads_parts_criteria_and_features(repo: Path) -> None:
+def test_load_partlist_reads_parts_standards_and_features(repo: Path) -> None:
     partlist = load_partlist(repo)
     assert partlist.part_ids() == ("normalisation", "ui")
     normalisation = partlist.part("normalisation")
-    assert normalisation.criterion_ids() == ("NRM-STD-DOC", "NRM-PRV-RAW", "NRM-UNC-REPORT")
-    assert normalisation.criteria[0].standards == ("G1.0", "G1.3")
-    assert normalisation.criteria[2].status == "candidate"
-    assert [c.family for c in normalisation.criteria] == ["STD", "PRV", "UNC"]
-    assert normalisation.retired_criteria == ()
+    assert normalisation.standard_codes() == ("G1.0", "G1.3", "NRM-PRV-RAW", "NRM-UNC-REPORT")
+    g10, _, raw, _ = normalisation.standards
+    assert (g10.source, g10.location, g10.statement) == (
+        "rOpenSci",
+        "standards/general.md#L3",
+        None,
+    )
+    assert (raw.source, raw.family, raw.location) == ("QPDA", "PRV", None)
+    assert raw.statement == "Unnormalised values are kept alongside normalised ones."
+    assert [f.code for f in partlist.families if f.status == "candidate"] == ["REP", "UNC"]
     assert normalisation.features[0].prepaired_row == "Normalisation method choice"
     assert normalisation.features[1].prepaired_row is None
     assert partlist.part("ui").features == ()
     assert partlist.standards_source.files == ("standards/general.Rmd",)
+    assert [table.name for table in partlist.tables] == [
+        "parts",
+        "families",
+        "standards",
+        "part_standards",
+        "features",
+        "feature_terms",
+    ]
 
 
 def test_real_partlist_is_valid() -> None:
     partlist = load_partlist(REPO_ROOT)
-    assert partlist.parts
-    assert all(part.criteria for part in partlist.parts)
-    for part in partlist.parts:
-        for criterion in part.criteria:
-            assert criterion.title, criterion.id
-            assert set(criterion.standards) <= partlist.standards_source.labels.keys()
+    assert all(part.standards for part in partlist.parts)
+    sources = {standard.source for part in partlist.parts for standard in part.standards}
+    assert sources == {"rOpenSci", "QPDA"}
 
 
 def test_feature_metadata_resolves_to_the_pinned_catalog() -> None:
@@ -71,9 +81,9 @@ def test_feature_rows_carry_a_class_caution_and_references(repo: Path) -> None:
 @pytest.mark.parametrize(
     ("feature_class", "caution", "message"),
     [
-        ("risky", "", 'class: "risky" is not one of'),
-        ("unsafe", "", "caution is required exactly for disputed and unsafe rows"),
-        ("standard", "Use with care.", "caution is required exactly for disputed and unsafe"),
+        ("risky", "", r"features\.tsv:3: CHECK constraint failed: class IN"),
+        ("unsafe", "", r"features\.tsv:3: CHECK constraint failed: \(class = 'standard'\)"),
+        ("standard", "Use with care.", r"CHECK constraint failed: \(class = 'standard'\)"),
     ],
 )
 def test_invalid_feature_class_is_rejected(
@@ -85,43 +95,104 @@ def test_invalid_feature_class_is_rejected(
 
 
 @pytest.mark.parametrize(
-    ("old", "new", "message"),
+    ("file", "old", "new", "message"),
     [
+        ("partlist.yaml", "schema: 3", "schema: 2", "unsupported schema 2"),
+        ("partlist.yaml", "schema: 3", "schema: one", "expected an integer"),
         (
+            "parts.tsv",
+            "ui\tUI",
+            "normalisation\tUI",
+            r"parts\.tsv:3: UNIQUE constraint failed: parts\.id",
+        ),
+        (
+            "parts.tsv",
+            "ui\tUI\t",
+            "ui\t\t",
+            r"parts\.tsv:3: NOT NULL constraint failed: parts\.title",
+        ),
+        ("families.tsv", "\tcandidate\t", "\tproposed\t", "CHECK constraint failed: status IN"),
+        (
+            "standards.tsv",
+            "G1.3\trOpenSci",
+            "G1.0\trOpenSci",
+            r"standards\.tsv:3: UNIQUE constraint failed: standards\.code",
+        ),
+        ("standards.tsv", "G1.3\trOpenSci", "G1.3\tCRAN", "CHECK constraint failed: source IN"),
+        (
+            "standards.tsv",
+            "standards/general.md#L4",
+            "",
+            r"standards\.tsv:3: CHECK constraint failed",
+        ),
+        (
+            "standards.tsv",
+            "\tPRV\t",
+            "\tXYZ\t",
+            r"standards\.tsv:4: family 'XYZ' is not in families",
+        ),
+        (
+            "part_standards.tsv",
+            "ui\tUI-REP-EXPORT",
+            "nowhere\tUI-REP-EXPORT",
+            r"part_standards\.tsv:6: part 'nowhere' is not in parts",
+        ),
+        (
+            "part_standards.tsv",
+            "normalisation\tG1.3",
+            "normalisation\tG9.9",
+            r"part_standards\.tsv:3: standard 'G9\.9' is not in standards",
+        ),
+        (
+            "part_standards.tsv",
+            "normalisation\tG1.3",
+            "normalisation\tG1.0",
+            "UNIQUE constraint failed: part_standards",
+        ),
+        (
+            "features.tsv",
             "\tmedian centring\t",
             "\tchoice among several normalisation methods\t",
-            "duplicate feature label",
+            "UNIQUE constraint failed: features.part, features.label",
         ),
         (
+            "features.tsv",
             "median_centring\t",
             "normalisation_choice\t",
-            "duplicate feature id 'normalisation_choice'",
+            "UNIQUE constraint failed: features.id",
         ),
-        ("normalisation\tmedian_centring", "nowhere\tmedian_centring", "unknown part nowhere"),
-        ("normalisation\tmedian_centring", "normalisation\t", "needs an id and a label"),
-        ("part\tid\t", "part\tkey\t", "expected the tab-separated columns part, id"),
         (
+            "features.tsv",
+            "normalisation\tmedian_centring",
+            "nowhere\tmedian_centring",
+            r"features\.tsv:3: part 'nowhere' is not in parts",
+        ),
+        (
+            "features.tsv",
+            "normalisation\tmedian_centring\tmedian centring",
+            "normalisation\tmedian_centring\t",
+            "NOT NULL constraint failed: features.label",
+        ),
+        (
+            "features.tsv",
+            "part\tid\t",
+            "part\tkey\t",
+            "expected the tab-separated columns part, id",
+        ),
+        (
+            "features.tsv",
             MEDIAN_ROW,
             "\tmedian centring\t\tstandard",
             r"features\.tsv:3: expected 8 cells, found 5",
         ),
     ],
 )
-def test_invalid_features_table_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
-    replace_in(repo / "config/features.tsv", old, new)
+def test_invalid_partlist_is_rejected(
+    repo: Path, file: str, old: str, new: str, message: str
+) -> None:
+    replace_in(repo / "config" / file, old, new)
     with pytest.raises(QpdaError, match=message):
         load_partlist(repo)
-
-
-def test_retired_criteria_leave_the_criteria_of_their_part(repo: Path) -> None:
-    replace_in(
-        repo / "config/criteria.tsv",
-        "NRM-PRV-RAW\tRetention of unnormalised values\tagreed",
-        "NRM-PRV-RAW\tRetention of unnormalised values\tretired",
-    )
-    normalisation = load_partlist(repo).part("normalisation")
-    assert normalisation.criterion_ids() == ("NRM-STD-DOC", "NRM-UNC-REPORT")
-    assert normalisation.retired_criteria == ("NRM-PRV-RAW",)
 
 
 def test_a_feature_cannot_link_to_an_unknown_snapshot(repo: Path) -> None:
@@ -139,11 +210,11 @@ def test_a_feature_cannot_link_to_an_unknown_snapshot(repo: Path) -> None:
             "missing-term",
             "unknown term 'missing-term' in 'psi-quant-overlap'",
         ),
-        ("maxlfq\t", "nowhere\t", "feature_terms.tsv: unknown feature nowhere"),
+        ("maxlfq\t", "nowhere\t", r"feature_terms\.tsv:\d+: feature 'nowhere' is not in features"),
         (
             "R8Y2pCA0SWM8tL7WuES2vzl\texact",
             "R8Y2pCA0SWM8tL7WuES2vzl\tsame",
-            'relation: "same" is not one of',
+            "CHECK constraint failed: relation IN",
         ),
     ],
 )
@@ -162,7 +233,7 @@ def test_a_feature_links_each_term_once(tmp_path: Path) -> None:
     content = terms.read_text(encoding="utf-8")
     maxlfq = next(line for line in content.splitlines() if line.startswith("maxlfq\t"))
     terms.write_text(f"{content}{maxlfq}\n", encoding="utf-8")
-    with pytest.raises(QpdaError, match="duplicate PSI term reference"):
+    with pytest.raises(QpdaError, match="UNIQUE constraint failed: feature_terms"):
         load_partlist(tmp_path)
 
 
@@ -179,87 +250,6 @@ def test_find_root_walks_up_to_partlist(repo: Path) -> None:
 def test_find_root_fails_without_partlist(tmp_path: Path) -> None:
     with pytest.raises(QpdaError, match="pass --root"):
         find_root(tmp_path)
-
-
-def test_criterion_status_is_validated(repo: Path) -> None:
-    replace_in(repo / "config/criteria.tsv", "\tagreed\t", "\tproposed\t")
-    with pytest.raises(
-        QpdaError, match='"proposed" is not one of "agreed", "candidate", "retired"'
-    ):
-        load_partlist(repo)
-
-
-@pytest.mark.parametrize(
-    ("file", "old", "new", "message"),
-    [
-        ("partlist.yaml", "schema: 2", "schema: 3", "unsupported schema 3"),
-        ("partlist.yaml", "schema: 2", "schema: one", "expected an integer"),
-        ("parts.tsv", "ui\tUI", "normalisation\tUI", "duplicate part id 'normalisation'"),
-        ("parts.tsv", "ui\tUI\t", "ui\t\t", "needs an id, a title and what it covers"),
-        ("criteria.tsv", "NRM-PRV-RAW", "NRM-STD-DOC", "duplicate criterion id 'NRM-STD-DOC'"),
-        (
-            "criteria.tsv",
-            "ui\tUI-REP-EXPORT",
-            "nowhere\tUI-REP-EXPORT",
-            r"criteria\.tsv:5: unknown part 'nowhere'",
-        ),
-        ("criteria.tsv", "UI-REP-EXPORT", "UI-EXPORT", "is not <PART>-<FAMILY>-<NAME>"),
-        (
-            "criteria.tsv",
-            "\tReported uncertainty is calibrated and documented.",
-            "\t",
-            "needs a statement",
-        ),
-        (
-            "criteria.tsv",
-            "documentation\tagreed",
-            "documentation\tretired",
-            "NRM-STD-DOC is retired and cites no standard",
-        ),
-        (
-            "criterion_standards.tsv",
-            "NRM-STD-DOC\tG1.3",
-            "NRM-GONE\tG1.3",
-            r"criterion_standards\.tsv:3: unknown criterion 'NRM-GONE'",
-        ),
-        (
-            "criterion_standards.tsv",
-            "NRM-STD-DOC\tG1.3",
-            "NRM-STD-DOC\tG9.9",
-            "unknown standard 'G9.9'",
-        ),
-        (
-            "criterion_standards.tsv",
-            "NRM-STD-DOC\tG1.3",
-            "NRM-STD-DOC\tG1.0",
-            "duplicate standard 'G1.0'",
-        ),
-        (
-            "standards.tsv",
-            "G1.3\trOpenSci",
-            "G1.0\trOpenSci",
-            "duplicate standard code 'G1.0'",
-        ),
-        (
-            "standards.tsv",
-            "G1.3\trOpenSci",
-            "G1.3\tCRAN",
-            'source: "CRAN" is not one of "rOpenSci", "QPDA"',
-        ),
-        (
-            "standards.tsv",
-            "code\tsource\tlabel",
-            "code\tsource\tname",
-            "expected the tab-separated columns code, source, label",
-        ),
-    ],
-)
-def test_invalid_partlist_is_rejected(
-    repo: Path, file: str, old: str, new: str, message: str
-) -> None:
-    replace_in(repo / "config" / file, old, new)
-    with pytest.raises(QpdaError, match=message):
-        load_partlist(repo)
 
 
 def test_missing_partlist_is_reported(tmp_path: Path) -> None:
@@ -280,7 +270,8 @@ def test_parts_table_controls_part_order(repo: Path) -> None:
     assert load_partlist(repo).part_ids() == ("ui", "normalisation")
 
 
-def test_missing_table_is_reported(repo: Path) -> None:
-    (repo / "config/criteria.tsv").unlink()
-    with pytest.raises(QpdaError, match=r"criteria\.tsv: file not found"):
+@pytest.mark.parametrize("name", ["schema.sql", "part_standards.tsv"])
+def test_missing_schema_or_table_is_reported(repo: Path, name: str) -> None:
+    (repo / "config" / name).unlink()
+    with pytest.raises(QpdaError, match=rf"{name.replace('.', r'\.')}: file not found"):
         load_partlist(repo)

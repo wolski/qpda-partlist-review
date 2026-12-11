@@ -75,7 +75,7 @@ class ReviewRun:
         return f"{harness}/{self.model()}"
 
     def disputed(self) -> frozenset[str]:
-        """Return the criteria whose verdicts any adversary review disputed."""
+        """Return the standards whose verdicts any adversary review disputed."""
         return frozenset(c for run in self.adversaries for c in run.review.disputed())
 
     def false_claims(self) -> frozenset[str]:
@@ -190,8 +190,8 @@ def adversary_findings(run: AdversaryRun, target: Review) -> list[str]:
         Findings such as "1 of 4 verdicts disputed" and "2 unchecked features".
     """
     review = run.review
-    verdicts = {verdict.criterion for verdict in target.verdicts}
-    checked = verdicts.intersection(check.criterion for check in review.verdict_checks)
+    verdicts = {verdict.standard for verdict in target.verdicts}
+    checked = verdicts.intersection(check.standard for check in review.verdict_checks)
     findings = [f"{len(review.disputed() & checked)} of {len(checked)} verdicts disputed"]
     features = target.feature_labels_to_check()
     false = len(review.false_claims() & features)

@@ -23,8 +23,8 @@ qpda:
   model: <model id>
   skill: qpda-review
   verdicts:
-    - criterion: <criterion id, e.g. MIS-PRV-MARK>
-      verdict: "✓" | "✗" | "not claimed"
+    - standard: <code of a standard of the part, e.g. G2.13 or MIS-PRV-MARK>
+      verdict: "Y" | "N" | "NA"
       reason: "<one line>. See <N>."
   features:
     - label: <feature row label of the part, copied exactly from references/partlist.md>
@@ -48,13 +48,13 @@ qpda:
 
 `features` has one entry per feature row of the part, in part-list order. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict and are not part of the comparison table; they are reported to the tool's authors.
 
-Verdict values, exactly one of:
+`verdicts` has one entry per standard of the part, in part-list order, as rOpenSci's run-srr-compliance assesses every standard individually. Verdict values, exactly one of:
 
-- `"✓"`: the criterion is met; the details give the evidence
-- `"✗"`: the tool claims this part but its documented design does not meet the criterion; the details give the evidence of what the design lacks
-- `"not claimed"`: the tool does not claim the part, or the criterion concerns a capability the tool does not offer within the part
+- `"Y"`: the standard is met at the pinned version; the details give the evidence
+- `"N"`: the tool does this part but its documented design does not meet the standard; the details give the evidence of what the design lacks
+- `"NA"`: the standard does not apply: the workflow stage is delegated elsewhere or the concept is absent from the tool's scope; the reason justifies it in one sentence
 
-There is no "partial". If a criterion is half met, give ✗ and say in the reason what is met and what is not.
+There is no "partial". If a standard is half met, give N and say in the reason what is met and what is not.
 
 ## Body sections
 
@@ -76,13 +76,13 @@ qpda-review, as given in the prompt.
 
 # Headline
 
-<two or three sentences: what the part does in this tool and the overall picture of the verdicts>
+<two or three sentences: what the part does in this tool, then the counts Y / N / NA and the proportion Y / (Y + N + NA)>
 
 # Verdicts
 
-| Criterion | Verdict | Reason |
+| Standard | Verdict | Reason |
 | --- | --- | --- |
-| <id> | ✓ | <one line>. See 1. |
+| <code> | Y | <one line>. See 1. |
 
 # Features
 
@@ -100,7 +100,7 @@ New features (no row yet):
 
 # Details
 
-## 1. <criterion id>: <short heading>
+## 1. <standard code>: <short heading>
 
 <one or two paragraphs: what you looked at and why it supports the verdict>
 

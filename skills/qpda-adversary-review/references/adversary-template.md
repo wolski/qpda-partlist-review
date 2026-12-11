@@ -22,7 +22,7 @@ qpda:
   skill: qpda-adversary-review
   prompt_check: "passed" | "failed"
   verdict_checks:
-    - criterion: <criterion id from the report>
+    - standard: <standard code from the report>
       outcome: "confirmed" | "disputed"
       reason: "<one line>. See <N>."
   feature_checks:
@@ -58,7 +58,7 @@ Outcome values:
 
 # Verdict checks
 
-| Criterion | Report verdict | Outcome | Reason |
+| Standard | Report verdict | Outcome | Reason |
 | --- | --- | --- | --- |
 
 # Feature checks
@@ -68,7 +68,7 @@ Outcome values:
 
 # Details
 
-## 1. <criterion id or feature label>: <short heading>
+## 1. <standard code or feature label>: <short heading>
 
 <what you checked, what you found, why it confirms or disputes>
 

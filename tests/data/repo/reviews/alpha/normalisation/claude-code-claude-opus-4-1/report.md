@@ -20,14 +20,17 @@ qpda:
   model: claude-opus-4-1
   skill: qpda-review
   verdicts:
-    - criterion: NRM-STD-DOC
-      verdict: "✓"
+    - standard: G1.0
+      verdict: "Y"
       reason: "Each method cites a primary reference. See 1."
-    - criterion: NRM-PRV-RAW
-      verdict: "✗"
+    - standard: G1.3
+      verdict: "Y"
+      reason: "Each method cites a primary reference. See 1."
+    - standard: NRM-PRV-RAW
+      verdict: "N"
       reason: "Raw values are overwritten. See 2."
-    - criterion: NRM-UNC-REPORT
-      verdict: "not claimed"
+    - standard: NRM-UNC-REPORT
+      verdict: "NA"
       reason: "Normalisation reports no uncertainty. See 3."
   features:
     - label: choice among several normalisation methods

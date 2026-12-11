@@ -10,14 +10,16 @@ from pathlib import Path
 
 import pytest
 
-from support import DATA, FAKE_HARNESS, FAKE_R_LIBS_USER, make_executable
+from support import DATA, FAKE_HARNESS, FAKE_R_LIBS_USER, REPO_ROOT, make_executable
 
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    """Return a writable copy of the synthetic repository in ``tests/data/repo``."""
+    """Return a writable copy of the synthetic repository in ``tests/data/repo``, with the real
+    part-list schema ``config/schema.sql``."""
     target = tmp_path / "repo"
     shutil.copytree(DATA / "repo", target)
+    shutil.copy(REPO_ROOT / "config/schema.sql", target / "config/schema.sql")
     return target
 
 

@@ -1,9 +1,11 @@
 // A small export in the structure of schema/qpdac.schema.json: two parts, three tools, two
 // models. beta leaves the UI part out; gamma has no review.
 
-const criterion = (id, title) => ({ id, title, family: 'STD', status: 'agreed', statement: `${title}.`, standards: ['G1.0'] })
+const ropensci = (code, label, location) => ({ code, source: 'rOpenSci', label, location, family: null, statement: null, why: null, typical_fail: null, references: [] })
 
-const verdict = (criterion, value, disputed = false) => ({ criterion, verdict: value, reason: `${criterion} reason`, disputed })
+const qpda = (code, label, family) => ({ code, source: 'QPDA', label, location: null, family, statement: `${label}.`, why: 'Because.', typical_fail: 'Typically.', references: [] })
+
+const verdict = (standard, value, disputed = false) => ({ standard, verdict: value, reason: `${standard} reason`, disputed })
 
 const finding = (label, status, extra = {}) => ({
   label,
@@ -52,18 +54,27 @@ const tool = (id, title, excluded = []) => ({
 })
 
 export const DATA = {
-  format: 2,
+  format: 3,
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },
-  standards: { url: 'https://stats-devguide.ropensci.org/standards.html', repository: 'r', commit: 'c', labels: { 'G1.0': 'Primary reference' }, pages: { 'G1.0': 'ropensci-general.md#G1_0' } },
+  standards_source: { url: 'https://stats-devguide.ropensci.org/standards.html', repository: 'r', commit: 'c' },
+  families: [
+    { code: 'PRV', title: 'Provenance', description: 'What the output records.', status: 'agreed' },
+    { code: 'REP', title: 'Reproducibility', description: 'Whether a run can be repeated.', status: 'candidate' }
+  ],
+  standards: [
+    ropensci('NRM-DOC', 'Documentation', 'standards/general.md#L60'),
+    qpda('NRM-TEST', 'Tests', 'PRV'),
+    qpda('UI-EXPORT', 'Export of settings', 'REP')
+  ],
   parts: [
     {
       id: 'normalisation',
       title: 'Normalisation',
       label: 'Normalisation',
       covers: 'Scaling samples.',
-      criteria: [criterion('NRM-DOC', 'Documentation'), criterion('NRM-TEST', 'Tests')],
+      standards: ['NRM-DOC', 'NRM-TEST'],
       features: [{ id: 'median', label: 'median centring', description: 'Centre on the median.', prepaired_row: null, class: 'disputed', caution: 'Assumes few changes.', references: ['10.1/x'], terms: [{ snapshot: 'psi', id: 'T1', relation: 'exact' }] }]
     },
     {
@@ -71,13 +82,13 @@ export const DATA = {
       title: 'UI',
       label: 'UI',
       covers: 'Interactive use.',
-      criteria: [criterion('UI-EXPORT', 'Export of settings')],
+      standards: ['UI-EXPORT'],
       features: []
     }
   ],
   tables: [
     { id: 'parts', path: 'config/parts.tsv', columns: ['id', 'title', 'short_title', 'covers'], rows: [['normalisation', 'Normalisation', '', 'Scaling samples.'], ['ui', 'UI', '', 'Interactive use.']] },
-    { id: 'criteria', path: 'config/criteria.tsv', columns: ['part', 'id', 'title', 'status', 'statement'], rows: [['normalisation', 'NRM-DOC', 'Documentation', 'agreed', 'Documented.'], ['normalisation', 'NRM-TEST', 'Tests', 'agreed', 'Tested.'], ['ui', 'UI-EXPORT', 'Export of settings', 'agreed', 'Exported.']] }
+    { id: 'standards', path: 'config/standards.tsv', columns: ['code', 'source', 'label', 'location', 'family'], rows: [['NRM-DOC', 'rOpenSci', 'Documentation', 'standards/general.md#L60', ''], ['NRM-TEST', 'QPDA', 'Tests', '', 'PRV'], ['UI-EXPORT', 'QPDA', 'Export of settings', '', 'REP']] }
   ],
   vocabularies: [{
     id: 'psi',
@@ -95,12 +106,12 @@ export const DATA = {
   ],
   tools: [tool('alpha', 'Alpha'), tool('beta', 'Beta', ['ui']), tool('gamma', 'gamma suite')],
   runs: [
-    run('alpha', 'normalisation', 'codex-gpt', [verdict('NRM-DOC', '✓'), verdict('NRM-TEST', '✗', true)],
+    run('alpha', 'normalisation', 'codex-gpt', [verdict('NRM-DOC', 'Y'), verdict('NRM-TEST', 'N', true)],
       [finding('median centring', 'found'), finding('robust z-score', 'found', { proposed: true, name: 'robscale' })],
       [{ summary: 'Docs say mean.', evidence: 'https://example.org/code#L2' }]),
-    run('alpha', 'normalisation', 'pi-qwen', [verdict('NRM-DOC', '✓'), verdict('NRM-TEST', '✓')], [finding('median centring', 'unclear')]),
-    run('beta', 'normalisation', 'codex-gpt', [verdict('NRM-DOC', '✗'), verdict('NRM-TEST', 'not claimed')], [finding('median centring', 'not found')]),
-    run('alpha', 'ui', 'codex-gpt', [verdict('UI-EXPORT', '✓')])
+    run('alpha', 'normalisation', 'pi-qwen', [verdict('NRM-DOC', 'Y'), verdict('NRM-TEST', 'Y')], [finding('median centring', 'unclear')]),
+    run('beta', 'normalisation', 'codex-gpt', [verdict('NRM-DOC', 'N'), verdict('NRM-TEST', 'NA')], [finding('median centring', 'not found')]),
+    run('alpha', 'ui', 'codex-gpt', [verdict('UI-EXPORT', 'Y')])
   ],
   scores: [
     score(null, 'alpha', null, 4, 5),

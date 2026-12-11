@@ -16,11 +16,14 @@ qpda:
   model: anthropic/claude-sonnet-4-5
   skill: qpda-review
   verdicts:
-    - criterion: NRM-STD-DOC
-      verdict: "✗"
+    - standard: G1.0
+      verdict: "N"
       reason: "No reference for the median method | other. See 1."
-    - criterion: NRM-PRV-RAW
-      verdict: "✓"
+    - standard: G1.3
+      verdict: "N"
+      reason: "No reference for the median method | other. See 1."
+    - standard: NRM-PRV-RAW
+      verdict: "Y"
       reason: "Raw values are kept in a separate layer. See 2."
   features:
     - label: choice among several normalisation methods

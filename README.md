@@ -11,10 +11,10 @@ Site: <https://fgcz-ms.uzh.ch/public/qpda-partlist-review/>
 ## How a review works
 
 - One agent run reviews one of ten [parts](config/parts.tsv) of one tool, from IO to UI, at a pinned commit
-- The prompt holds everything the agent reads: the task, the review skill, the part's criteria and feature rows, the standards they cite, the report template. It is the same for every model
+- The prompt holds everything the agent reads: the task, the review skill, the part's standards and feature rows, the text of its rOpenSci standards, the report template. It is the same for every model
 - The agent reads a read-only copy of the code. It never installs or runs it, and has no network
 - [Feature rows](config/features.tsv) record what the tool offers, with links to code and documentation, and carry no verdict
-- [Criteria](config/criteria.tsv) are judged ✓, ✗ or "not claimed". They come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html) and from two added properties, unbiasedness and provenance ([QPDA standards](docs/qpda-standards.md))
+- Each [standard](config/standards.tsv) of the part is judged on its own, Y, N or NA, as rOpenSci's srr compliance assessment does. Standards come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html) and from QPDA's own on unbiasedness and provenance; [config/part_standards.tsv](config/part_standards.tsv) assigns them to parts
 - Several models review each part; a different model then tries to refute each review
 - Citations and repository history are measured by a script (OpenAlex and git)
 
@@ -42,16 +42,17 @@ Their reports stay in the review rounds. Moving an entry between the two folders
 | --- | --- |
 | [config/review-grid.yaml](config/review-grid.yaml) | Reviewing models and the order of the adversary ring, tools to review, timeout |
 | [config/parts.tsv](config/parts.tsv) | The ten parts, in display order |
-| [config/criteria.tsv](config/criteria.tsv) | Criteria, one row each, with their part and status |
-| [config/criterion_standards.tsv](config/criterion_standards.tsv) | The rOpenSci standards each criterion cites |
-| [config/standards.tsv](config/standards.tsv) | Every standard a review judges, with its source (rOpenSci or QPDA) and short label |
+| [config/schema.sql](config/schema.sql) | Declares every table below: columns, primary and foreign keys, allowed values |
+| [config/standards.tsv](config/standards.tsv) | Every standard a review judges: source (rOpenSci or QPDA), label, its line in our copy of the rOpenSci book, or QPDA's own text |
+| [config/part_standards.tsv](config/part_standards.tsv) | Which standards each part is judged on, in review order |
+| [config/families.tsv](config/families.tsv) | Families of QPDA's own standards, agreed or candidate |
 | [config/features.tsv](config/features.tsv) | Feature rows of all parts; [config/feature_terms.tsv](config/feature_terms.tsv) links them to PSI terms |
 | [config/partlist.yaml](config/partlist.yaml) | Pinned rOpenSci standards source and the PSI vocabulary |
 | [prompts/review.md](prompts/review.md), [prompts/adversary_review.md](prompts/adversary_review.md) | Task templates of the two prompts |
 | [skills/qpda-review/](skills/qpda-review/SKILL.md), [skills/qpda-adversary-review/](skills/qpda-adversary-review/SKILL.md) | Instructions inlined into every prompt |
 | [workflow.smk](workflow.smk) | Schedules reviews and adversary reviews |
 
-The tables are linked by foreign keys (`part`, `criterion`, `standard`, `feature`), checked on every load, and the viewer shows them under **Tables**. `qpda sync` renders the skill references and the standards pages from them; `make check` fails on drift.
+Every load builds an SQLite database from [config/schema.sql](config/schema.sql) and the tables, so each key and allowed value is checked; the viewer shows the tables under **Tables**. `qpda sync` renders the skill references and the standards pages from them; `make check` fails on drift.
 
 ## Run a review round
 

@@ -1,5 +1,0 @@
-part	id	title	status	statement
-normalisation	NRM-STD-DOC	Normalisation method documentation	agreed	Each method is documented with a primary reference.
-normalisation	NRM-PRV-RAW	Retention of unnormalised values	agreed	Unnormalised values are kept alongside normalised ones.
-normalisation	NRM-UNC-REPORT	Calibration and reporting of uncertainty	candidate	Reported uncertainty is calibrated and documented.
-ui	UI-REP-EXPORT	Reuse of interface settings	candidate	Settings chosen in the interface can be rerun without the interface.

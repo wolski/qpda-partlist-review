@@ -5,9 +5,9 @@
   "description": "The comparison as data, written by `qpda export` and read by the viewer.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "title", "repository", "build", "standards", "parts", "tables", "vocabularies", "models", "tools", "runs", "scores"],
+  "required": ["format", "title", "repository", "build", "standards_source", "families", "standards", "parts", "tables", "vocabularies", "models", "tools", "runs", "scores"],
   "properties": {
-    "format": { "const": 2 },
+    "format": { "const": 3 },
     "title": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
     "build": {
@@ -20,22 +20,19 @@
         "generated": { "type": "string" }
       }
     },
-    "standards": {
+    "standards_source": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["url", "repository", "commit", "labels", "pages"],
+      "required": ["url", "repository", "commit"],
+      "description": "The pinned rOpenSci statistical software standards; our copy is in standards/.",
       "properties": {
         "url": { "type": "string" },
         "repository": { "type": "string" },
-        "commit": { "type": "string" },
-        "labels": { "type": "object", "additionalProperties": { "type": "string" } },
-        "pages": {
-          "type": "object",
-          "description": "Each cited standard's page and anchor in the guides' pinned copy, e.g. ropensci-general.md#G2_0.",
-          "additionalProperties": { "type": "string" }
-        }
+        "commit": { "type": "string" }
       }
     },
+    "families": { "type": "array", "items": { "$ref": "#/$defs/family" } },
+    "standards": { "type": "array", "items": { "$ref": "#/$defs/standard" }, "description": "Every standard a review judges, rOpenSci's and QPDA's own." },
     "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
     "tables": { "type": "array", "items": { "$ref": "#/$defs/table" }, "description": "The part-list tables in config/, as their files hold them." },
     "vocabularies": { "type": "array", "items": { "$ref": "#/$defs/vocabulary" } },
@@ -51,8 +48,8 @@
       "additionalProperties": false,
       "required": ["id", "path", "columns", "rows"],
       "properties": {
-        "id": { "type": "string", "description": "File name without .tsv, e.g. criteria." },
-        "path": { "type": "string", "description": "File in this repository, e.g. config/criteria.tsv." },
+        "id": { "type": "string", "description": "Table name in config/schema.sql and file name without .tsv, e.g. standards." },
+        "path": { "type": "string", "description": "File in this repository, e.g. config/standards.tsv." },
         "columns": { "type": "array", "items": { "type": "string" } },
         "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "description": "Cells in column order; line n + 2 of the file." }
       }
@@ -60,27 +57,41 @@
     "part": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "label", "covers", "criteria", "features"],
+      "required": ["id", "title", "label", "covers", "standards", "features"],
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
         "label": { "type": "string", "description": "Short title for narrow headings." },
         "covers": { "type": "string" },
-        "criteria": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
+        "standards": { "type": "array", "items": { "type": "string" }, "description": "Codes of the standards the part is judged on, in review order." },
         "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
       }
     },
-    "criterion": {
+    "family": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "family", "status", "statement", "standards"],
+      "required": ["code", "title", "description", "status"],
       "properties": {
-        "id": { "type": "string" },
-        "title": { "$ref": "#/$defs/nullableString" },
-        "family": { "type": "string" },
-        "status": { "type": "string" },
-        "statement": { "type": "string" },
-        "standards": { "type": "array", "items": { "type": "string" } }
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "enum": ["agreed", "candidate"] }
+      }
+    },
+    "standard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "source", "label", "location", "family", "statement", "why", "typical_fail", "references"],
+      "properties": {
+        "code": { "type": "string" },
+        "source": { "enum": ["rOpenSci", "QPDA"] },
+        "label": { "type": "string" },
+        "location": { "$ref": "#/$defs/nullableString", "description": "rOpenSci: its line in our copy, e.g. standards/general.md#L60." },
+        "family": { "$ref": "#/$defs/nullableString" },
+        "statement": { "$ref": "#/$defs/nullableString" },
+        "why": { "$ref": "#/$defs/nullableString" },
+        "typical_fail": { "$ref": "#/$defs/nullableString" },
+        "references": { "type": "array", "items": { "type": "string" } }
       }
     },
     "feature": {
@@ -248,10 +259,10 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["criterion", "verdict", "reason", "disputed"],
+            "required": ["standard", "verdict", "reason", "disputed"],
             "properties": {
-              "criterion": { "type": "string" },
-              "verdict": { "enum": ["✓", "✗", "not claimed"] },
+              "standard": { "type": "string" },
+              "verdict": { "enum": ["Y", "N", "NA"] },
               "reason": { "type": "string" },
               "disputed": { "type": "boolean" }
             }

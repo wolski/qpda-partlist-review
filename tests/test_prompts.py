@@ -55,12 +55,14 @@ def test_cited_sub_items_come_with_their_top_level_item(repo: Path) -> None:
         "- [**G1.2**]{#G1_2} Parent item:\n  - [**G1.2a**]{#G1_2a} first\n"
         "  - [**G1.2b**]{#G1_2b} second\n- [**G1.3**]{#G1_3}",
     )
-    links = repo / "config/criterion_standards.tsv"
     replace_in(
-        links, "NRM-STD-DOC\tG1.0\nNRM-STD-DOC\tG1.3", "NRM-STD-DOC\tG1.2a\nNRM-STD-DOC\tG1.2b"
+        repo / "config/part_standards.tsv",
+        "normalisation\tG1.0\nnormalisation\tG1.3",
+        "normalisation\tG1.2a\nnormalisation\tG1.2b",
     )
     with (repo / "config/standards.tsv").open("a", encoding="utf-8") as table:
-        table.write("G1.2a\trOpenSci\tFirst\nG1.2b\trOpenSci\tSecond\n")
+        table.write("G1.2a\trOpenSci\tFirst\tstandards/general.md#L5\t\t\t\t\t\n")
+        table.write("G1.2b\trOpenSci\tSecond\tstandards/general.md#L6\t\t\t\t\t\n")
     prompt = render_prompt(repo, "review", "alpha", "normalisation")
     assert (
         '<standard cited="G1.2a, G1.2b" source="standards/general.md#L4">\n'
@@ -82,7 +84,7 @@ def test_adversary_prompt_adds_the_reviewed_run(repo: Path) -> None:
     scope = json.loads(prompt.split("<scope>\n")[1].split("\n</scope>")[0])
     assert scope == {
         "reviewed_report": {"harness": "claude-code 2.1.309", "model": "claude-opus-4-1"},
-        "criterion_ids": ["NRM-STD-DOC", "NRM-PRV-RAW", "NRM-UNC-REPORT"],
+        "standard_codes": ["G1.0", "G1.3", "NRM-PRV-RAW", "NRM-UNC-REPORT"],
         "feature_labels": [
             "choice among several normalisation methods",
             "median centring",

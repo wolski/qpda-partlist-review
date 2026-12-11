@@ -98,7 +98,7 @@ The default target reads the tool entries in `tools/` when it starts and runs th
 
 `qpda run` renders the prompt, copies the code into a fresh run directory, starts the harness, checks the report and the prompt, redacts local paths and saves the four files.
 
-A fresh report must answer every criterion and feature row of the part. It lists each component configured for the part once, with its repository, version and the commit `qpda clone` resolved. Every feature link must start with `<repository>/blob/<commit>/` of a listed component, or the report is not saved.
+A fresh report must give one verdict, Y, N or NA, per standard of the part and answer every feature row. It lists each component configured for the part once, with its repository, version and the commit `qpda clone` resolved. Every feature link must start with `<repository>/blob/<commit>/` of a listed component, or the report is not saved.
 
 ## Adversary reviews
 

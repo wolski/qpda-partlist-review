@@ -41,9 +41,9 @@ export class QpdacApp extends LitElement {
   data: Export | null = null
   route: Route = { view: 'overview', model: null }
   error = ''
-  /** Criteria whose reasons the Comparison shows. */
+  /** Standards whose reasons the Comparison shows. */
   open: ReadonlySet<string> = new Set()
-  /** The order of the Comparison's criteria table. */
+  /** The order of the Comparison's standards table. */
   sort: Sort = DEFAULT_SORT
   /** The parts catalog's search text and part filter. */
   catalogQuery = ''
@@ -63,9 +63,9 @@ export class QpdacApp extends LitElement {
     if (previous && (previous.view !== this.route.view || (previous.view === 'catalog' && this.route.view === 'catalog' && previous.mode !== this.route.mode))) {
       this.catalogQuery = ''
     }
-    // A criterion belongs to one part; ordering by tool or overall carries over to the next part.
-    const criterionSort = this.sort.key !== 'tool' && this.sort.key !== 'overall'
-    if (previous?.view === 'comparison' && this.route.view === 'comparison' && previous.part !== this.route.part && criterionSort) {
+    // A standard's column belongs to one part; ordering by tool or overall carries over to the next part.
+    const standardSort = this.sort.key !== 'tool' && this.sort.key !== 'overall'
+    if (previous?.view === 'comparison' && this.route.view === 'comparison' && previous.part !== this.route.part && standardSort) {
       this.sort = DEFAULT_SORT
     }
   }
@@ -78,10 +78,10 @@ export class QpdacApp extends LitElement {
     }
   }
 
-  #toggle (criterion: string): void {
+  #toggle (standard: string): void {
     const open = new Set(this.open)
-    if (open.has(criterion)) open.delete(criterion)
-    else open.add(criterion)
+    if (open.has(standard)) open.delete(standard)
+    else open.add(standard)
     this.open = open
   }
 
@@ -101,7 +101,7 @@ export class QpdacApp extends LitElement {
     const route = this.route
     switch (route.view) {
       case 'overview': return overviewView(data, route.model)
-      case 'comparison': return comparisonView(data, route.part, route.tool, this.open, criterion => { this.#toggle(criterion) },
+      case 'comparison': return comparisonView(data, route.part, route.tool, this.open, standard => { this.#toggle(standard) },
         this.sort, key => { this.#order(key) })
       case 'reviews': return reviewsView(data)
       case 'tools': return toolsView(data, route.tool)

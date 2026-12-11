@@ -177,11 +177,11 @@ table.matrix th[scope="row"] small { display: block; font-weight: normal; }
 table.matrix .chosen { background: var(--chosen); }
 table.matrix td { white-space: nowrap; }
 
-table.matrix.criteria thead th { white-space: normal; vertical-align: bottom; min-width: 9rem; max-width: 14rem; }
-table.matrix.criteria thead th small { display: block; font-weight: normal; }
-table.matrix.criteria th[scope="row"] { min-width: 10rem; max-width: 16rem; white-space: nowrap; }
-table.matrix.criteria tr.chosen > * { background: var(--chosen); }
-table.matrix.criteria td.score-cell { padding: 2px 6px; }
+table.matrix.standards thead th { white-space: normal; vertical-align: bottom; min-width: 9rem; max-width: 14rem; }
+table.matrix.standards thead th small { display: block; font-weight: normal; }
+table.matrix.standards th[scope="row"] { min-width: 10rem; max-width: 16rem; white-space: nowrap; }
+table.matrix.standards tr.chosen > * { background: var(--chosen); }
+table.matrix.standards td.score-cell { padding: 2px 6px; }
 
 button.sort {
   padding: 0;

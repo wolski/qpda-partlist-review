@@ -12,7 +12,7 @@ export function tableRows (table: ConfigTable): Array<Record<string, string>> {
   return table.rows.map(cells => Object.fromEntries(table.columns.map((column, index) => [column, cells[index] ?? ''])))
 }
 
-/** The file name a subtab shows, e.g. `config/criteria.tsv` → `criteria.tsv`. */
+/** The file name a subtab shows, e.g. `config/standards.tsv` → `standards.tsv`. */
 export function tableLabel (table: ConfigTable): string {
   return table.path.slice(table.path.lastIndexOf('/') + 1)
 }

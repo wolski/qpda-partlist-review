@@ -3,16 +3,23 @@
 
 export interface Build { commit: string | null; dirty: boolean | null; generated: string }
 
-/** Each cited standard's label, and its page and anchor in the guides' pinned copy, e.g. ropensci-general.md#G2_0. */
-export interface Standards { url: string; repository: string; commit: string; labels: Record<string, string>; pages: Record<string, string> }
+/** The pinned rOpenSci statistical software standards; our copy is in standards/ of this repository. */
+export interface StandardsSource { url: string; repository: string; commit: string }
 
-export interface Criterion {
-  id: string
-  title: string | null
-  family: string
-  status: string
-  statement: string
-  standards: string[]
+/** A family of QPDA's own standards; candidate ones are still under discussion. */
+export interface Family { code: string; title: string; description: string; status: 'agreed' | 'candidate' }
+
+/** A standard a review judges Y, N or NA: rOpenSci's, at `location` in our copy, or QPDA's own with its text. */
+export interface Standard {
+  code: string
+  source: 'rOpenSci' | 'QPDA'
+  label: string
+  location: string | null
+  family: string | null
+  statement: string | null
+  why: string | null
+  typical_fail: string | null
+  references: string[]
 }
 
 export interface TermReference { snapshot: string; id: string; relation: string }
@@ -46,7 +53,8 @@ export interface Part {
   title: string
   label: string
   covers: string
-  criteria: Criterion[]
+  /** Codes of the standards the part is judged on, in review order. */
+  standards: string[]
   features: Feature[]
 }
 
@@ -112,9 +120,10 @@ export interface Tool {
   components: Component[]
 }
 
-export type VerdictValue = '✓' | '✗' | 'not claimed'
+/** rOpenSci's srr verdicts: met, not met, not applicable. */
+export type VerdictValue = 'Y' | 'N' | 'NA'
 
-export interface Verdict { criterion: string; verdict: VerdictValue; reason: string; disputed: boolean }
+export interface Verdict { standard: string; verdict: VerdictValue; reason: string; disputed: boolean }
 
 export type FindingStatus = 'found' | 'not found' | 'unclear'
 
@@ -147,7 +156,7 @@ export interface Run {
   adversaries: Adversary[]
 }
 
-/** Share of ✓ verdicts for one model (null: all models), tool and part (null: every part). */
+/** Share Y / (Y + N + NA) of verdicts for one model (null: all models), tool and part (null: every part). */
 export interface Score {
   model: string | null
   tool: string
@@ -163,7 +172,9 @@ export interface Export {
   title: string
   repository: string
   build: Build
-  standards: Standards
+  standards_source: StandardsSource
+  families: Family[]
+  standards: Standard[]
   parts: Part[]
   tables: ConfigTable[]
   vocabularies: Vocabulary[]

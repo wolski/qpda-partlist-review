@@ -109,6 +109,7 @@ rule profile:
 rule site:
     input:
         partlist="config/partlist.yaml",
+        schema="config/schema.sql",
         tables=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "config").glob("*.tsv")),
         tools=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "tools").glob("*.yaml")),
         reviews=review_targets(ROOT, config),

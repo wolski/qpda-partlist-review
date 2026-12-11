@@ -15,13 +15,16 @@ qpda:
   skill: qpda-adversary-review
   prompt_check: "passed"
   verdict_checks:
-    - criterion: NRM-STD-DOC
+    - standard: G1.0
       outcome: "confirmed"
       reason: "References present. See 1."
-    - criterion: NRM-PRV-RAW
+    - standard: G1.3
+      outcome: "confirmed"
+      reason: "References present. See 1."
+    - standard: NRM-PRV-RAW
       outcome: "disputed"
       reason: "Raw values are kept in slot raw. See 2."
-    - criterion: NRM-UNC-REPORT
+    - standard: NRM-UNC-REPORT
       outcome: "confirmed"
       reason: "No uncertainty in this part. See 3."
   feature_checks:

@@ -6,31 +6,35 @@ The design choices behind this comparison, each with the reason it was made. Mos
 
 ### Why are tools reviewed one part at a time?
 
-A tool is a composition. prolfqua is a statistics library and prolfquapp is the application built on it; other tools combine a workflow manager with R or Python modules. A table with one row per capability and one column per tool marks a normalisation library ✗ for having no graphical interface, although it never claimed one.
+A tool is a composition. prolfqua is a statistics library and prolfquapp is the application built on it; other tools combine a workflow manager with R or Python modules. A table with one row per capability and one column per tool marks a normalisation library down for having no graphical interface, although it never claimed one.
 
-Reviewing one part at a time removes that. A part the tool does not offer comes back as "not claimed", which is different from ✗.
+Reviewing one part at a time removes that. A standard that does not apply to the tool comes back NA, which is different from N.
 
 ### Why do features carry no verdict?
 
 A feature such as imputation is a fact about a tool. Ticked tables count it as a merit, and counting rewards the tool with the longest list, which is usually the one whose authors wrote the list.
 
-So the feature rows only record what exists, with a link to the code. Whether what exists is sound is the job of the criteria.
+So the feature rows only record what exists, with a link to the code. Whether what exists is sound is the job of the standards.
 
-### Where do the criteria come from?
+### Where do the standards come from?
 
-Most come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html). They were written by other people for another purpose, so nobody can say the criteria were shaped around one of the tools, including ours.
+Most are [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html). They were written by other people for another purpose, so nobody can say they were shaped around one of the tools, including ours. Our pinned copy is in `standards/`, and [config/standards.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/standards.tsv) gives each one's line in it.
 
-Two families were added because they matter for this kind of software in particular; [QPDA standards](qpda-standards.md) gives the reasons and the literature for each of their criteria. Unbiasedness asks whether a step uses the group labels before testing, as group-aware imputation and filtering do, and whether the tool accounts for it. Provenance asks whether the output records what happened to each value: observed, filtered or imputed.
+QPDA adds 16 standards of its own, in the same table with source QPDA, each with when it is met, why it matters, what typically earns an N and its references. They come in families ([config/families.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/families.tsv)). Unbiasedness asks whether a step uses the group labels before testing, as group-aware imputation and filtering do, and whether the tool accounts for it. Provenance asks whether the output records what happened to each value: observed, filtered or imputed. Reproducibility and uncertainty reporting are candidate families until they have been discussed.
 
-Reproducibility and uncertainty reporting are candidate families. They are in the form and marked as candidates until they have been discussed.
+[config/part_standards.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/part_standards.tsv) says which standards each part is judged on.
+
+### Why is each standard judged on its own?
+
+rOpenSci assesses every standard individually, with Y, N or NA, and so do we ([run-srr-compliance](https://github.com/ropensci-review-tools/ropensci-skills/blob/main/skills/run-srr-compliance/SKILL.md)). Grouping standards into broader criteria hid which standard failed, and the grouping itself was an undocumented first draft. One difference: our Y means met at the pinned version, as an `@srrstats` tag does; rOpenSci's pre-submission estimate also counts a standard achievable with reasonable effort.
 
 ### Why is there no "partial" verdict?
 
-A criterion that is half met gets ✗, and the one-line reason says which half is met. A criterion that often ends up half met is split in two. Either way the reader sees what is missing, which "partial" would not show.
+A standard that is half met gets N, and the one-line reason says which half is met. Either way the reader sees what is missing, which "partial" would not show.
 
 ### Why is there no overall score or ranking?
 
-Overview shows the share of recorded verdicts that are ✓, by tool and part, for all models together or for one model. Skipped reviews contribute no votes. The Comparison shows the individual verdicts and reasons.
+Overview shows the share Y / (Y + N + NA) of recorded verdicts, as rOpenSci computes it, by tool and part, for all models together or for one model. Skipped reviews contribute no votes. The Comparison shows the individual verdicts and reasons.
 
 ### Does this replace a benchmark?
 
@@ -40,7 +44,7 @@ No. A review shows what a tool offers and how its design is documented. How well
 
 ### Why do verdicts judge the documented design and not hunt for bugs?
 
-In the first test runs, two models reviewed the same part of one of our own tools. One went beyond reading, wrote its own experiment, found a real defect and gave ✗. The other read the same code and gave ✓. The verdict depended on how deeply the reviewer probed, and that is a property of the reviewer.
+In the first test runs, two models reviewed the same part of one of our own tools. One went beyond reading, wrote its own experiment, found a real defect and gave N. The other read the same code and gave Y. The verdict depended on how deeply the reviewer probed, and that is a property of the reviewer.
 
 Verdicts now judge the documented design: the documentation, the tests, and the code of the documented entry points. A defect that a reviewer notices in passing goes on a separate list for the tool's authors and never changes a verdict.
 

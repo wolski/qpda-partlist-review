@@ -22,14 +22,12 @@ from qpda_partlist_review.assemble import (
     load_comparison,
     short_name,
 )
-from qpda_partlist_review.fields import read_tsv
-from qpda_partlist_review.partlist import TABLES, Part, Partlist
+from qpda_partlist_review.partlist import Part, Partlist, Standard
 from qpda_partlist_review.profile import ComponentProfile, ToolProfile
 from qpda_partlist_review.runner import repository_state
-from qpda_partlist_review.sync import read_standards, standard_anchors
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 2
+EXPORT_FORMAT = 3
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -58,23 +56,32 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
     comparison = load_comparison(root)
     partlist = comparison.partlist
     commit, dirty = repository_state(root)
-    anchors = standard_anchors(read_standards(root))
-    cited = sorted({code for part in partlist.parts for c in part.criteria for code in c.standards})
     generated = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {
         "format": EXPORT_FORMAT,
         "title": PROJECT_TITLE,
         "repository": REPOSITORY,
         "build": {"commit": commit, "dirty": dirty, "generated": generated},
-        "standards": {
+        "standards_source": {
             "url": STANDARDS_URL,
             "repository": partlist.standards_source.repository,
             "commit": partlist.standards_source.commit,
-            "labels": dict(partlist.standards_source.labels),
-            "pages": {code: anchors[code] for code in cited},
         },
+        "families": [
+            {"code": f.code, "title": f.title, "description": f.description, "status": f.status}
+            for f in partlist.families
+        ],
+        "standards": [_standard(standard) for standard in partlist.standards],
         "parts": [_part(part) for part in partlist.parts],
-        "tables": _tables(root),
+        "tables": [
+            {
+                "id": t.name,
+                "path": t.path,
+                "columns": list(t.columns),
+                "rows": [list(r) for r in t.rows],
+            }
+            for t in partlist.tables
+        ],
         "vocabularies": _vocabularies(partlist),
         "models": _models(comparison.runs),
         "tools": [
@@ -98,19 +105,18 @@ def write_export(root: Path, folder: Path) -> Path:
     return path
 
 
-def _tables(root: Path) -> list[Json]:
-    """Return the part-list tables as their files hold them: columns and rows of cells."""
-    return [
-        {
-            "id": Path(path).stem,
-            "path": path,
-            "columns": list(columns),
-            "rows": [
-                [row[column] for column in columns] for row, _ in read_tsv(root / path, columns)
-            ],
-        }
-        for path, columns in TABLES
-    ]
+def _standard(standard: Standard) -> Json:
+    return {
+        "code": standard.code,
+        "source": standard.source,
+        "label": standard.label,
+        "location": standard.location,
+        "family": standard.family,
+        "statement": standard.statement,
+        "why": standard.why,
+        "typical_fail": standard.typical_fail,
+        "references": list(standard.references),
+    }
 
 
 def _part(part: Part) -> Json:
@@ -119,17 +125,7 @@ def _part(part: Part) -> Json:
         "title": part.title,
         "label": part.label(),
         "covers": part.covers,
-        "criteria": [
-            {
-                "id": criterion.id,
-                "title": criterion.title,
-                "family": criterion.family,
-                "status": criterion.status,
-                "statement": criterion.statement,
-                "standards": list(criterion.standards),
-            }
-            for criterion in part.criteria
-        ],
+        "standards": list(part.standard_codes()),
         "features": [
             {
                 "id": feature.id,
@@ -274,10 +270,10 @@ def _run(run: ReviewRun) -> Json:
         "report": run.path.as_posix(),
         "verdicts": [
             {
-                "criterion": verdict.criterion,
+                "standard": verdict.standard,
                 "verdict": verdict.verdict,
                 "reason": " ".join(verdict.reason.split()),
-                "disputed": verdict.criterion in disputed,
+                "disputed": verdict.standard in disputed,
             }
             for verdict in review.verdicts
         ],
@@ -299,7 +295,7 @@ def _run(run: ReviewRun) -> Json:
 
 
 def _scores(comparison: Comparison) -> list[Json]:
-    """Return the share of ✓ verdicts per model (``None``: all models), tool and part
+    """Return the share of Y verdicts, Y / (Y + N + NA), per model (``None``: all models), tool and part
     (``None``: every part), for every combination with at least one verdict."""
     ticks: Counter[tuple[str | None, str, str | None]] = Counter()
     votes: Counter[tuple[str | None, str, str | None]] = Counter()
@@ -308,7 +304,7 @@ def _scores(comparison: Comparison) -> list[Json]:
         for model in (None, run.label):
             for part in (None, review.part):
                 key = (model, review.tool, part)
-                ticks[key] += sum(verdict.verdict == "✓" for verdict in review.verdicts)
+                ticks[key] += sum(verdict.verdict == "Y" for verdict in review.verdicts)
                 votes[key] += len(review.verdicts)
     return [
         _score(model, tool, part, ticks[model, tool, part], count)

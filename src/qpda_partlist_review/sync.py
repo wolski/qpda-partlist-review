@@ -6,7 +6,14 @@ import re
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import Part, Partlist, StandardsSource, load_partlist
+from qpda_partlist_review.partlist import (
+    Family,
+    Part,
+    Partlist,
+    Standard,
+    StandardsSource,
+    load_partlist,
+)
 
 SKILLS = ("qpda-review", "qpda-adversary-review")
 """Skill folders under ``skills/`` that receive the references."""
@@ -39,8 +46,8 @@ CHAPTER_LINKS = {
 """Links from the vendored chapters to other chapters of the rOpenSci book."""
 
 COMMENT = (
-    "<!-- Rendered from config/parts.tsv, config/criteria.tsv, config/criterion_standards.tsv, "
-    "config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->"
+    "<!-- Rendered from config/parts.tsv, config/part_standards.tsv, config/standards.tsv, "
+    "config/families.tsv, config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->"
 )
 """Maintainer note for generated Markdown."""
 
@@ -68,7 +75,7 @@ def standards_page(name: str, content: bytes, source: StandardsSource) -> str:
     """Return a vendored rOpenSci chapter as a guide page.
 
     The page names the pinned commit and links the published chapter. Each standard gets an
-    anchor the criteria link to, bookdown heading ids are dropped, and links to other chapters
+    anchor, bookdown heading ids are dropped, and links to other chapters
     of the rOpenSci book lead to the copy or to the published book.
     """
     text = content.decode("utf-8").removeprefix("<!-- Edit the .Rmd not the .md file -->\n")
@@ -102,16 +109,17 @@ def expected_files(root: Path) -> dict[Path, bytes]:
     partlist = load_partlist(root)
     standards = read_standards(root)
     locations = standard_locations(standards)
-    cited_codes = {
-        code
-        for part in partlist.parts
-        for criterion in part.criteria
-        for code in criterion.standards
-    }
-    missing = sorted(cited_codes - locations.keys())
-    if missing:
-        raise QpdaError(f"rOpenSci standards missing from {STANDARDS_DIR}/: {', '.join(missing)}")
-    reference = _partlist_reference(partlist, locations).encode("utf-8")
+    wrong = [
+        f"{standard.code} at {standard.location} (found at {locations.get(standard.code)})"
+        for standard in partlist.standards
+        if standard.is_ropensci() and locations.get(standard.code) != standard.location
+    ]
+    if wrong:
+        raise QpdaError(
+            f"config/standards.tsv: location does not hold the standard in {STANDARDS_DIR}/: "
+            + ", ".join(wrong)
+        )
+    reference = _partlist_reference(partlist).encode("utf-8")
     files: dict[Path, bytes] = {}
     for name, content in standards.items():
         page = standards_page(name, content, partlist.standards_source)
@@ -165,19 +173,19 @@ def standard_locations(standards: dict[str, bytes]) -> dict[str, str]:
     return locations
 
 
-def _partlist_reference(partlist: Partlist, locations: dict[str, str]) -> str:
+def _partlist_reference(partlist: Partlist) -> str:
     lines = ["# Part list", "", COMMENT, ""]
     for part in partlist.parts:
-        lines += [part_reference(part, locations), ""]
+        lines += [part_reference(part, partlist.families), ""]
     return "\n".join(lines)
 
 
-def part_reference(part: Part, locations: dict[str, str]) -> str:
-    """Return one part's section of the skills' part list: scope, criteria and feature rows.
+def part_reference(part: Part, families: tuple[Family, ...]) -> str:
+    """Return one part's section of the skills' part list: scope, standards and feature rows.
 
     Args:
         part: The part.
-        locations: Each standard's file and line, see :func:`standard_locations`.
+        families: The families of QPDA's own standards, for their titles and status.
     """
     lines = [
         f"## {part.title}",
@@ -185,9 +193,9 @@ def part_reference(part: Part, locations: dict[str, str]) -> str:
         f"- id: `{part.id}`",
         f"- covers: {part.covers}",
         "",
-        "### Criteria",
+        "### Standards",
         "",
-        *_criteria_bullets(part, locations),
+        *(_standard_line(standard, families) for standard in part.standards),
         "",
         "### Feature rows",
         "",
@@ -207,10 +215,16 @@ def part_reference(part: Part, locations: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def _criteria_bullets(part: Part, locations: dict[str, str]) -> list[str]:
-    return [
-        f"- {criterion.markdown_label()} ({criterion.family}, {criterion.status}): "
-        f"{criterion.statement} "
-        f"Standards: {', '.join(f'[{code}]({locations[code]})' for code in criterion.standards) or 'none'}."
-        for criterion in part.criteria
-    ]
+def _standard_line(standard: Standard, families: tuple[Family, ...]) -> str:
+    """Return one standard of a part: an rOpenSci one by its location, a QPDA one in full."""
+    if standard.is_ropensci():
+        return f"- `{standard.code}` {standard.label}: rOpenSci, [{standard.location}]({standard.location})."
+    family = next(item for item in families if item.code == standard.family)
+    status = ", candidate" if family.status == "candidate" else ""
+    line = (
+        f"- `{standard.code}` {standard.label}: QPDA, {family.title}{status}. "
+        f"Met when: {standard.statement} Why: {standard.why} Typical N: {standard.typical_fail}"
+    )
+    if standard.references:
+        line += f" References: {'; '.join(standard.references)}."
+    return line

@@ -105,7 +105,7 @@ def _readme(data: Json, date: str, tools: list[str], runs: int) -> str:
     dirty = " (with uncommitted changes)" if build.get("dirty") else ""
     return f"""# QPDAC review round {date}
 
-QPDAC, the Quantitative Proteomics Downstream Analysis Comparison, compares downstream analysis tools for quantitative proteomics part by part. AI agents review each part of each tool at a pinned version against fixed criteria and feature rows, and a second model checks each review.
+QPDAC, the Quantitative Proteomics Downstream Analysis Comparison, compares downstream analysis tools for quantitative proteomics part by part. AI agents review each part of each tool at a pinned version against fixed standards, rOpenSci's and QPDA's own, each judged Y, N or NA, and fixed feature rows; a second model checks each review.
 
 - Round: {date}
 - Repository: {data.get("repository")}, commit {commit}{dirty}

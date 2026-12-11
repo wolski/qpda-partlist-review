@@ -1,8 +1,8 @@
 """Rendering of a run's self-contained prompt: the task, then the skill inlined for one part.
 
 The prompt holds everything the agent reads besides the code: the task from ``prompts/``, the
-skill's ``SKILL.md``, the part's section of the part list, the text of only the standards the
-part's criteria cite, and the report template. An adversary prompt adds the reviewed report,
+skill's ``SKILL.md``, the part's section of the part list, the text of the part's rOpenSci
+standards from our pinned copy, and the report template. An adversary prompt adds the reviewed report,
 its prompt check, the scope to check and a digest of the reviewed session.
 """
 
@@ -22,7 +22,6 @@ from qpda_partlist_review.sync import (
     STANDARDS_DIR,
     part_reference,
     read_standards,
-    standard_locations,
 )
 from qpda_partlist_review.tools import load_tool, tool_ids
 
@@ -107,7 +106,8 @@ def render_prompt(
     template_path = root / PROMPTS_DIR / PROMPT_FILES[kind]
     if not template_path.is_file():
         raise QpdaError(f"{template_path}: file not found")
-    part_spec = load_partlist(root).part(part)
+    partlist = load_partlist(root)
+    part_spec = partlist.part(part)
     clones = load_clones(root, tool, load_tool(root, tool).components_for(part))
     task = (
         template_path.read_text(encoding="utf-8")
@@ -117,12 +117,11 @@ def render_prompt(
     )
     skill = root / SKILLS_DIR / SKILL_NAMES[kind]
     standards = read_standards(root)
-    locations = standard_locations(standards)
     blocks = [
         task.strip(),
         _file("SKILL.md", _without_front_matter(_read(skill / "SKILL.md"))),
-        _file(PARTLIST_REFERENCE, part_reference(part_spec, locations), f' part="{part}"'),
-        *_standards(part_spec, standards, locations),
+        _file(PARTLIST_REFERENCE, part_reference(part_spec, partlist.families), f' part="{part}"'),
+        *_standards(part_spec, standards),
         _file(TEMPLATE_FILES[kind], _read(skill / TEMPLATE_FILES[kind])),
     ]
     if reviewed is not None:
@@ -171,16 +170,16 @@ def _without_front_matter(content: str) -> str:
     return content[end + len("\n---\n") :]
 
 
-def _standards(part: Part, standards: dict[str, bytes], locations: dict[str, str]) -> list[str]:
+def _standards(part: Part, standards: dict[str, bytes]) -> list[str]:
     """Return one ``<standard>`` element per cited item, each top-level item once.
 
     A cited sub-item, such as G2.14a, comes with its whole top-level item, so that its
     context is kept; further codes cited from the same item are named in ``cited``.
     """
-    cited = list(dict.fromkeys(code for criterion in part.criteria for code in criterion.standards))
+    cited = {s.code: s.location for s in part.standards if s.is_ropensci() and s.location}
     items: dict[tuple[str, int], list[str]] = {}
     for code in cited:
-        name, line = locations[code].removeprefix(f"{STANDARDS_DIR}/").split("#L")
+        name, line = cited[code].removeprefix(f"{STANDARDS_DIR}/").split("#L")
         lines = standards[name].decode("utf-8").splitlines()
         start = _top_level_item(lines, int(line) - 1)
         items.setdefault((name, start), []).append(code)
@@ -228,7 +227,7 @@ def _reviewed_run(root: Path, tool: str, part: str, reviewed: Path) -> list[str]
         raise QpdaError(f"{report}: reviews {review.tool}/{review.part}, not {tool}/{part}")
     scope = {
         "reviewed_report": {"harness": review.harness, "model": review.model},
-        "criterion_ids": [verdict.criterion for verdict in review.verdicts],
+        "standard_codes": [verdict.standard for verdict in review.verdicts],
         "feature_labels": sorted(review.feature_labels_to_check()),
     }
     calls = tool_calls(reviewed / SESSION_FILE)

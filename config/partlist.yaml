@@ -2,7 +2,7 @@
 # parts.tsv, criteria.tsv, criterion_standards.tsv, standards.tsv, features.tsv and
 # feature_terms.tsv. qpda sync renders the skill references and standards pages from them.
 
-schema: 2
+schema: 3
 standards_source:
   repository: https://github.com/ropensci/statistical-software-review-book
   commit: 13acd72dde7d7c020c8f8e40f4f58b51c410405d

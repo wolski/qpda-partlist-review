@@ -8,13 +8,13 @@ import type { Export } from '../types.js'
 function score (cell: Cell, href: string, total = false): TemplateResult {
   switch (cell.kind) {
     case 'score': return html`<td class="score-cell"><a class="score ${total ? 'total' : ''}" data-level=${cell.level} href=${href}
-      title="${cell.ticks} of ${cell.votes} verdicts are ✓">${cell.percent}%</a></td>`
+      title="${cell.ticks} of ${cell.votes} verdicts are Y">${cell.percent}%</a></td>`
     case 'out': return html`<td class="out-of-scope" title="The tool entry leaves this part out of the comparison">Out of scope</td>`
     case 'missing': return html`<td class="missing" title="No review yet">—</td>`
   }
 }
 
-/** Tiles, the model picker and the heatmap of share of criteria met per tool and part. */
+/** Tiles, the model picker and the heatmap of the share of standards met per tool and part. */
 export function overviewView (data: Export, model: string | null): TemplateResult {
   const map = heatmap(data, model)
   const legend = Array.from({ length: SCORE_LEVELS }, (_, level) => html`<span class="score" data-level=${level}>${levelRange(level)}</span>`)
@@ -22,9 +22,9 @@ export function overviewView (data: Export, model: string | null): TemplateResul
     <section class="overview">
       <p class="tagline">QPDAC is an agentic, part-by-part comparison of analysis tools.</p>
       <p>Compare open-source tools for processing proteomics quantification tables and testing for differential
-        expression. AI reviewers read each tool's code and judge, one analysis step at a time, which review criteria
-        it meets. Each cell shows the share of criteria met; darker is better. Select a step for its criteria and
-        evidence, or a tool for its configuration.</p>
+        expression. AI reviewers read each tool's code and judge, one analysis step at a time, each of the step's
+        standards Y, N or NA, as rOpenSci's srr compliance assessment does. Each cell shows the share Y / (Y + N + NA);
+        darker is better. Select a step for its standards and evidence, or a tool for its configuration.</p>
       <div class="tiles">
         ${tiles(data).map(tile => html`<div><span>${tile.label}</span><strong>${tile.value.toLocaleString('en')}</strong></div>`)}
       </div>
@@ -33,15 +33,15 @@ export function overviewView (data: Export, model: string | null): TemplateResul
         ${data.models.map(item => html`<a href=${routeHash({ view: 'overview', model: item.label })} aria-current=${String(model === item.label)}
           title=${item.name}>${item.short}</a>`)}
       </nav>
-      <p class="legend">Share of criteria met: ${legend}</p>
+      <p class="legend">Share of standards met: ${legend}</p>
       <div class="table-scroll">
         <table class="heatmap">
           <thead>
             <tr>
               <th scope="col">Tool</th>
-              <th scope="col">Overall <small>(${map.criteria})</small></th>
+              <th scope="col">Overall <small>(${map.standards})</small></th>
               ${map.columns.map(column => html`<th scope="col"><a href=${routeHash({ view: 'comparison', part: column.part, tool: null })}
-                title=${column.title}>${column.label}</a> <small>(${column.criteria})</small></th>`)}
+                title=${column.title}>${column.label}</a> <small>(${column.standards})</small></th>`)}
               ${model === null ? html`<th scope="col">Cited by</th>` : nothing}
             </tr>
           </thead>
@@ -65,11 +65,12 @@ export function overviewView (data: Export, model: string | null): TemplateResul
       </div>
       <details class="note">
         <summary>How the score is computed</summary>
-        <p><em>All models</em> ranks tools by the share of recorded verdicts that are checkmarks. For example, ✓ ✓ ✗ for
-          one criterion gives 2/3. Hover over a cell for the counts. A single model ranks tools by its own share.</p>
+        <p><em>All models</em> ranks tools by the share Y / (Y + N + NA) of recorded verdicts, as rOpenSci computes it.
+          For example, Y Y N for one standard gives 2/3; NA counts in the denominator. Hover over a cell for the counts.
+          A single model ranks tools by its own share.</p>
         <p>Tools reviewed by more models have more verdicts, so compare shares, not counts. The numbers under the column
-          headings show how many criteria each part has.</p>
-        <p>Out-of-scope parts and skipped reviews contribute no votes. Disputed checkmarks still count. An em dash (—)
+          headings show how many standards each part is judged on.</p>
+        <p>Out-of-scope parts and skipped reviews contribute no votes. Disputed Y verdicts still count. An em dash (—)
           marks missing data. Citation counts come from OpenAlex.</p>
       </details>
     </section>

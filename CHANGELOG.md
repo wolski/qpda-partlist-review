@@ -2,9 +2,10 @@
 
 ## 0.1.0
 
-- The part list is a set of tables in `config/` linked by foreign keys: `parts.tsv`, `criteria.tsv` (with retired criteria as `status = retired`), `criterion_standards.tsv` and `standards.tsv`, which lists the rOpenSci standards and QPDA's own 16 with a `source` column, next to `features.tsv` and `feature_terms.tsv`. Loading checks every key. The part YAML files, the criterion `family` (now read from the id) and the part-level PrePAIReD rows (a copy of the feature rows' column) are gone, and so are the generated Parts, Criteria and Features guide pages.
-- The viewer's new Tables tab shows each part-list table in its own subtab, with a filter per column; the export carries the tables (format 2). A criterion id in the Comparison opens its row in `config/criteria.tsv`.
-- The README and guides link criteria, feature rows and parts at their only source, the tables in `config/`, instead of generated pages.
+- Reviews judge each standard of a part on its own, Y, N or NA, as rOpenSci's srr compliance assessment does, and the score is Y / (Y + N + NA). The 35 criteria that bundled standards are gone, and so is retiring them. QPDA's own 16 standards sit next to the 32 rOpenSci ones in `config/standards.tsv`, with their source, their text, or for rOpenSci their line in our copy of the book, from which prompts quote them. Reports written with criteria no longer load; the next round reruns them.
+- The part list is a set of tables in `config/`, declared with keys and allowed values in `config/schema.sql`: parts, families, standards, part_standards, features and feature_terms. Every load builds an SQLite database from them and names the file and line of a violation. The part YAML files and the generated Parts, Criteria, Features and QPDA standards guide pages are gone.
+- The viewer's new Tables tab shows each table in its own subtab, with a filter per column; the export carries the tables, the standards and their families (format 3). A standard's code in the Comparison opens its text.
+- The README and guides link standards, feature rows and parts at their only source, the tables in `config/`, instead of generated pages.
 - Cite the rOpenSci Statistical Software Peer Review book with its authors and Zenodo DOI on the standards pages and in the README.
 - Reviews leave git: each review round is a folder outside the repository, named by its start date and linked as `reviews` with `make round`. A new round starts empty. `make sync-round` copies new runs both ways between two machines without overwriting any.
 - The grid's `harnesses` setting limits a machine to its own harnesses, e.g. the local models on the review host and Codex and Claude Code on a workstation; `make grid HARNESSES='[pi]'`.

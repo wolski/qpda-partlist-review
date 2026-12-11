@@ -8,10 +8,10 @@ from qpda_partlist_review.deploy import deploy
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import export_data, write_export
 from qpda_partlist_review.partlist import (
-    Criterion,
     Feature,
     Part,
     Partlist,
+    Standard,
     find_root,
     load_partlist,
 )
@@ -45,7 +45,6 @@ __all__ = [
     "CheckResult",
     "Clone",
     "Component",
-    "Criterion",
     "Feature",
     "GitHistory",
     "Harness",
@@ -56,6 +55,7 @@ __all__ = [
     "Review",
     "RunResult",
     "SessionFormat",
+    "Standard",
     "ToolEntry",
     "check_prompt",
     "claude_command",

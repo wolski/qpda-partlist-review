@@ -20,14 +20,17 @@ qpda:
   model: gpt-6.2-sol
   skill: qpda-review
   verdicts:
-    - criterion: NRM-STD-DOC
-      verdict: "✓"
+    - standard: G1.0
+      verdict: "Y"
       reason: "The vignette cites a reference per method. See 1."
-    - criterion: NRM-PRV-RAW
-      verdict: "✓"
+    - standard: G1.3
+      verdict: "Y"
+      reason: "The vignette cites a reference per method. See 1."
+    - standard: NRM-PRV-RAW
+      verdict: "Y"
       reason: "normalise() returns a new layer and keeps the input. See 2."
-    - criterion: NRM-UNC-REPORT
-      verdict: "not claimed"
+    - standard: NRM-UNC-REPORT
+      verdict: "NA"
       reason: "No uncertainty is reported for normalisation. See 3."
   features:
     - label: choice among several normalisation methods

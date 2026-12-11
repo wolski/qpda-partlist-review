@@ -8,11 +8,11 @@ import { configTable, tableLabel, tableRows } from '../../viewer/src/qpdac/proje
 import { toolList, toolPage } from '../../viewer/src/qpdac/projections/tools.ts'
 import { DATA } from './fixture.mjs'
 
-test('tiles count tools, parts, criteria, reviews and adversary checks', () => {
+test('tiles count tools, parts, standards, reviews and adversary checks', () => {
   assert.deepEqual(tiles(DATA).map(tile => tile.value), [3, 2, 3, 4, 0])
 })
 
-test('the heatmap orders tools by share of ✓ and marks excluded and missing parts', () => {
+test('the heatmap orders tools by share of Y and marks excluded and missing parts', () => {
   const map = heatmap(DATA, null)
   assert.deepEqual(map.rows.map(row => row.tool.id), ['alpha', 'beta', 'gamma'])
   const [alpha, beta, gamma] = map.rows
@@ -21,7 +21,7 @@ test('the heatmap orders tools by share of ✓ and marks excluded and missing pa
   assert.deepEqual(beta.parts.map(cell => cell.kind), ['score', 'out'])
   assert.deepEqual(gamma.parts.map(cell => cell.kind), ['missing', 'missing'])
   assert.deepEqual(alpha.citations, [{ doi: '10.1/alpha', count: 12 }])
-  assert.equal(map.criteria, 3)
+  assert.equal(map.standards, 3)
 })
 
 test('one model shows only its own scores', () => {
@@ -38,11 +38,12 @@ test('a part lists one answer per model in model order, and leaves excluded tool
   const view = partView(DATA, 'normalisation')
   assert.deepEqual(view.tools.map(tool => tool.id), ['alpha', 'beta', 'gamma'])
   assert.deepEqual(view.models.map(model => model.label), ['codex-gpt', 'pi-qwen'])
-  assert.deepEqual(view.criteria.map(criterion => criterion.id), ['NRM-DOC', 'NRM-TEST'])
+  assert.deepEqual(view.standards.map(item => item.standard.code), ['NRM-DOC', 'NRM-TEST'])
+  assert.deepEqual(view.standards.map(item => item.family?.code ?? null), [null, 'PRV'])
   const [alpha, beta, gamma] = view.rows
   const symbols = marks => marks.map(mark => mark.kind === 'verdict' ? mark.symbol : '—')
-  assert.deepEqual(alpha.cells.map(symbols), [['✓', '✓'], ['✗', '✓']])
-  assert.deepEqual(symbols(beta.cells[1]), ['n/c', '—'])
+  assert.deepEqual(alpha.cells.map(symbols), [['Y', 'Y'], ['N', 'Y']])
+  assert.deepEqual(symbols(beta.cells[1]), ['NA', '—'])
   assert.equal(alpha.cells[1][0].disputed, true)
   assert.deepEqual(alpha.overall, { kind: 'score', percent: 75, level: 3, ticks: 3, votes: 4 })
   assert.equal(gamma.overall.kind, 'missing')
@@ -60,15 +61,15 @@ test('a part lists one answer per model in model order, and leaves excluded tool
   assert.deepEqual(ui.tools.map(tool => tool.id), ['alpha', 'gamma'])
 })
 
-test('the criteria table orders tools by name, overall share or one criterion; tools without a share come last', () => {
+test('the standards table orders tools by name, overall share or one standard; tools without a share come last', () => {
   const view = partView(DATA, 'normalisation')
-  const order = sort => sortRows(view.rows, view.criteria, sort).map(row => row.tool.id)
+  const order = sort => sortRows(view.rows, view.standards, sort).map(row => row.tool.id)
   assert.deepEqual(order(DEFAULT_SORT), ['alpha', 'beta', 'gamma'])
   assert.deepEqual(order({ key: 'tool', descending: true }), ['gamma', 'beta', 'alpha'])
   assert.deepEqual(order({ key: 'overall', descending: true }), ['alpha', 'beta', 'gamma'])
   assert.deepEqual(order({ key: 'overall', descending: false }), ['beta', 'alpha', 'gamma'])
   assert.deepEqual(order({ key: 'NRM-TEST', descending: false }), ['beta', 'alpha', 'gamma'])
-  assert.throws(() => order({ key: 'UI-EXPORT', descending: true }), /No criterion UI-EXPORT/)
+  assert.throws(() => order({ key: 'UI-EXPORT', descending: true }), /No standard UI-EXPORT/)
 })
 
 test('reviews list one row per run with verdict counts', () => {
@@ -78,9 +79,9 @@ test('reviews list one row per run with verdict counts', () => {
     part: 'Normalisation',
     model: 'gpt',
     harness: 'codex 0.1',
-    met: 1,
-    unmet: 1,
-    notClaimed: 0,
+    y: 1,
+    n: 1,
+    na: 0,
     checkedBy: 'none yet',
     report: 'reviews/alpha/normalisation/codex-gpt/report.md'
   })
@@ -108,8 +109,8 @@ test('the catalog filters features and terms by every word of the search', () =>
 })
 
 test('a part-list table gives one object per row, keyed by its columns', () => {
-  const criteria = configTable(DATA, 'criteria')
-  assert.equal(tableLabel(criteria), 'criteria.tsv')
-  assert.deepEqual(tableRows(criteria)[2], { part: 'ui', id: 'UI-EXPORT', title: 'Export of settings', status: 'agreed', statement: 'Exported.' })
+  const standards = configTable(DATA, 'standards')
+  assert.equal(tableLabel(standards), 'standards.tsv')
+  assert.deepEqual(tableRows(standards)[2], { code: 'UI-EXPORT', source: 'QPDA', label: 'Export of settings', location: '', family: 'REP' })
   assert.equal(configTable(DATA, 'nowhere'), undefined)
 })

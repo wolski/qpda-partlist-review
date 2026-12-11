@@ -44,7 +44,7 @@ def test_load_review(repo: Path) -> None:
     assert review.harness == "claude-code 2.1.309"
     assert review.model == "claude-opus-4-1"
     assert review.components[0].commit == "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
-    assert [v.verdict for v in review.verdicts] == ["✓", "✗", "not claimed"]
+    assert [v.verdict for v in review.verdicts] == ["Y", "Y", "N", "NA"]
     assert review.verdict("NRM-PRV-RAW") is not None
     assert review.not_run == ("Tests: R dependencies not installable offline",)
     assert review.defects == ()
@@ -85,7 +85,7 @@ def test_feature_not_found_has_no_implementation(repo: Path) -> None:
     assert review.new_features == ()
 
 
-def test_review_without_a_verdict_for_a_criterion(repo: Path) -> None:
+def test_review_without_a_verdict_for_a_standard(repo: Path) -> None:
     review = load_review(repo / BETA_RUN / "report.md", load_partlist(repo))
     assert review.verdict("NRM-UNC-REPORT") is None
     assert review.not_run == ()
@@ -112,29 +112,20 @@ def test_load_adversary(repo: Path) -> None:
     assert adversary.not_run == ("none",)
 
 
-def test_verdicts_and_checks_on_retired_criteria_are_dropped(repo: Path) -> None:
-    replace_in(repo / "config/criteria.tsv", "uncertainty\tcandidate", "uncertainty\tretired")
-    partlist = load_partlist(repo)
-    review = load_review(repo / ALPHA_RUN / "report.md", partlist)
-    assert [v.criterion for v in review.verdicts] == ["NRM-STD-DOC", "NRM-PRV-RAW"]
-    adversary = load_adversary(repo / ALPHA_ADVERSARY_RUN / "adversary.md", partlist)
-    assert [c.criterion for c in adversary.verdict_checks] == ["NRM-STD-DOC", "NRM-PRV-RAW"]
-
-
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
         (
-            'verdict: "✓"',
+            'verdict: "Y"',
             'verdict: "partial"',
-            r'verdict: "partial" is not one of "✓", "✗", "not claimed"',
+            r'verdict: "partial" is not one of "Y", "N", "NA"',
         ),
         (
-            "criterion: NRM-STD-DOC",
-            "criterion: IO-STD-INPUT",
-            "'IO-STD-INPUT' is not a criterion of part",
+            "standard: G1.0",
+            "standard: G2.0",
+            "'G2.0' is not a standard of part",
         ),
-        ("criterion: NRM-PRV-RAW", "criterion: NRM-STD-DOC", "duplicate verdict for criterion"),
+        ("standard: NRM-PRV-RAW", "standard: G1.0", "duplicate verdict for standard"),
         (
             "    - label: median centring\n",
             "    - label: quantile normalisation\n",
@@ -193,8 +184,8 @@ def test_invalid_review_is_rejected(repo: Path, old: str, new: str, message: str
             'prompt_check: "maybe"',
             '"maybe" is not one of "passed", "failed"',
         ),
-        ("criterion: NRM-UNC-REPORT", "criterion: UI-REP-EXPORT", "not a criterion of part"),
-        ("criterion: NRM-UNC-REPORT", "criterion: NRM-STD-DOC", "duplicate check for criterion"),
+        ("standard: NRM-UNC-REPORT", "standard: UI-REP-EXPORT", "not a standard of part"),
+        ("standard: NRM-UNC-REPORT", "standard: G1.0", "duplicate check for standard"),
     ],
 )
 def test_invalid_adversary_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
@@ -249,7 +240,7 @@ def test_fresh_review_must_report_an_accepted_feature_as_a_row(repo: Path) -> No
     ("old", "new", "message"),
     [
         (
-            '    - criterion: NRM-UNC-REPORT\n      verdict: "not claimed"\n'
+            '    - standard: NRM-UNC-REPORT\n      verdict: "NA"\n'
             '      reason: "Normalisation reports no uncertainty. See 3."\n',
             "",
             "no verdict for NRM-UNC-REPORT",
@@ -299,7 +290,7 @@ def test_review_without_a_feature_row_is_rejected(repo: Path) -> None:
         ("label: robust z-score", "label: median centring", "duplicate feature check"),
         ("label: robust z-score", "label: unexpected", "feature check mismatch.*unexpected"),
         (
-            '    - criterion: NRM-PRV-RAW\n      outcome: "disputed"\n'
+            '    - standard: NRM-PRV-RAW\n      outcome: "disputed"\n'
             '      reason: "Raw values are kept in slot raw. See 2."\n',
             "",
             "verdict check mismatch.*NRM-PRV-RAW",

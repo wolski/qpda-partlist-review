@@ -37,5 +37,5 @@ AlphaPeptStats had over a year of inactivity on its public default branch at the
 | Selection and assessor not stated | The tool entries are public, and every report names the model, the harness and its version |
 | Rows taken from one tool's feature list | One descriptive feature table for all tools, filled by the reviews with links to the code |
 | Criteria defined by one architecture | Criteria come from external standards (rOpenSci) and from general properties: unbiasedness and provenance |
-| Libraries marked down for workflow features | A part the tool does not offer is "not claimed", which is different from ✗ |
+| Libraries marked down for workflow features | A standard that does not apply to the tool is NA, which is different from N |
 | A tick with no evidence | Each verdict has a reason, links to the code at a pinned commit, the full agent session, and an adversary review |

@@ -1,22 +1,18 @@
-"""The part list, read from the tables in ``config/``: parts, criteria, the standards they cite and
-feature rows. The manifest names the standards source and the PSI vocabularies."""
+"""The part list: the tables in ``config/``, declared in ``config/schema.sql``, and the manifest
+naming the pinned rOpenSci standards and the PSI vocabularies.
+
+Every table is loaded into an in-memory SQLite database built from the schema, so its keys,
+foreign keys and allowed values are checked where they are declared.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import sqlite3
+from dataclasses import dataclass
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.fields import (
-    integer,
-    mapping,
-    one_of,
-    read_tsv,
-    read_yaml,
-    text,
-    texts,
-    unique,
-)
+from qpda_partlist_review.fields import integer, mapping, read_tsv, read_yaml, text, texts
 from qpda_partlist_review.vocabulary import (
     TermReference,
     Vocabulary,
@@ -27,92 +23,63 @@ from qpda_partlist_review.vocabulary import (
 PARTLIST_FILE = "config/partlist.yaml"
 """Part-list manifest, relative to the repository root."""
 
-PARTLIST_SCHEMA = 2
-"""Manifest schema: parts, criteria and standard labels in tables, not in the manifest."""
+PARTLIST_SCHEMA = 3
+"""Manifest schema: the part list is in the tables of ``SCHEMA_FILE``."""
 
-PARTS_FILE = "config/parts.tsv"
-"""Parts, one per line, in display order."""
+SCHEMA_FILE = "config/schema.sql"
+"""Declaration of the part-list tables: one ``CREATE TABLE`` per file ``config/<table>.tsv``."""
 
-PART_COLUMNS = ("id", "title", "short_title", "covers")
-"""Columns of ``PARTS_FILE``; ``short_title`` is optional, for narrow headings."""
+CONFIG_DIR = "config"
+"""Folder of the part-list tables, relative to the repository root."""
 
-CRITERIA_FILE = "config/criteria.tsv"
-"""Criteria of all parts, one per line, in part-list order within each part."""
-
-CRITERION_COLUMNS = ("part", "id", "title", "status", "statement")
-"""Columns of ``CRITERIA_FILE``; the id reads ``<PART>-<FAMILY>-<NAME>``."""
-
-CRITERION_STANDARDS_FILE = "config/criterion_standards.tsv"
-"""The rOpenSci standards each criterion cites, one link per line, in citation order."""
-
-CRITERION_STANDARD_COLUMNS = ("criterion", "standard")
-"""Columns of ``CRITERION_STANDARDS_FILE``: a criterion id and a code of ``STANDARDS_FILE``."""
-
-STANDARDS_FILE = "config/standards.tsv"
-"""The standards, one per line: rOpenSci's and QPDA's own, each with its source and short label."""
-
-STANDARD_COLUMNS = ("code", "source", "label")
-"""Columns of ``STANDARDS_FILE``."""
-
-STANDARD_SOURCES = ("rOpenSci", "QPDA")
-"""Where a standard comes from: the rOpenSci statistical software standards, or QPDA's own."""
-
-FEATURES_FILE = "config/features.tsv"
-"""Feature rows of all parts, one per line, in part-list order within each part."""
-
-FEATURE_COLUMNS = (
-    "part",
-    "id",
-    "label",
-    "description",
-    "class",
-    "caution",
-    "references",
-    "prepaired_row",
-)
-"""Columns of ``FEATURES_FILE``; ``references`` holds DOIs separated by semicolons."""
-
-FEATURE_TERMS_FILE = "config/feature_terms.tsv"
-"""Links from feature rows to PSI terms, one per line."""
-
-FEATURE_TERM_COLUMNS = ("feature", "snapshot", "term_id", "relation")
-"""Columns of ``FEATURE_TERMS_FILE``; ``feature`` is a feature id."""
-
-TABLES = (
-    (PARTS_FILE, PART_COLUMNS),
-    (CRITERIA_FILE, CRITERION_COLUMNS),
-    (CRITERION_STANDARDS_FILE, CRITERION_STANDARD_COLUMNS),
-    (STANDARDS_FILE, STANDARD_COLUMNS),
-    (FEATURES_FILE, FEATURE_COLUMNS),
-    (FEATURE_TERMS_FILE, FEATURE_TERM_COLUMNS),
-)
-"""The part-list tables with their columns, in the order the viewer shows them."""
-
-STATUSES = ("agreed", "candidate")
-"""Statuses of an active criterion."""
-
-RETIRED = "retired"
-"""Status of a former criterion: reports may still hold verdicts for it, which are dropped."""
-
-FEATURE_CLASSES = ("standard", "disputed", "unsafe")
-"""Classes of a feature row's method: established; valid only under assumptions that often
-fail; known to break the test's error control unless the tool accounts for it."""
+ROPENSCI = "rOpenSci"
+"""Source of a standard from the rOpenSci statistical software standards."""
 
 
 @dataclass(frozen=True)
-class Criterion:
-    """One criterion of a part, judged ✓, ✗ or "not claimed" by a review."""
+class Table:
+    """One part-list table as its file holds it: ``rows[n]`` is line n + 2 of ``path``."""
 
-    id: str
-    family: str
+    name: str
+    path: str
+    columns: tuple[str, ...]
+    rows: tuple[tuple[str, ...], ...]
+
+
+@dataclass(frozen=True)
+class Family:
+    """A family of QPDA's own standards, e.g. provenance."""
+
+    code: str
+    title: str
+    description: str
     status: str
-    statement: str
-    standards: tuple[str, ...]
-    title: str | None = None
+    """``agreed`` or ``candidate``: still under discussion."""
+    references: tuple[str, ...]
 
-    def markdown_label(self) -> str:
-        """Return the readable name and the stable ID used in review reports."""
-        return f"**{self.title}** (`{self.id}`)" if self.title else f"`{self.id}`"
+
+@dataclass(frozen=True)
+class Standard:
+    """One standard a review judges with Y, N or NA.
+
+    An rOpenSci standard's text is in our pinned copy of the book, at ``location``, e.g.
+    ``standards/general.md#L60``; a QPDA standard's text is its ``statement``, ``why``,
+    ``typical_fail`` and ``references``.
+    """
+
+    code: str
+    source: str
+    label: str
+    location: str | None
+    family: str | None
+    statement: str | None
+    why: str | None
+    typical_fail: str | None
+    references: tuple[str, ...]
+
+    def is_ropensci(self) -> bool:
+        """Return whether the standard comes from the rOpenSci statistical software standards."""
+        return self.source == ROPENSCI
 
 
 @dataclass(frozen=True)
@@ -124,7 +91,7 @@ class Feature:
     description: str | None
     prepaired_row: str | None
     feature_class: str
-    """One of ``FEATURE_CLASSES``; ``class`` in the features table."""
+    """``standard``, ``disputed`` or ``unsafe``; ``class`` in the features table."""
     caution: str | None
     """Why the method is disputed or unsafe; required exactly for those classes."""
     references: tuple[str, ...]
@@ -139,20 +106,18 @@ class Part:
     id: str
     title: str
     covers: str
-    criteria: tuple[Criterion, ...]
+    standards: tuple[Standard, ...]
+    """The standards the part is judged on, in review order."""
     features: tuple[Feature, ...]
     short_title: str | None = None
-    retired_criteria: tuple[str, ...] = ()
-    """Former criteria of the part: existing reports may hold verdicts for them, which are
-    read and dropped."""
 
     def label(self) -> str:
         """Return the short title for narrow places such as table headers, else the title."""
         return self.short_title or self.title
 
-    def criterion_ids(self) -> tuple[str, ...]:
-        """Return the criterion ids in part-list order."""
-        return tuple(criterion.id for criterion in self.criteria)
+    def standard_codes(self) -> tuple[str, ...]:
+        """Return the codes of the part's standards in review order."""
+        return tuple(standard.code for standard in self.standards)
 
     def feature_labels(self) -> tuple[str, ...]:
         """Return the feature row labels in part-list order."""
@@ -167,7 +132,6 @@ class StandardsSource:
     commit: str
     licence: str
     files: tuple[str, ...]
-    labels: dict[str, str] = field(default_factory=dict[str, str])
 
 
 @dataclass(frozen=True)
@@ -176,6 +140,10 @@ class Partlist:
 
     standards_source: StandardsSource
     parts: tuple[Part, ...]
+    families: tuple[Family, ...]
+    standards: tuple[Standard, ...]
+    tables: tuple[Table, ...]
+    """Every table as its file holds it, in the order of ``SCHEMA_FILE``."""
     vocabularies: tuple[Vocabulary, ...] = ()
 
     def part_ids(self) -> tuple[str, ...]:
@@ -192,7 +160,7 @@ class Partlist:
             if part.id == part_id:
                 return part
         known = ", ".join(self.part_ids())
-        raise QpdaError(f"unknown part {part_id!r}; {PARTLIST_FILE} has: {known}")
+        raise QpdaError(f"unknown part {part_id!r}; {CONFIG_DIR}/parts.tsv has: {known}")
 
 
 def find_root(start: Path) -> Path:
@@ -218,8 +186,8 @@ def load_partlist(root: Path) -> Partlist:
         The part list.
 
     Raises:
-        QpdaError: If a file is missing or invalid, or a row refers to an unknown part,
-            criterion or standard.
+        QpdaError: If a file is missing or invalid, or a row breaks a key, a foreign key or an
+            allowed value declared in ``SCHEMA_FILE``, or names an unknown PSI term.
     """
     where = PARTLIST_FILE
     manifest = root / PARTLIST_FILE
@@ -229,171 +197,153 @@ def load_partlist(root: Path) -> Partlist:
             f"{where}: unsupported schema {data['schema']!r}; expected {PARTLIST_SCHEMA}"
         )
     source = mapping(data.get("standards_source"), f"{where}.standards_source")
-    labels = _standard_labels(root)
     standards_source = StandardsSource(
         repository=text(source, "repository", f"{where}.standards_source"),
         commit=text(source, "commit", f"{where}.standards_source"),
         licence=text(source, "licence", f"{where}.standards_source"),
         files=texts(source, "files", f"{where}.standards_source"),
-        labels=labels,
     )
-    part_rows = read_tsv(root / PARTS_FILE, PART_COLUMNS)
-    unique([row["id"] for row, _ in part_rows], "part id", PARTS_FILE)
-    part_ids = {row["id"] for row, _ in part_rows}
-    criteria, retired = _criteria(root, part_ids, labels)
+    tables = load_tables(root)
+    rows = {table.name: _records(table) for table in tables}
+    standards = {row["code"]: _standard(row) for row, _ in rows["standards"]}
+    by_part: dict[str, list[Standard]] = {}
+    for row, _ in rows["part_standards"]:
+        by_part.setdefault(row["part"], []).append(standards[row["standard"]])
     vocabularies = load_vocabularies(data, manifest)
-    features = _features(root, vocabularies)
-    unknown = set(features).difference(part_ids)
-    if unknown:
-        raise QpdaError(f"{FEATURES_FILE}: unknown part {', '.join(sorted(unknown))}")
+    features = _features(rows, vocabularies)
     parts = tuple(
-        _part(
-            row,
-            where,
-            criteria.get(row["id"], ()),
-            features.get(row["id"], ()),
-            retired.get(row["id"], ()),
+        Part(
+            id=row["id"],
+            title=row["title"],
+            covers=row["covers"],
+            standards=tuple(by_part.get(row["id"], ())),
+            features=features.get(row["id"], ()),
+            short_title=row["short_title"] or None,
         )
-        for row, where in part_rows
+        for row, _ in rows["parts"]
+    )
+    families = tuple(
+        Family(
+            row["code"], row["title"], row["description"], row["status"], _list(row["references"])
+        )
+        for row, _ in rows["families"]
     )
     return Partlist(
         standards_source=standards_source,
         parts=parts,
+        families=families,
+        standards=tuple(standards.values()),
+        tables=tables,
         vocabularies=tuple(vocabularies.values()),
     )
 
 
-def _part(
-    row: dict[str, str],
-    where: str,
-    criteria: tuple[Criterion, ...],
-    features: tuple[Feature, ...],
-    retired: tuple[str, ...],
-) -> Part:
-    if not row["id"] or not row["title"] or not row["covers"]:
-        raise QpdaError(f"{where}: a part needs an id, a title and what it covers")
-    return Part(
-        id=row["id"],
-        title=row["title"],
-        covers=row["covers"],
-        criteria=criteria,
-        features=features,
-        short_title=row["short_title"] or None,
-        retired_criteria=retired,
+def load_tables(root: Path) -> tuple[Table, ...]:
+    """Load every table of ``SCHEMA_FILE`` from its file and check it against the declaration.
+
+    Args:
+        root: Repository root.
+
+    Returns:
+        The tables in the order of the schema, each as its file holds it.
+
+    Raises:
+        QpdaError: If the schema or a file is missing, a header differs from the declared
+            columns, or a row breaks a constraint; the message names the file and line.
+    """
+    schema = root / SCHEMA_FILE
+    if not schema.is_file():
+        raise QpdaError(f"{schema}: file not found")
+    database = sqlite3.connect(":memory:")
+    try:
+        database.executescript(schema.read_text(encoding="utf-8"))
+        tables = tuple(_load_table(root, database, name) for name in _table_names(database))
+        _check_foreign_keys(root, database)
+    finally:
+        database.close()
+    return tables
+
+
+def _table_names(database: sqlite3.Connection) -> list[str]:
+    query = "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY rowid"
+    return [str(name) for (name,) in database.execute(query)]
+
+
+def _load_table(root: Path, database: sqlite3.Connection, name: str) -> Table:
+    columns = tuple(str(row[1]) for row in database.execute(f'PRAGMA table_info("{name}")'))
+    path = f"{CONFIG_DIR}/{name}.tsv"
+    rows = read_tsv(root / path, columns)
+    insert = f'INSERT INTO "{name}" VALUES ({", ".join("?" * len(columns))})'
+    for row, where in rows:
+        try:
+            database.execute(insert, [row[column] or None for column in columns])
+        except sqlite3.IntegrityError as error:
+            raise QpdaError(f"{where}: {error}") from None
+    return Table(name, path, columns, tuple(tuple(row[c] for c in columns) for row, _ in rows))
+
+
+def _check_foreign_keys(root: Path, database: sqlite3.Connection) -> None:
+    violation = database.execute("PRAGMA foreign_key_check").fetchone()
+    if violation is None:
+        return
+    table, rowid, parent, key = violation
+    column = next(
+        str(row[3])
+        for row in database.execute(f'PRAGMA foreign_key_list("{table}")')
+        if row[0] == key
     )
+    (value,) = database.execute(
+        f'SELECT "{column}" FROM "{table}" WHERE rowid = ?', (rowid,)
+    ).fetchone()
+    path = root / CONFIG_DIR / f"{table}.tsv"
+    raise QpdaError(f"{path}:{rowid + 1}: {column} {value!r} is not in {parent}")
 
 
-def _standard_labels(root: Path) -> dict[str, str]:
-    """Return the short label of each standard by its code."""
-    rows = read_tsv(root / STANDARDS_FILE, STANDARD_COLUMNS)
-    unique([row["code"] for row, _ in rows], "standard code", STANDARDS_FILE)
-    for row, where in rows:
-        if not row["code"] or not row["label"]:
-            raise QpdaError(f"{where}: a standard needs a code and a label")
-        one_of(row["source"], STANDARD_SOURCES, f"{where}: source")
-    return {row["code"]: row["label"] for row, _ in rows}
+def _records(table: Table) -> list[tuple[dict[str, str], str]]:
+    """Return each row as a mapping from column to cell, with its ``path:line`` label."""
+    return [
+        (dict(zip(table.columns, cells, strict=True)), f"{table.path}:{number}")
+        for number, cells in enumerate(table.rows, start=2)
+    ]
 
 
-def _criteria(
-    root: Path, parts: set[str], standards: dict[str, str]
-) -> tuple[dict[str, tuple[Criterion, ...]], dict[str, tuple[str, ...]]]:
-    """Return the active criteria and the retired criterion ids, each by part id."""
-    rows = read_tsv(root / CRITERIA_FILE, CRITERION_COLUMNS)
-    unique([row["id"] for row, _ in rows], "criterion id", CRITERIA_FILE)
-    status: dict[str, str] = {}
-    for row, where in rows:
-        if row["part"] not in parts:
-            raise QpdaError(f"{where}: unknown part {row['part']!r}; see {PARTS_FILE}")
-        if not row["statement"]:
-            raise QpdaError(f"{where}: a criterion needs a statement")
-        status[row["id"]] = one_of(row["status"], (*STATUSES, RETIRED), f"{where}: status")
-    cited = _citations(root, status, standards)
-    active: dict[str, list[Criterion]] = {}
-    retired: dict[str, list[str]] = {}
-    for row, where in rows:
-        if status[row["id"]] == RETIRED:
-            retired.setdefault(row["part"], []).append(row["id"])
-            continue
-        criterion = Criterion(
-            id=row["id"],
-            family=_family(row["id"], where),
-            status=status[row["id"]],
-            statement=row["statement"],
-            standards=tuple(cited.get(row["id"], ())),
-            title=row["title"] or None,
-        )
-        active.setdefault(row["part"], []).append(criterion)
-    return (
-        {part: tuple(items) for part, items in active.items()},
-        {part: tuple(items) for part, items in retired.items()},
-    )
+def _list(cell: str) -> tuple[str, ...]:
+    """Return the items of a cell that lists several, separated by semicolons."""
+    return tuple(item.strip() for item in cell.split(";") if item.strip())
 
 
-def _citations(
-    root: Path, status: dict[str, str], standards: dict[str, str]
-) -> dict[str, tuple[str, ...]]:
-    """Return the standard codes each active criterion cites, in citation order."""
-    cited: dict[str, list[str]] = {}
-    for link, where in read_tsv(root / CRITERION_STANDARDS_FILE, CRITERION_STANDARD_COLUMNS):
-        criterion = link["criterion"]
-        if criterion not in status:
-            raise QpdaError(f"{where}: unknown criterion {criterion!r}; see {CRITERIA_FILE}")
-        if status[criterion] == RETIRED:
-            raise QpdaError(f"{where}: {criterion} is retired and cites no standard")
-        if link["standard"] not in standards:
-            raise QpdaError(f"{where}: unknown standard {link['standard']!r}; see {STANDARDS_FILE}")
-        cited.setdefault(criterion, []).append(link["standard"])
-    for criterion, codes in cited.items():
-        unique(codes, "standard", f"{CRITERION_STANDARDS_FILE}: {criterion}")
-    return {criterion: tuple(codes) for criterion, codes in cited.items()}
-
-
-def _family(criterion: str, where: str) -> str:
-    """Return the family of a criterion, the middle of its id ``<PART>-<FAMILY>-<NAME>``."""
-    segments = criterion.split("-")
-    if len(segments) != 3 or not all(segments):
-        raise QpdaError(f"{where}: criterion id {criterion!r} is not <PART>-<FAMILY>-<NAME>")
-    return segments[1]
-
-
-def _features(root: Path, vocabularies: dict[str, Vocabulary]) -> dict[str, tuple[Feature, ...]]:
-    """Return the feature rows by part id, each with its PSI term links."""
-    rows = read_tsv(root / FEATURES_FILE, FEATURE_COLUMNS)
-    unique([row["id"] for row, _ in rows], "feature id", FEATURES_FILE)
-    links: dict[str, list[TermReference]] = {}
-    for link, where in read_tsv(root / FEATURE_TERMS_FILE, FEATURE_TERM_COLUMNS):
-        links.setdefault(link["feature"], []).append(term_reference(link, where, vocabularies))
-    unknown = set(links).difference(row["id"] for row, _ in rows)
-    if unknown:
-        raise QpdaError(f"{FEATURE_TERMS_FILE}: unknown feature {', '.join(sorted(unknown))}")
-    for feature, references in links.items():
-        unique(
-            [f"{ref.snapshot}/{ref.term.id}" for ref in references],
-            "PSI term reference",
-            f"{FEATURE_TERMS_FILE}: {feature}",
-        )
-    features: dict[str, list[Feature]] = {}
-    for row, where in rows:
-        terms = tuple(links.get(row["id"], ()))
-        features.setdefault(row["part"], []).append(_feature(row, where, terms))
-    for part, items in features.items():
-        unique([feature.label for feature in items], "feature label", f"{FEATURES_FILE}: {part}")
-    return {part: tuple(items) for part, items in features.items()}
-
-
-def _feature(row: dict[str, str], where: str, psi_terms: tuple[TermReference, ...]) -> Feature:
-    if not row["id"] or not row["label"]:
-        raise QpdaError(f"{where}: a feature row needs an id and a label")
-    feature_class = one_of(row["class"], FEATURE_CLASSES, f"{where}: class")
-    if (row["caution"] == "") != (feature_class == "standard"):
-        raise QpdaError(f"{where}: a caution is required exactly for disputed and unsafe rows")
-    return Feature(
-        id=row["id"],
+def _standard(row: dict[str, str]) -> Standard:
+    return Standard(
+        code=row["code"],
+        source=row["source"],
         label=row["label"],
-        description=row["description"] or None,
-        prepaired_row=row["prepaired_row"] or None,
-        feature_class=feature_class,
-        caution=row["caution"] or None,
-        references=tuple(doi.strip() for doi in row["references"].split(";") if doi.strip()),
-        psi_terms=psi_terms,
+        location=row["location"] or None,
+        family=row["family"] or None,
+        statement=row["statement"] or None,
+        why=row["why"] or None,
+        typical_fail=row["typical_fail"] or None,
+        references=_list(row["references"]),
     )
+
+
+def _features(
+    rows: dict[str, list[tuple[dict[str, str], str]]], vocabularies: dict[str, Vocabulary]
+) -> dict[str, tuple[Feature, ...]]:
+    """Return the feature rows by part id, each with its PSI term links."""
+    links: dict[str, list[TermReference]] = {}
+    for link, where in rows["feature_terms"]:
+        links.setdefault(link["feature"], []).append(term_reference(link, where, vocabularies))
+    features: dict[str, list[Feature]] = {}
+    for row, _ in rows["features"]:
+        feature = Feature(
+            id=row["id"],
+            label=row["label"],
+            description=row["description"] or None,
+            prepaired_row=row["prepaired_row"] or None,
+            feature_class=row["class"],
+            caution=row["caution"] or None,
+            references=_list(row["references"]),
+            psi_terms=tuple(links.get(row["id"], ())),
+        )
+        features.setdefault(row["part"], []).append(feature)
+    return {part: tuple(items) for part, items in features.items()}

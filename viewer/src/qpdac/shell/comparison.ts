@@ -1,9 +1,9 @@
 import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
-import { criterionSource, guideAnchor, guidePage, reportPage } from '../links.js'
+import { reportPage, standardSource } from '../links.js'
 import { partView, sortRows, SYMBOLS } from '../projections/comparison.js'
 import { featureClassMark } from '../render/feature-class.js'
-import type { FeatureMark, FeatureRow, Mark, Sort } from '../projections/comparison.js'
+import type { FeatureMark, FeatureRow, Mark, PartStandard, Sort } from '../projections/comparison.js'
 import type { Cell } from '../projections/overview.js'
 import { routeHash } from '../routes.js'
 import type { Export, Tool } from '../types.js'
@@ -12,7 +12,7 @@ const DISPUTED = '†'
 
 function mark (item: Mark): TemplateResult {
   if (item.kind === 'missing') return html`<span class="mark missing" title="${item.model.short}: no review yet">—</span>`
-  return html`<a class="mark verdict-${item.symbol === 'n/c' ? 'nc' : item.verdict === '✓' ? 'met' : 'unmet'}" href=${reportPage(item.report)} target="_blank"
+  return html`<a class="mark verdict-${item.verdict === 'NA' ? 'nc' : item.verdict === 'Y' ? 'met' : 'unmet'}" href=${reportPage(item.report)} target="_blank"
     title="${item.model.short}: ${item.verdict}${item.disputed ? ', disputed by an adversary review' : ''}">${item.symbol}${item.disputed ? DISPUTED : ''}</a>`
 }
 
@@ -28,7 +28,7 @@ function featureMark (item: FeatureMark): TemplateResult {
 
 function overallCell (cell: Cell): TemplateResult {
   if (cell.kind !== 'score') return html`<td class="missing">—</td>`
-  return html`<td class="score-cell"><span class="score" data-level=${cell.level} title="${cell.ticks} of ${cell.votes} verdicts are ✓">${cell.percent}%</span></td>`
+  return html`<td class="score-cell"><span class="score" data-level=${cell.level} title="${cell.ticks} of ${cell.votes} verdicts are Y">${cell.percent}%</span></td>`
 }
 
 /** A column heading that orders the table by its column; a second click reverses the order. */
@@ -60,12 +60,20 @@ function featureTable (heading: string, rows: FeatureRow[], tools: Tool[], chose
   `
 }
 
-/** One part: its criteria and features across the tools, one answer per model in each cell. */
+/** A standard's code, linked to its text, with its source: rOpenSci, or QPDA's family. */
+function standardTag (data: Export, item: PartStandard): TemplateResult {
+  const { standard, family } = item
+  const source = family ? `QPDA ${family.title.toLowerCase()}${family.status === 'candidate' ? ', candidate' : ''}` : standard.source
+  return html`<a href=${standardSource(data.repository, data.build.commit, data.tables, standard)} target="_blank" rel="noopener"
+    >${standard.code}</a> · ${source}`
+}
+
+/** One part: its standards and features across the tools, one answer per model in each cell. */
 export function comparisonView (data: Export, partId: string, chosen: string | null, open: ReadonlySet<string>,
-  toggle: (criterion: string) => void, sort: Sort, order: (key: string) => void): TemplateResult {
+  toggle: (standard: string) => void, sort: Sort, order: (key: string) => void): TemplateResult {
   const view = partView(data, partId)
   const { part, tools, models } = view
-  const rows = sortRows(view.rows, view.criteria, sort)
+  const rows = sortRows(view.rows, view.standards, sort)
   return html`
     <nav class="tabs parts" role="tablist" aria-label="Analysis parts">
       ${data.parts.map(item => html`<a role="tab" href=${routeHash({ view: 'comparison', part: item.id, tool: chosen })}
@@ -81,9 +89,9 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
         <summary>How to read the tables</summary>
         <table class="marks">
           <tbody>
-            <tr><td>✓</td><td>criterion met; the mark opens the report</td></tr>
-            <tr><td>✗</td><td>criterion not met</td></tr>
-            <tr><td>${SYMBOLS['not claimed']}</td><td>not claimed: the tool does not offer this</td></tr>
+            <tr><td>${SYMBOLS.Y}</td><td>standard met; the mark opens the report</td></tr>
+            <tr><td>${SYMBOLS.N}</td><td>standard not met</td></tr>
+            <tr><td>${SYMBOLS.NA}</td><td>not applicable: the stage is delegated elsewhere or absent from the tool</td></tr>
             <tr><td><code>name</code></td><td>feature found; the name opens the code</td></tr>
             <tr><td>no</td><td>feature not found</td></tr>
             <tr><td>?</td><td>the reviewer could not decide</td></tr>
@@ -95,20 +103,19 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
         </table>
       </details>
 
-      <h3>Criteria</h3>
-      <p class="hint">Click a column heading to order the tools; ▸ shows the reasons for a criterion.</p>
+      <h3>Standards</h3>
+      <p class="hint">Each standard is judged on its own, Y, N or NA, as in rOpenSci's srr compliance assessment. Click a
+        column heading to order the tools; "reasons" shows the reasons for a standard.</p>
       <div class="table-scroll">
-        <table class="matrix criteria">
+        <table class="matrix standards">
           <thead>
             <tr>
               ${sortHeading('Tool', 'tool', sort, order)}
               ${sortHeading('Overall', 'overall', sort, order)}
-              ${view.criteria.map(criterion => sortHeading(criterion.title ?? criterion.id, criterion.id, sort, order, html`
-                <button class="reasons-toggle" aria-expanded=${String(open.has(criterion.id))} @click=${() => { toggle(criterion.id) }}
+              ${view.standards.map(item => sortHeading(item.standard.label, item.standard.code, sort, order, html`
+                <button class="reasons-toggle" aria-expanded=${String(open.has(item.standard.code))} @click=${() => { toggle(item.standard.code) }}
                   title="Show the reasons">reasons</button>
-                <small><a href=${criterionSource(data.repository, data.build.commit, data.tables, criterion.id)} target="_blank" rel="noopener">${criterion.id}</a>${criterion.status === 'candidate' ? ' · candidate' : ''}
-                  ${criterion.standards.map(code => html` · <a href=${guideAnchor(data.standards.pages[code])} title=${data.standards.labels[code] ?? code}>${code}</a>`)}
-                  ${criterion.standards.length === 0 ? html` · <a href=${guidePage('qpda-standards', criterion.id.toLowerCase())}>QPDA standard</a>` : nothing}</small>`))}
+                <small>${standardTag(data, item)}</small>`))}
             </tr>
           </thead>
           <tbody>
@@ -121,11 +128,11 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
           </tbody>
         </table>
       </div>
-      ${view.reasons.filter(item => open.has(item.criterion.id)).map(item => html`
+      ${view.reasons.filter(item => open.has(item.standard.standard.code)).map(item => html`
         <section class="reasons">
-          <h4>${item.criterion.title ?? item.criterion.id} <small>${item.criterion.id}</small>
-            <button class="reasons-toggle" aria-expanded="true" @click=${() => { toggle(item.criterion.id) }}>hide</button></h4>
-          <p class="statement">${item.criterion.statement}</p>
+          <h4>${item.standard.standard.label} <small>${standardTag(data, item.standard)}</small>
+            <button class="reasons-toggle" aria-expanded="true" @click=${() => { toggle(item.standard.standard.code) }}>hide</button></h4>
+          ${item.standard.standard.statement ? html`<p class="statement">${item.standard.standard.statement}</p>` : nothing}
           <ul>${rows.flatMap(row => item.reasons.filter(reason => reason.tool.id === row.tool.id)).map(reason => html`<li>
             <strong>${reason.tool.title}</strong>, <a href=${reportPage(reason.report)} target="_blank">${reason.model.short}</a>:
             ${reason.verdict}${reason.disputed ? DISPUTED : ''} ${reason.reason}</li>`)}</ul>

@@ -7,9 +7,10 @@ export interface ReviewRow {
   part: string
   model: string
   harness: string
-  met: number
-  unmet: number
-  notClaimed: number
+  /** Verdicts Y, N and NA. */
+  y: number
+  n: number
+  na: number
   checkedBy: string
   report: string
 }
@@ -36,9 +37,9 @@ export function reviewRows (data: Export): ReviewRow[] {
     part: named.part.get(run.part) ?? run.part,
     model: named.model.get(run.label)?.short ?? run.label,
     harness: run.effort ? `${run.harness}, effort ${run.effort}` : run.harness,
-    met: count(run, '✓'),
-    unmet: count(run, '✗'),
-    notClaimed: count(run, 'not claimed'),
+    y: count(run, 'Y'),
+    n: count(run, 'N'),
+    na: count(run, 'NA'),
     checkedBy: run.adversaries.map(adversary => `${adversary.model.split('/').at(-1) ?? adversary.model}: ${adversary.findings.join(', ')}`).join('; ') || 'none yet',
     report: run.report
   }))

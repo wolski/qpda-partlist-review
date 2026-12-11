@@ -36,7 +36,9 @@ def test_export_matches_the_schema(repo: Path) -> None:
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     jsonschema.validate(data, schema, cls=jsonschema.Draft202012Validator)
     assert data["build"] == {"commit": None, "dirty": None, "generated": "2026-12-10T17:00:00Z"}
-    assert data["standards"]["pages"]["G1.0"] == "ropensci-general.md#G1_0"
+    g10 = next(s for s in data["standards"] if s["code"] == "G1.0")
+    assert (g10["source"], g10["location"]) == ("rOpenSci", "standards/general.md#L3")
+    assert data["parts"][0]["standards"] == ["G1.0", "G1.3", "NRM-PRV-RAW", "NRM-UNC-REPORT"]
     choice, median = data["parts"][0]["features"]
     assert (choice["class"], choice["caution"], choice["references"]) == ("standard", None, [])
     assert (median["class"], median["caution"], median["references"]) == (
@@ -46,35 +48,35 @@ def test_export_matches_the_schema(repo: Path) -> None:
     )
 
 
-def test_scores_count_checkmarks_per_model_tool_and_part(repo: Path) -> None:
+def test_scores_count_y_verdicts_per_model_tool_and_part(repo: Path) -> None:
     data = _export(repo)
     assert _score(data, None, "alpha", "normalisation") == {
         "model": None,
         "tool": "alpha",
         "part": "normalisation",
-        "ticks": 3,
-        "votes": 6,
-        "percent": 50,
-        "level": 2,
+        "ticks": 5,
+        "votes": 8,
+        "percent": 63,
+        "level": 3,
     }
     alpha_claude = _score(data, "claude-code-claude-opus-4-1", "alpha", None)
-    assert (alpha_claude["ticks"], alpha_claude["votes"]) == (1, 3)
-    assert (alpha_claude["percent"], alpha_claude["level"]) == (33, 1)
-    assert _score(data, None, "beta", None)["percent"] == 50
+    assert (alpha_claude["ticks"], alpha_claude["votes"]) == (2, 4)
+    assert (alpha_claude["percent"], alpha_claude["level"]) == (50, 2)
+    assert _score(data, None, "beta", None)["percent"] == 33
 
 
 def test_runs_carry_verdicts_features_and_adversary_findings(repo: Path) -> None:
     data = _export(repo)
     (run,) = [r for r in data["runs"] if r["report"] == f"{ALPHA_RUN.as_posix()}/report.md"]
-    disputed = {v["criterion"]: v["disputed"] for v in run["verdicts"]}
-    assert disputed == {"NRM-STD-DOC": False, "NRM-PRV-RAW": True, "NRM-UNC-REPORT": False}
+    disputed = {v["standard"]: v["disputed"] for v in run["verdicts"]}
+    assert disputed == {"G1.0": False, "G1.3": False, "NRM-PRV-RAW": True, "NRM-UNC-REPORT": False}
     features = {f["label"]: f for f in run["features"]}
     assert features["median centring"]["name"] == "normalise"
     assert features["robust z-score"]["proposed"] is True
     assert features["robust z-score"]["false_claim"] is True
     (adversary,) = run["adversaries"]
     assert adversary["report"] == f"{ALPHA_ADVERSARY_RUN.as_posix()}/adversary.md"
-    assert adversary["findings"][0] == "1 of 3 verdicts disputed"
+    assert adversary["findings"][0] == "1 of 4 verdicts disputed"
 
 
 def test_models_are_listed_once_in_label_order(repo: Path) -> None:
@@ -105,21 +107,21 @@ def test_tables_hold_the_part_list_files_cell_by_cell(repo: Path) -> None:
     tables = {table["id"]: table for table in _export(repo)["tables"]}
     assert list(tables) == [
         "parts",
-        "criteria",
-        "criterion_standards",
+        "families",
         "standards",
+        "part_standards",
         "features",
         "feature_terms",
     ]
-    criteria = tables["criteria"]
-    assert criteria["path"] == "config/criteria.tsv"
-    lines = (repo / criteria["path"]).read_text(encoding="utf-8").splitlines()
-    assert criteria["columns"] == lines[0].split("\t")
-    assert criteria["rows"] == [line.split("\t") for line in lines[1:]]
+    standards = tables["standards"]
+    assert standards["path"] == "config/standards.tsv"
+    lines = (repo / standards["path"]).read_text(encoding="utf-8").splitlines()
+    assert standards["columns"] == lines[0].split("\t")
+    assert standards["rows"] == [line.split("\t") for line in lines[1:]]
     assert tables["feature_terms"]["rows"] == []
 
 
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 2
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 3

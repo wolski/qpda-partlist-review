@@ -31,8 +31,9 @@ REPORT_FILE = "report.md"
 ADVERSARY_FILE = "adversary.md"
 """File name of an adversary review."""
 
-VERDICTS = ("✓", "✗", "not claimed")
-"""Allowed verdict values of a review."""
+VERDICTS = ("Y", "N", "NA")
+"""Allowed verdict values of a review, as in rOpenSci's srr compliance assessment: met, not met,
+not applicable."""
 
 VERDICT_OUTCOMES = ("confirmed", "disputed")
 """Allowed outcomes of an adversary verdict check."""
@@ -62,9 +63,9 @@ class ReviewedComponent:
 
 @dataclass(frozen=True)
 class Verdict:
-    """The verdict on one criterion."""
+    """The verdict on one standard of the part."""
 
-    criterion: str
+    standard: str
     verdict: str
     reason: str
 
@@ -138,10 +139,10 @@ class Review:
     features: tuple[FeatureFinding, ...] = ()
     new_features: tuple[NewFeature, ...] = ()
 
-    def verdict(self, criterion_id: str) -> Verdict | None:
-        """Return the verdict on ``criterion_id``, or None if the report has none."""
+    def verdict(self, code: str) -> Verdict | None:
+        """Return the verdict on standard ``code``, or None if the report has none."""
         for verdict in self.verdicts:
-            if verdict.criterion == criterion_id:
+            if verdict.standard == code:
                 return verdict
         return None
 
@@ -171,7 +172,7 @@ class ReviewedReport:
 class VerdictCheck:
     """An adversary's outcome for one verdict of the checked report."""
 
-    criterion: str
+    standard: str
     outcome: str
     reason: str
 
@@ -200,9 +201,9 @@ class AdversaryReview:
     not_run: tuple[str, ...]
 
     def disputed(self) -> frozenset[str]:
-        """Return the ids of the criteria whose verdicts this review disputes."""
+        """Return the codes of the standards whose verdicts this review disputes."""
         return frozenset(
-            check.criterion for check in self.verdict_checks if check.outcome == "disputed"
+            check.standard for check in self.verdict_checks if check.outcome == "disputed"
         )
 
     def false_claims(self) -> frozenset[str]:
@@ -255,17 +256,16 @@ def load_review(path: Path, partlist: Partlist) -> Review:
 
     Args:
         path: The ``report.md`` file.
-        partlist: Part list to validate the part and criterion ids against.
+        partlist: Part list to validate the part and standard codes against.
 
     Returns:
         The review.
 
     The optional ``defects``, ``features`` and ``new_features`` lists are empty when absent.
-    Verdicts on retired criteria of the part are dropped.
     Archived proposals remain readable if their labels have since become feature rows.
 
     Raises:
-        QpdaError: If a key is missing, a verdict or feature status is not allowed, a criterion
+        QpdaError: If a key is missing, a verdict or feature status is not allowed, a standard
             or feature label does not belong to the part, a found feature has no implementation
             or evidence, or a feature label is duplicated within the report.
     """
@@ -274,13 +274,13 @@ def load_review(path: Path, partlist: Partlist) -> Review:
     part = partlist.part(text(header, "part", where))
     verdicts = tuple(
         Verdict(
-            criterion=_criterion(item, label, part),
+            standard=_standard(item, label, part),
             verdict=one_of(text(item, "verdict", label), VERDICTS, f"{label}.verdict"),
             reason=text(item, "reason", label),
         )
-        for item, label in _current(mappings(header, "verdicts", where), part)
+        for item, label in mappings(header, "verdicts", where)
     )
-    unique([verdict.criterion for verdict in verdicts], "verdict for criterion", where)
+    unique([verdict.standard for verdict in verdicts], "verdict for standard", where)
     features = tuple(
         _finding(item, label, part)
         for item, label in mappings(header, "features", where, optional=True)
@@ -320,14 +320,14 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
 
     Args:
         path: The ``adversary.md`` file.
-        partlist: Part list to validate the part and criterion ids against.
+        partlist: Part list to validate the part and standard codes against.
 
     Returns:
-        The adversary review, without checks on retired criteria of the part.
+        The adversary review.
 
     Raises:
-        QpdaError: If a key is missing, an outcome value is not allowed, or a criterion does not
-            belong to the part.
+        QpdaError: If a key is missing, an outcome value is not allowed, or a standard is not
+            one of the part's.
     """
     where = f"{path}: qpda"
     header = qpda_header(path, "adversary")
@@ -335,13 +335,13 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
     reviewed = mapping(field(header, "reviewed_report", where), f"{where}.reviewed_report")
     verdict_checks = tuple(
         VerdictCheck(
-            criterion=_criterion(item, label, part),
+            standard=_standard(item, label, part),
             outcome=one_of(text(item, "outcome", label), VERDICT_OUTCOMES, f"{label}.outcome"),
             reason=text(item, "reason", label),
         )
-        for item, label in _current(mappings(header, "verdict_checks", where), part)
+        for item, label in mappings(header, "verdict_checks", where)
     )
-    unique([check.criterion for check in verdict_checks], "check for criterion", where)
+    unique([check.standard for check in verdict_checks], "check for standard", where)
     return AdversaryReview(
         tool=text(header, "tool", where),
         part=part.id,
@@ -367,23 +367,14 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
     )
 
 
-def _current(
-    items: list[tuple[dict[str, object], str]], part: Part
-) -> list[tuple[dict[str, object], str]]:
-    """Drop entries on retired criteria of ``part``, which reports written before still hold."""
-    return [
-        (item, label) for item, label in items if item.get("criterion") not in part.retired_criteria
-    ]
-
-
-def _criterion(data: dict[str, object], where: str, part: Part) -> str:
-    criterion = text(data, "criterion", where)
-    if criterion not in part.criterion_ids():
-        known = ", ".join(part.criterion_ids())
+def _standard(data: dict[str, object], where: str, part: Part) -> str:
+    code = text(data, "standard", where)
+    if code not in part.standard_codes():
+        known = ", ".join(part.standard_codes())
         raise QpdaError(
-            f"{where}.criterion: {criterion!r} is not a criterion of part {part.id!r} ({known})"
+            f"{where}.standard: {code!r} is not a standard of part {part.id!r} ({known})"
         )
-    return criterion
+    return code
 
 
 def _finding(data: dict[str, object], where: str, part: Part) -> FeatureFinding:
@@ -427,7 +418,7 @@ def check_complete(
     review: Review, part: Part, pins: tuple[ReviewedComponent, ...], where: str
 ) -> None:
     """Check a fresh review against the current part and the resolved component pins."""
-    missing = [c for c in part.criterion_ids() if review.verdict(c) is None]
+    missing = [code for code in part.standard_codes() if review.verdict(code) is None]
     if missing:
         raise QpdaError(f"{where}: no verdict for {', '.join(missing)}")
     labels = part.feature_labels()
@@ -486,8 +477,8 @@ def check_adversary_complete(
     if adversary.prompt_check != prompt_check:
         raise QpdaError(f"{where}: prompt_check must match the recorded result ({prompt_check})")
     _check_items(
-        [check.criterion for check in adversary.verdict_checks],
-        {verdict.criterion for verdict in review.verdicts},
+        [check.standard for check in adversary.verdict_checks],
+        {verdict.standard for verdict in review.verdicts},
         "verdict check",
         where,
     )

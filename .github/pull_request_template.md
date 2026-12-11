@@ -8,8 +8,8 @@
 
 Per report (one tool × one part):
 
-- [ ] Report from the qpda-review skill's template; YAML header with tool, components, version, part, date, one verdict per criterion
-- [ ] Each verdict ✓ / ✗ / "not claimed", with a one-line reason and evidence links pinned to the reviewed version
+- [ ] Report from the qpda-review skill's template; YAML header with tool, components, version, part, date, one verdict per standard of the part
+- [ ] Each verdict Y / N / NA, with a one-line reason and evidence links pinned to the reviewed version; NA justified in one sentence
 - [ ] Author line: person, harness, model; for a local model also the weights tag or hash and the quantisation
 - [ ] Commit of this repository's skills used
 - [ ] Session file, native format, one per report
@@ -22,7 +22,7 @@ Per pull request:
 
 - [ ] One tool per pull request
 - [ ] Tool entry: repositories, pinned versions, licences, languages, paper DOIs; nothing else
-- [ ] Every part reviewed; parts the tool does not offer are reported "not claimed"
+- [ ] Every part reviewed; standards that do not apply are NA
 - [ ] New feature rows proposed by the reports added to `config/features.tsv`, then `qpda sync`
 
 Merge gate (for maintainers):

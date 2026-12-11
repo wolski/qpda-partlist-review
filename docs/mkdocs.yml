@@ -18,7 +18,6 @@ theme:
 nav:
   - Guides: index.md
   - The form:
-      - QPDA standards: qpda-standards.md
       - "rOpenSci standards: general": ropensci-general.md
       - "rOpenSci standards: exploratory data analysis": ropensci-eda.md
       - "rOpenSci standards: regression": ropensci-regression.md

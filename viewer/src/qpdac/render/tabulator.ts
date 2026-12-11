@@ -22,9 +22,9 @@ const COLUMNS: ColumnDefinition[] = [
   { title: 'Part', field: 'part', ...listFilter },
   { title: 'Model', field: 'model', ...listFilter },
   { title: 'Harness', field: 'harness', headerFilter: 'input', maxWidth: 240, tooltip: true },
-  { title: '✓', field: 'met', hozAlign: 'right', headerTooltip: 'Criteria met' },
-  { title: '✗', field: 'unmet', hozAlign: 'right', headerTooltip: 'Criteria not met' },
-  { title: 'n/c', field: 'notClaimed', hozAlign: 'right', headerTooltip: 'Not claimed: the tool does not offer this' },
+  { title: 'Y', field: 'y', hozAlign: 'right', headerTooltip: 'Standards met' },
+  { title: 'N', field: 'n', hozAlign: 'right', headerTooltip: 'Standards not met' },
+  { title: 'NA', field: 'na', hozAlign: 'right', headerTooltip: 'Not applicable: the stage is delegated elsewhere or absent from the tool' },
   { title: 'Checked by', field: 'checkedBy', headerFilter: 'input', maxWidth: 420, tooltip: true },
   {
     title: 'Report',

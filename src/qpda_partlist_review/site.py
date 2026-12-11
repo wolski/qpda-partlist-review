@@ -31,7 +31,7 @@ title: Guides
 
 # QPDAC guides
 
-How the Quantitative Proteomics Downstream Analysis Comparison is built: the parts, criteria and
+How the Quantitative Proteomics Downstream Analysis Comparison is built: the parts, standards and
 features a review fills in, how the reviews are run, and why. Every review report is a page of this
 site, linked from the comparison.
 
