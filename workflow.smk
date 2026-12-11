@@ -22,6 +22,11 @@ configfile: "config/review-grid.yaml"
 ROOT = Path(workflow.basedir)
 QPDA = ".venv/bin/qpda"
 
+# Reviews live in a round folder outside git; reviews is a link to it (make round ROUND=<folder>).
+# Without the link, runs would land in an untracked folder of the checkout that no sync copies.
+if not (ROOT / "reviews").is_symlink():
+    raise ValueError("reviews is no round link: make round ROUND=<round folder>")
+
 # Every run redacts the hosts of the pi providers it finds in the pi agent folder. pi runs get
 # the folder as --pi-agent-dir; the others read it from here. An option in their params would
 # make Snakemake rerun every finished Codex and Claude Code run.

@@ -1,8 +1,19 @@
 VENV_BIN := .venv/bin
+IMAGE ?= qpdac
+QPDAC_HOME ?= $(HOME)/.qpdac-home
+HARNESSES ?= all
+# The image runs as the calling user with the checkout and the round folder at their host paths;
+# its home holds uv's cache, and the pi agent folder with the local providers is read-only.
+DOCKER_RUN = mkdir -p $(QPDAC_HOME) && docker run --rm --user $$(id -u):$$(id -g) \
+	--env HOME=/home/qpdac --volume $(QPDAC_HOME):/home/qpdac \
+	--volume $(HOME)/.config/qpda/pi-agent:/home/qpdac/.config/qpda/pi-agent:ro \
+	--volume $(CURDIR):$(CURDIR) --volume $(realpath reviews):$(realpath reviews) \
+	--workdir $(CURDIR) $(IMAGE):current
 
 .DEFAULT_GOAL := help
 .PHONY: help sync sync-web format format-check lint typecheck deps test check-web test-web build-web \
-	check-web-assets build docs docs-serve check clean
+	check-web-assets build docs docs-serve check clean round round-check grid sync-round image \
+	publish-site
 
 help:  ## Show developer commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -61,6 +72,37 @@ docs-serve:  ## Serve the published site locally
 
 check:  ## Run every merge-blocking quality gate
 	$(MAKE) format-check lint typecheck deps test build test-web check-web-assets
+
+round:  ## Point reviews at a round's folder, created if new: make round ROUND=<folder>
+	@test -n "$(ROUND)" || { echo "usage: make round ROUND=<round folder>"; exit 2; }
+	@test ! -e reviews -o -L reviews || { echo "reviews is a folder, not a round link"; exit 2; }
+	mkdir -p "$(ROUND)/reviews"
+	ln -sfn "$(abspath $(ROUND))/reviews" reviews
+
+round-check:
+	@test -L reviews || { echo "reviews is no round link: make round ROUND=<round folder>"; exit 2; }
+
+grid: round-check  ## Run this machine's reviews: make grid HARNESSES='[pi]'
+	$(VENV_BIN)/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2 \
+		--config 'harnesses=$(HARNESSES)'
+
+sync-round: round-check  ## Copy new runs both ways with $$QPDA_SYNC_TARGET; overwrites nothing
+	@test -n "$$QPDA_SYNC_TARGET" || { echo "set QPDA_SYNC_TARGET=<user>@<host>:<round>"; exit 2; }
+	rsync -a --ignore-existing reviews/ "$$QPDA_SYNC_TARGET/reviews/"
+	rsync -a --ignore-existing "$$QPDA_SYNC_TARGET/reviews/" reviews/
+
+image:  ## Build the review host's image: Python, uv, Node and pi
+	docker build -t $(IMAGE):$$(git rev-parse --short HEAD) -t $(IMAGE):current .
+
+docker-%: round-check  # Run a target in the image: make docker-docs, make docker-grid
+	$(DOCKER_RUN) sh -c "uv sync -q --group dev --group workflow --group docs && make $* HARNESSES='$(HARNESSES)'"
+
+publish-site: round-check  ## Review host: pull, build the site in the image, copy to $$QPDA_SITE_DIR
+	@test -n "$$QPDA_SITE_DIR" || { echo "set QPDA_SITE_DIR=<folder the web server serves>"; exit 2; }
+	git pull --ff-only
+	$(MAKE) docker-docs
+	rsync -a --delete build/site/ "$$QPDA_SITE_DIR/"
+	chmod -R u=rwX,go=rX "$$QPDA_SITE_DIR"
 
 clean:  ## Remove generated build and quality artifacts
 	$(VENV_BIN)/python -c "import shutil, sys; [shutil.rmtree(path, ignore_errors=True) for path in sys.argv[1:]]" \

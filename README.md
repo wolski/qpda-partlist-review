@@ -36,7 +36,7 @@ Each tool has one [tool entry](docs/tool-entry.md): repositories, pinned version
 - In the comparison and the review grid ([tools/](tools/)): [AlphaPeptTools](tools/alphapepttools.yaml), [DAPAR + ProStaR](tools/dapar.yaml), [DEprot](tools/deprot.yaml), [mSMU](tools/msmu.yaml), [PIMMS](tools/pimms.yaml), [prolfqua + prolfquapp](tools/prolfqua.yaml), [ProteoBridge](tools/proteobridge.yaml), [ProteoPy](tools/proteopy.yaml)
 - Reviewed, outside the current grid ([tools/archived/](tools/archived/)): [AlphaPeptStats](tools/archived/alphapeptstats.yaml), [DEP](tools/archived/dep.yaml), [directLFQ](tools/archived/directlfq.yaml), [MS-DAP](tools/archived/msdap.yaml), [MSstats + MSstatsTMT](tools/archived/msstats.yaml), [NormalyzerDE](tools/archived/normalyzerde.yaml), [Pirat](tools/archived/pirat.yaml), [PrePAIReD](tools/archived/prepaired.yaml), [proBatch](tools/archived/probatch.yaml), [ProteinBatcher](tools/archived/proteinbatcher.yaml), [QFeatures](tools/archived/qfeatures.yaml)
 
-Their reports stay in [reviews/](reviews/). Moving an entry between the two folders adds it to the grid and the site or takes it out; nothing is deleted.
+Their reports stay in the review rounds. Moving an entry between the two folders adds it to the grid and the site or takes it out; nothing is deleted.
 
 | File | What it sets |
 | --- | --- |
@@ -54,13 +54,14 @@ Their reports stay in [reviews/](reviews/). Moving an entry between the two fold
 
 ```bash
 uv sync --group dev --group workflow --group docs
+make round ROUND=<round folder>                              # link reviews to the round
 .venv/bin/snakemake -s workflow.smk -n                       # what would run
 .venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
 .venv/bin/qpda snapshot                                      # the round as one zip, sessions included
 make docs                                                    # the site, in build/site/
 ```
 
-Snakemake runs the missing reviews of every tool in `tools/` with the models in [config/review-grid.yaml](config/review-grid.yaml). Reports, prompts and `run.json` are committed. Agent sessions are not: they stay on the review machine until the round's zip is archived on Zenodo. Single runs, adversary reviews, rounds and the site: [docs/running.md](docs/running.md).
+Snakemake runs the missing reviews of every tool in `tools/` with the models in [config/review-grid.yaml](config/review-grid.yaml). Reviews are not committed: each review round is a folder outside git, linked as `reviews` (`make round ROUND=<folder>`), and the site offers each round as a zip. Single runs, adversary reviews, rounds and the site: [docs/running.md](docs/running.md).
 
 ## Contribute a review
 

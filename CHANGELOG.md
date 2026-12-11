@@ -2,6 +2,9 @@
 
 ## 0.1.0
 
+- Reviews leave git: each review round is a folder outside the repository, named by its start date and linked as `reviews` with `make round`. A new round starts empty. `make sync-round` copies new runs both ways between two machines without overwriting any.
+- The grid's `harnesses` setting limits a machine to its own harnesses, e.g. the local models on the review host and Codex and Claude Code on a workstation; `make grid HARNESSES='[pi]'`.
+- A Docker image for the review host, with Python, uv, Node and pi: `make image`, `make docker-<target>`, and `make publish-site` to rebuild and copy the site.
 - The site serves the review rounds' zips under `rounds/`, linked as Review rounds next to Documentation; `qpda publish` copies them from `build/snapshots/`.
 - `qpda snapshot` writes a review round as one zip for Zenodo: the reviews of the compared tools with prompts, run records and sessions, the export `qpdac.json` and a README. It stops when a run lacks its session or a file names a local model host.
 - `qpda run` no longer replaces a saved session; `--force` does.

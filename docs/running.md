@@ -2,11 +2,11 @@
 
 A review is one agent run on one part of one tool. It starts in a fresh directory that holds a read-only copy of the tool's code at the pinned commit, from one prompt that holds everything else the agent reads. The reviewer's own instruction files, skills, memories and MCP servers are switched off. The agent needs no network and never installs or runs the tool's code.
 
-Each run saves four files in `reviews/<tool>/<part>/<harness>-<model>/`:
+Each run saves four files in `reviews/<tool>/<part>/<harness>-<model>/` of the current [review round](#review-rounds):
 
 - `prompt.md`: the prompt
 - `report.md`: the report
-- `session.jsonl`: what the agent read and did; git-ignored, archived per [review round](#review-rounds)
+- `session.jsonl`: what the agent read and did
 - `run.json`: model, harness version, commit of this repository, result of the prompt check
 
 ## Setup
@@ -19,21 +19,46 @@ uv sync --group dev --group workflow --group docs
 
 ## Review rounds
 
+A round is one folder outside git, named by its start date, e.g. `2026-12-11`, holding `reviews/` with every run of that round. `reviews` in the checkout is a link to it; the grid refuses to run without the link. A new round starts empty, so every review runs again at that round's pins.
+
+```bash
+make round ROUND=/path/to/rounds/2026-12-22   # creates the folder if new and links reviews to it
+```
+
+Two machines share a round. The review host runs the local models with pi, holds the main copy of every round and builds the site; a workstation runs Codex and Claude Code with personal logins. Each writes only its own run folders, named by harness and model, so copying new runs both ways never overwrites one.
+
+| Step | Review host | Workstation |
+| --- | --- | --- |
+| Reviews | `make docker-grid HARNESSES='[pi]'` | `make grid HARNESSES='[codex, claude-code]'` |
+| Exchange runs | | `make sync-round`, with `QPDA_SYNC_TARGET=<user>@<host>:<round folder>` |
+| Site | `make publish-site`, with `QPDA_SITE_DIR=<folder the web server serves>` | |
+
+An adversary review whose report comes from the other machine runs once a sync has brought that report. Exchange runs while no grid is running.
+
 1. Commit. `run.json` records the commit and whether the tree had uncommitted changes, the only link between a report and the skill version that wrote it
-2. Run the [grid](#the-grid); commit the reports, adversary reviews, prompts and `run.json`
-3. `.venv/bin/qpda snapshot` writes `build/snapshots/qpdac-reviews-<date>.zip`; copy it into the B-Fabric ProteoBench project as a backup
-4. `make docs` and `qpda deploy`: the site serves every zip in `build/snapshots/` under `rounds/`, linked as Review rounds
+2. Run the grid on both machines, `make sync-round`, run both again for the adversary reviews, sync again
+3. On the review host: `.venv/bin/qpda snapshot` writes `build/snapshots/qpdac-reviews-<date>.zip`; copy it into the B-Fabric ProteoBench project as a backup
+4. `make publish-site`: the site serves every zip in `build/snapshots/` under `rounds/`, linked as Review rounds
 5. `git tag round-<date>` and push the tag
 
 The zips move to Zenodo once the reviews have improved and the tool developers have given feedback.
 
 The zip holds `reviews/<tool>/` for each tool in `tools/`, the export `qpdac.json` and a README with the commit, layout and licence. `qpda snapshot` writes nothing when a run lacks its session or a file names a local model host: an FGCZ compute node (`fgcz-c-*`) or a host of the pi providers.
 
-Until the zip exists, the sessions on the review machine are the only copy:
+Until the zip exists, the round folders are the only copy:
 
 - Snakemake treats a missing session as an unfinished review and runs it again; adversary reviews read it
 - `qpda run` refuses a run folder that holds a session; `--force` replaces it
 - Snakemake deletes a job's outputs, session included, before rerunning it with `-f` or `-R`: snapshot first
+
+## The image
+
+The review host runs everything that needs Python or pi in one image: Python 3.12, uv, Node and pi, from the [Dockerfile](https://github.com/wolski/qpda-partlist-review/blob/main/Dockerfile). Nothing is installed on the host.
+
+- `make image` builds `qpdac:<commit>` and tags it `qpdac:current`
+- `make docker-<target>` runs `make <target>` in it, as the calling user, with the checkout and the round folder at their host paths; `uv sync` builds `.venv` in the checkout
+- Its home is `~/.qpdac-home` (`QPDAC_HOME`), for uv's cache; the pi agent folder `~/.config/qpda/pi-agent` is mounted read-only
+- No Codex and no Claude Code in the image: their logins are personal
 
 ## The grid
 
@@ -52,6 +77,7 @@ The default target reads the tool entries in `tools/` when it starts and runs th
 | `local_endpoint` | per local model | Names its endpoint resource; `--resources qwen=1 deepseek=1` allows one job per endpoint |
 | `effort` | per Claude Code model | Effort level, recorded in `run.json` |
 | `tools` | `config/review-grid.yaml` | `all` (every entry in `tools/`) or a list of tool ids |
+| `harnesses` | `config/review-grid.yaml`, or `--config 'harnesses=[pi]'` | `all` or the harnesses this machine runs; reviews and adversary reviews of other harnesses are left to the other machine |
 | `timeout_min` | `config/review-grid.yaml` | Stops a hung run and counts it as failed |
 | `pi_agent_dir` | `config/review-grid.yaml` | pi agent folder with the local providers; every run redacts their hosts |
 | `--resources codex=2` | command line | Limits how many Codex runs are active at once |

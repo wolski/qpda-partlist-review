@@ -47,6 +47,16 @@ def reviewer(config: dict[str, Any], label: str) -> Reviewer:
     raise ValueError(f"no model in config/review-grid.yaml has the run label {label!r}")
 
 
+def runs_here(config: dict[str, Any], r: Reviewer) -> bool:
+    """Return whether this machine runs ``r``: ``harnesses`` is "all" or names its harness.
+
+    The Mac runs Codex and Claude Code with personal logins, the review host the local models;
+    each sets ``harnesses`` on the command line, e.g. ``--config 'harnesses=[pi]'``.
+    """
+    harnesses = config.get("harnesses", "all")
+    return harnesses == "all" or r.harness in harnesses
+
+
 def adversary_of(config: dict[str, Any], label: str) -> Reviewer:
     """Return the next reviewer in rotation order, which checks ``label``'s reports."""
     order = reviewers(config)
@@ -76,9 +86,14 @@ def review_targets(root: Path, config: dict[str, Any], *, default_only: bool = F
     """Return every review report the grid should produce: every included part of every tool.
 
     The review of a part the tool does not offer finds that, and says "not claimed". Parts in
-    a tool's ``excluded_parts`` are left out; review one explicitly by naming its report.
+    a tool's ``excluded_parts`` are left out; review one explicitly by naming its report. Only
+    reviewers this machine runs (:func:`runs_here`) count.
     """
-    models = [r for r in reviewers(config) if r.default_primary or not default_only]
+    models = [
+        r
+        for r in reviewers(config)
+        if (r.default_primary or not default_only) and runs_here(config, r)
+    ]
     return [
         f"reviews/{tool}/{part}/{r.label}/report.md"
         for tool, part in tool_parts(root, config)
@@ -96,14 +111,23 @@ def default_review_targets(root: Path, config: dict[str, Any]) -> list[str]:
 
 
 def adversary_targets(root: Path, config: dict[str, Any]) -> list[str]:
-    """Return every adversary report: each review checked by the next reviewer."""
+    """Return every adversary report: each review checked by the next reviewer.
+
+    Only adversaries this machine runs count, and a review another machine writes only once it
+    is in the round: the sync brings it, and the next run checks it.
+    """
     if not config.get("adversary") or len(reviewers(config)) < 2:
         return []
-    return [
-        f"reviews/{tool}/{part}/{r.label}/adversary/{adversary_of(config, r.label).label}/adversary.md"
-        for tool, part in tool_parts(root, config)
-        for r in reviewers(config)
-    ]
+    targets: list[str] = []
+    for tool, part in tool_parts(root, config):
+        for r in reviewers(config):
+            adversary = adversary_of(config, r.label)
+            run = f"reviews/{tool}/{part}/{r.label}"
+            if runs_here(config, adversary) and (
+                runs_here(config, r) or (root / run / "report.md").is_file()
+            ):
+                targets.append(f"{run}/adversary/{adversary.label}/adversary.md")
+    return targets
 
 
 def run_args(config: dict[str, Any], label: str) -> str:

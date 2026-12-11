@@ -76,3 +76,31 @@ def test_review_grids_leave_out_parts_excluded_from_comparison(
     assert not [target for target in targets if target.startswith("reviews/alpha/ui/")]
     assert "reviews/alpha/normalisation/claude-code-opus/report.md" in targets
     assert "reviews/beta/ui/claude-code-opus/report.md" in targets
+
+
+def test_each_machine_runs_only_its_harnesses(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "path", [str(REPO_ROOT), *sys.path])
+    from workflow_helpers import adversary_targets, review_targets
+
+    config = {
+        "tools": ["alpha"],
+        "models": [
+            {"harness": "pi", "model": "local-qwen/qwen"},
+            {"harness": "codex", "model": "gpt-6.2-sol"},
+        ],
+        "adversary": True,
+        "harnesses": ["pi"],
+    }
+    reviews = review_targets(repo, config)
+    assert "reviews/alpha/normalisation/pi-local-qwen-qwen/report.md" in reviews
+    assert not [target for target in reviews if "/codex-" in target]
+    # The Codex review of normalisation is in the round, so pi checks it; the other parts wait.
+    assert adversary_targets(repo, config) == [
+        "reviews/alpha/normalisation/codex-gpt-6-2-sol/adversary/pi-local-qwen-qwen/adversary.md"
+    ]
+    config["harnesses"] = ["codex"]
+    adversaries = adversary_targets(repo, config)
+    assert "reviews/alpha/ui/pi-local-qwen-qwen/adversary/codex-gpt-6-2-sol/adversary.md" not in (
+        adversaries
+    )
+    assert not [target for target in adversaries if "/adversary/pi-" in target]

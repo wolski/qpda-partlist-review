@@ -16,8 +16,8 @@ logs/
 /docs/site/
 .snakemake/
 
-# Agent sessions: kept on the review machine, archived on Zenodo per review round
-reviews/**/session.jsonl
+# Link to the current review round's folder, outside git (make round ROUND=<folder>)
+/reviews
 
 # Viewer build
 viewer/node_modules/
