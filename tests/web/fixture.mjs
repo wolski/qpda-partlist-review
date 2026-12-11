@@ -52,7 +52,7 @@ const tool = (id, title, excluded = []) => ({
 })
 
 export const DATA = {
-  format: 1,
+  format: 2,
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },
@@ -63,7 +63,6 @@ export const DATA = {
       title: 'Normalisation',
       label: 'Normalisation',
       covers: 'Scaling samples.',
-      yaml: 'id: normalisation\n',
       criteria: [criterion('NRM-DOC', 'Documentation'), criterion('NRM-TEST', 'Tests')],
       features: [{ id: 'median', label: 'median centring', description: 'Centre on the median.', prepaired_row: null, class: 'disputed', caution: 'Assumes few changes.', references: ['10.1/x'], terms: [{ snapshot: 'psi', id: 'T1', relation: 'exact' }] }]
     },
@@ -72,10 +71,13 @@ export const DATA = {
       title: 'UI',
       label: 'UI',
       covers: 'Interactive use.',
-      yaml: 'id: ui\n',
       criteria: [criterion('UI-EXPORT', 'Export of settings')],
       features: []
     }
+  ],
+  tables: [
+    { id: 'parts', path: 'config/parts.tsv', columns: ['id', 'title', 'short_title', 'covers'], rows: [['normalisation', 'Normalisation', '', 'Scaling samples.'], ['ui', 'UI', '', 'Interactive use.']] },
+    { id: 'criteria', path: 'config/criteria.tsv', columns: ['part', 'id', 'title', 'status', 'statement'], rows: [['normalisation', 'NRM-DOC', 'Documentation', 'agreed', 'Documented.'], ['normalisation', 'NRM-TEST', 'Tests', 'agreed', 'Tested.'], ['ui', 'UI-EXPORT', 'Export of settings', 'agreed', 'Exported.']] }
   ],
   vocabularies: [{
     id: 'psi',

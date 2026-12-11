@@ -70,8 +70,6 @@ export function catalogView (data: Export, route: CatalogRoute, state: CatalogSt
                 <tbody>${section.features.map(featureRow)}</tbody>
               </table>
             </div>
-            <details class="note"><summary>Part definition (config/parts/${section.part.id}.yaml)</summary>
-              <yaml-block .source=${section.part.yaml}></yaml-block></details>
           </section>`)
         : terms.map(({ snapshot, term }) => html`
           <details class="term" id=${termAnchor(snapshot.id, term.id)}

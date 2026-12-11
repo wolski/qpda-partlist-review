@@ -55,7 +55,12 @@ def test_cited_sub_items_come_with_their_top_level_item(repo: Path) -> None:
         "- [**G1.2**]{#G1_2} Parent item:\n  - [**G1.2a**]{#G1_2a} first\n"
         "  - [**G1.2b**]{#G1_2b} second\n- [**G1.3**]{#G1_3}",
     )
-    replace_in(repo / "config/parts/normalisation.yaml", "[G1.0, G1.3]", "[G1.2a, G1.2b]")
+    links = repo / "config/criterion_standards.tsv"
+    replace_in(
+        links, "NRM-STD-DOC\tG1.0\nNRM-STD-DOC\tG1.3", "NRM-STD-DOC\tG1.2a\nNRM-STD-DOC\tG1.2b"
+    )
+    with (repo / "config/standards.tsv").open("a", encoding="utf-8") as table:
+        table.write("G1.2a\tFirst\nG1.2b\tSecond\n")
     prompt = render_prompt(repo, "review", "alpha", "normalisation")
     assert (
         '<standard cited="G1.2a, G1.2b" source="standards/general.md#L4">\n'

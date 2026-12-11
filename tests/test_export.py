@@ -95,16 +95,31 @@ def test_excluded_parts_and_archived_tools_are_left_out(repo: Path) -> None:
     assert data["scores"] == []
 
 
-def test_tools_and_parts_carry_their_yaml_source(repo: Path) -> None:
+def test_tools_carry_their_yaml_source(repo: Path) -> None:
     data = _export(repo)
     alpha = next(tool for tool in data["tools"] if tool["id"] == "alpha")
     assert alpha["yaml"] == (repo / "tools/alpha.yaml").read_text(encoding="utf-8")
-    part = data["parts"][0]
-    source = repo / "config/parts" / f"{part['id']}.yaml"
-    assert part["yaml"] == source.read_text(encoding="utf-8")
+
+
+def test_tables_hold_the_part_list_files_cell_by_cell(repo: Path) -> None:
+    tables = {table["id"]: table for table in _export(repo)["tables"]}
+    assert list(tables) == [
+        "parts",
+        "criteria",
+        "criterion_standards",
+        "standards",
+        "features",
+        "feature_terms",
+    ]
+    criteria = tables["criteria"]
+    assert criteria["path"] == "config/criteria.tsv"
+    lines = (repo / criteria["path"]).read_text(encoding="utf-8").splitlines()
+    assert criteria["columns"] == lines[0].split("\t")
+    assert criteria["rows"] == [line.split("\t") for line in lines[1:]]
+    assert tables["feature_terms"]["rows"] == []
 
 
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 1
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 2

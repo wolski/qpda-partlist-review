@@ -1,4 +1,4 @@
-"""Tests for reading the part-list manifest and its part files."""
+"""Tests for reading the part-list manifest and its tables."""
 
 from __future__ import annotations
 
@@ -19,9 +19,10 @@ def test_load_partlist_reads_parts_criteria_and_features(repo: Path) -> None:
     assert normalisation.criterion_ids() == ("NRM-STD-DOC", "NRM-PRV-RAW", "NRM-UNC-REPORT")
     assert normalisation.criteria[0].standards == ("G1.0", "G1.3")
     assert normalisation.criteria[2].status == "candidate"
+    assert [c.family for c in normalisation.criteria] == ["STD", "PRV", "UNC"]
+    assert normalisation.retired_criteria == ()
     assert normalisation.features[0].prepaired_row == "Normalisation method choice"
     assert normalisation.features[1].prepaired_row is None
-    assert normalisation.prepaired_rows == ("Normalisation method choice",)
     assert partlist.part("ui").features == ()
     assert partlist.standards_source.files == ("standards/general.Rmd",)
 
@@ -112,14 +113,15 @@ def test_invalid_features_table_is_rejected(repo: Path, old: str, new: str, mess
         load_partlist(repo)
 
 
-def test_a_retired_criterion_cannot_stay_a_criterion(repo: Path) -> None:
+def test_retired_criteria_leave_the_criteria_of_their_part(repo: Path) -> None:
     replace_in(
-        repo / "config/parts/normalisation.yaml",
-        "criteria:\n",
-        "retired_criteria: [NRM-PRV-RAW]\ncriteria:\n",
+        repo / "config/criteria.tsv",
+        "NRM-PRV-RAW\tRetention of unnormalised values\tagreed",
+        "NRM-PRV-RAW\tRetention of unnormalised values\tretired",
     )
-    with pytest.raises(QpdaError, match="NRM-PRV-RAW still a criterion"):
-        load_partlist(repo)
+    normalisation = load_partlist(repo).part("normalisation")
+    assert normalisation.criterion_ids() == ("NRM-STD-DOC", "NRM-UNC-REPORT")
+    assert normalisation.retired_criteria == ("NRM-PRV-RAW",)
 
 
 def test_a_feature_cannot_link_to_an_unknown_snapshot(repo: Path) -> None:
@@ -170,7 +172,7 @@ def test_unknown_part_names_the_known_parts(repo: Path) -> None:
 
 
 def test_find_root_walks_up_to_partlist(repo: Path) -> None:
-    for nested in (repo / "reviews" / "alpha", repo / "config" / "parts"):
+    for nested in (repo / "reviews" / "alpha", repo / "config"):
         assert find_root(nested) == repo.resolve()
 
 
@@ -180,42 +182,70 @@ def test_find_root_fails_without_partlist(tmp_path: Path) -> None:
 
 
 def test_criterion_status_is_validated(repo: Path) -> None:
-    replace_in(repo / "config/parts/normalisation.yaml", "status: agreed", "status: proposed")
-    with pytest.raises(QpdaError, match='"proposed" is not one of "agreed", "candidate"'):
+    replace_in(repo / "config/criteria.tsv", "\tagreed\t", "\tproposed\t")
+    with pytest.raises(
+        QpdaError, match='"proposed" is not one of "agreed", "candidate", "retired"'
+    ):
         load_partlist(repo)
 
 
 @pytest.mark.parametrize(
     ("file", "old", "new", "message"),
     [
-        ("partlist.yaml", "schema: 1", "schema: 2", "unsupported schema 2"),
-        ("parts/ui.yaml", "id: ui", "id: normalisation", "duplicate part id 'normalisation'"),
+        ("partlist.yaml", "schema: 2", "schema: 3", "unsupported schema 3"),
+        ("partlist.yaml", "schema: 2", "schema: one", "expected an integer"),
+        ("parts.tsv", "ui\tUI", "normalisation\tUI", "duplicate part id 'normalisation'"),
+        ("parts.tsv", "ui\tUI\t", "ui\t\t", "needs an id, a title and what it covers"),
+        ("criteria.tsv", "NRM-PRV-RAW", "NRM-STD-DOC", "duplicate criterion id 'NRM-STD-DOC'"),
         (
-            "parts/normalisation.yaml",
-            "id: NRM-PRV-RAW",
-            "id: NRM-STD-DOC",
-            "duplicate criterion id 'NRM-STD-DOC'",
+            "criteria.tsv",
+            "ui\tUI-REP-EXPORT",
+            "nowhere\tUI-REP-EXPORT",
+            r"criteria\.tsv:5: unknown part 'nowhere'",
         ),
-        ("parts/ui.yaml", "title: UI\n", "", "missing key 'title'"),
+        ("criteria.tsv", "UI-REP-EXPORT", "UI-EXPORT", "is not <PART>-<FAMILY>-<NAME>"),
         (
-            "parts/ui.yaml",
-            "covers: Interactive use, graphical or web.",
-            "covers: [",
-            "invalid YAML",
-        ),
-        (
-            "parts/normalisation.yaml",
-            "standards: [G1.0, G1.3]",
-            "standards: G1.0",
-            "expected a list",
+            "criteria.tsv",
+            "\tReported uncertainty is calibrated and documented.",
+            "\t",
+            "needs a statement",
         ),
         (
-            "parts/normalisation.yaml",
-            "standards: [G1.0, G1.3]",
-            "standards: [1.0]",
-            r"standards\[0\]: expected a string",
+            "criteria.tsv",
+            "documentation\tagreed",
+            "documentation\tretired",
+            "NRM-STD-DOC is retired and cites no standard",
         ),
-        ("partlist.yaml", "schema: 1", "schema: one", "expected an integer"),
+        (
+            "criterion_standards.tsv",
+            "NRM-STD-DOC\tG1.3",
+            "NRM-GONE\tG1.3",
+            r"criterion_standards\.tsv:3: unknown criterion 'NRM-GONE'",
+        ),
+        (
+            "criterion_standards.tsv",
+            "NRM-STD-DOC\tG1.3",
+            "NRM-STD-DOC\tG9.9",
+            "unknown standard 'G9.9'",
+        ),
+        (
+            "criterion_standards.tsv",
+            "NRM-STD-DOC\tG1.3",
+            "NRM-STD-DOC\tG1.0",
+            "duplicate standard 'G1.0'",
+        ),
+        (
+            "standards.tsv",
+            "G1.3\tStatistical",
+            "G1.0\tStatistical",
+            "duplicate standard code 'G1.0'",
+        ),
+        (
+            "standards.tsv",
+            "code\tlabel",
+            "code\tname",
+            "expected the tab-separated columns code, label",
+        ),
     ],
 )
 def test_invalid_partlist_is_rejected(
@@ -237,14 +267,14 @@ def test_partlist_must_be_a_mapping(repo: Path) -> None:
         load_partlist(repo)
 
 
-def test_manifest_controls_part_order_and_names_missing_parts(repo: Path) -> None:
-    manifest = repo / "config/partlist.yaml"
-    replace_in(
-        manifest,
-        "- parts/normalisation.yaml\n  - parts/ui.yaml",
-        "- parts/ui.yaml\n  - parts/normalisation.yaml",
-    )
+def test_parts_table_controls_part_order(repo: Path) -> None:
+    parts = repo / "config/parts.tsv"
+    header, normalisation, ui = parts.read_text(encoding="utf-8").splitlines()
+    parts.write_text(f"{header}\n{ui}\n{normalisation}\n", encoding="utf-8")
     assert load_partlist(repo).part_ids() == ("ui", "normalisation")
-    replace_in(manifest, "parts/ui.yaml", "parts/missing.yaml")
-    with pytest.raises(QpdaError, match=r"parts/missing\.yaml: file not found"):
+
+
+def test_missing_table_is_reported(repo: Path) -> None:
+    (repo / "config/criteria.tsv").unlink()
+    with pytest.raises(QpdaError, match=r"criteria\.tsv: file not found"):
         load_partlist(repo)

@@ -1,0 +1,38 @@
+part	id	title	status	statement
+io	IO-STD-INPUT	Input validation	agreed	Inputs are checked for length and type, with diagnostic messages, and feature or sample identifiers are checked for uniqueness.
+io	IO-STD-OUTPUT	Documented and tested output types and structure	agreed	The types and structure of returned or written results are documented and tested.
+io	IO-PRV-SOURCE	Recorded input provenance	agreed	The source software, its version and the input files are recorded with the imported data.
+filtering	FLT-STD-DOC	Filter documentation	agreed	The tool documents each filter’s rule and cites the primary reference when the filter implements a published method.
+filtering	FLT-UNB-LABELS	Filtering without group labels, or with their effect accounted for	agreed	Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering).
+filtering	FLT-PRV-RECORD	Record of filtered data	agreed	Every removed value, feature or sample is recorded with the rule that removed it and can be recovered.
+filtering	FLT-STD-TEST	Filter tests	agreed	Filters are tested against known results and edge cases (empty input, all-missing rows).
+normalisation	NRM-STD-DOC	Normalisation method documentation	agreed	Each method is documented with a primary reference and its assumptions.
+normalisation	NRM-PRV-RAW	Retention of unnormalised values	agreed	Unnormalised values are kept alongside normalised ones.
+normalisation	NRM-STD-TEST	Normalisation tests	agreed	Methods are tested for correctness against known results, with a fixed seed where random.
+normalisation	NRM-UNB-LABELS	Normalisation without group labels, or with their effect documented	retired	Normalisation does not use group labels, or where it does (e.g. within-group scaling), the tool documents the consequence for the test.
+missing_values	MIS-STD-CHECKS	Detection of missing and undefined values	agreed	Functions check for missing and undefined values and never assume their absence.
+missing_values	MIS-STD-OPTIONS	Options for handling missing values	agreed	Users can choose how missing values are handled (error, ignore with a warning, or impute).
+missing_values	MIS-UNB-LABELS	Imputation without group labels, or with their effect accounted for	agreed	Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated).
+missing_values	MIS-PRV-MARK	Identification of imputed values	agreed	Each value in the output is marked as observed or imputed.
+missing_values	MIS-STD-TEST	Imputation tests	agreed	Imputation is tested against known values and edge cases (all-missing rows or groups).
+technical_effects	TEC-STD-DOC	Correction method documentation	agreed	Each method is documented with a primary reference and its assumptions.
+technical_effects	TEC-UNB-BIOLOGY	Preservation of biological differences	agreed	Correction protects biological differences, and where a corrected matrix feeds a test, the degrees of freedom used by the correction are accounted for (or batch is a model term instead).
+technical_effects	TEC-PRV-RAW	Retention of uncorrected values	agreed	Uncorrected values are kept alongside corrected ones.
+technical_effects	TEC-STD-TEST	Technical-effect correction tests	agreed	Correction is tested against data with a known technical effect.
+summarisation	SUM-STD-DOC	Summarisation method documentation	agreed	Each method is documented with a primary reference and its assumptions.
+summarisation	SUM-PRV-LINK	Traceability of protein summaries	agreed	Each protein value keeps the link to the precursors or peptides that produced it.
+summarisation	SUM-STD-TEST	Summarisation tests	agreed	Methods are tested against known results and edge cases (single peptide, all missing).
+summarisation	SUM-UNB-LABELS	Summarisation without group labels	retired	Summarisation does not use group labels.
+differential_expression	DEA-STD-SPEC	Documented model specification and assumptions	agreed	The model specification and its assumptions are documented and returned with the results.
+differential_expression	DEA-STD-OUTPUT	Results with effect estimates, precision and sample counts	agreed	Results include coefficients, their standard errors or confidence intervals, and the number of observations per feature.
+differential_expression	DEA-UNB-MULTIPLE	Controlled multiple testing and documented influence of imputation	agreed	Multiple testing is controlled and documented, and the influence of imputed values on test statistics is documented.
+differential_expression	DEA-PRV-INPUT	Traceability of model results	agreed	Each result links to the model, the contrast and the input values that produced it.
+differential_expression	DEA-STD-TEST	Model and parameter recovery tests	agreed	Models are tested with exact or simulated relationships and parameter recovery.
+differential_expression	DEA-UNC-REPORT	Calibrated and reported uncertainty	candidate	Reported uncertainty (standard errors, degrees of freedom, confidence intervals) is calibrated and documented, not only p-values.
+transparency	TRN-PRV-VALUE	Recorded history of each value	agreed	The output records each value's history (observed, filtered, imputed).
+transparency	TRN-PRV-STEP	Record of processing steps	agreed	Each processing step and its parameters are recorded with the output.
+transparency	TRN-STD-REPRO	Code to reproduce published results	agreed	Code needed to reproduce the results claimed in the tool's publications is available.
+workflow	WRK-REP-RECORD	Record of versions, parameters and seeds	candidate	Tool version, parameters and random seeds are recorded with the results.
+workflow	WRK-REP-RERUN	Reproducible workflow results	candidate	Rerunning with the same inputs and parameters gives identical results, shown by a test or documented procedure.
+workflow	WRK-STD-EXTTEST	End-to-end workflow tests	agreed	End-to-end tests run the workflow on example data.
+ui	UI-REP-EXPORT	Reuse of interface settings	candidate	Settings chosen in the interface are recorded with the results and can be rerun without the interface.

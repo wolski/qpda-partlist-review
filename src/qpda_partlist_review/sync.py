@@ -1,4 +1,4 @@
-"""Render the public pages and each skill's Markdown reference from the part list."""
+"""Render the standards guide pages and each skill's Markdown reference from the part list."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import Feature, Part, Partlist, StandardsSource, load_partlist
+from qpda_partlist_review.partlist import Part, Partlist, StandardsSource, load_partlist
 
 SKILLS = ("qpda-review", "qpda-adversary-review")
 """Skill folders under ``skills/`` that receive the references."""
@@ -39,34 +39,10 @@ CHAPTER_LINKS = {
 """Links from the vendored chapters to other chapters of the rOpenSci book."""
 
 COMMENT = (
-    "<!-- Rendered from config/partlist.yaml, config/parts/ and config/features.tsv "
-    "by `qpda sync`. -->"
+    "<!-- Rendered from config/parts.tsv, config/criteria.tsv, config/criterion_standards.tsv, "
+    "config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->"
 )
 """Maintainer note for generated Markdown."""
-
-FAMILIES = {
-    "STD": "rOpenSci statistical software standards",
-    "UNB": "Unbiasedness: whether group labels are used before testing, and how the tool "
-    "accounts for it",
-    "PRV": "Provenance: what the output records about each value and each processing step",
-    "REP": "Reproducibility: whether a run can be repeated from what the tool records",
-    "UNC": "Uncertainty reporting: whether estimates come with their uncertainty",
-}
-"""What each criterion family judges, by the family's code in the criterion ids."""
-
-
-def render_pages(partlist: Partlist, anchors: dict[str, str]) -> dict[str, str]:
-    """Return the pages of ``docs/`` by file name: partlist.md, criteria.md, features.md.
-
-    Args:
-        partlist: The part list.
-        anchors: Each standard's page and anchor in the guides, see :func:`standard_anchors`.
-    """
-    return {
-        "partlist.md": _parts_page(partlist),
-        "criteria.md": _criteria_page(partlist, anchors),
-        "features.md": _features_page(partlist),
-    }
 
 
 def standards_page_name(file_name: str) -> str:
@@ -136,8 +112,7 @@ def expected_files(root: Path) -> dict[Path, bytes]:
     if missing:
         raise QpdaError(f"rOpenSci standards missing from {STANDARDS_DIR}/: {', '.join(missing)}")
     reference = _partlist_reference(partlist, locations).encode("utf-8")
-    pages = render_pages(partlist, standard_anchors(standards))
-    files = {root / "docs" / name: text.encode("utf-8") for name, text in pages.items()}
+    files: dict[Path, bytes] = {}
     for name, content in standards.items():
         page = standards_page(name, content, partlist.standards_source)
         files[root / "docs" / standards_page_name(name)] = page.encode("utf-8")
@@ -239,186 +214,3 @@ def _criteria_bullets(part: Part, locations: dict[str, str]) -> list[str]:
         f"Standards: {', '.join(f'[{code}]({locations[code]})' for code in criterion.standards) or 'none'}."
         for criterion in part.criteria
     ]
-
-
-def anchor(title: str) -> str:
-    """Return the anchor of a heading, e.g. "Missing values" -> "missing-values"."""
-    return "".join(c if c.isalnum() else "-" for c in title.lower()).strip("-")
-
-
-def _row(cells: list[str]) -> str:
-    return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
-
-
-def _page_table(header: list[str], rows: list[list[str]]) -> list[str]:
-    return [_row(header), _row(["---"] * len(header)), *(_row(row) for row in rows), ""]
-
-
-def _parts_page(partlist: Partlist) -> str:
-    source = partlist.standards_source
-    rows = [
-        [
-            f"{part.title} (`{part.id}`)",
-            part.covers,
-            f"[{len(part.criteria)}](criteria.md#{anchor(part.title)})",
-            f"[{len(part.features)}](features.md#{anchor(part.title)})",
-        ]
-        for part in partlist.parts
-    ]
-    lines = [
-        "# Parts",
-        "",
-        COMMENT,
-        "",
-        "A tool is reviewed one part at a time. Each part has its own criteria and feature rows. "
-        "A [tool entry](tool-entry.md) can exclude an entire part from the comparison. "
-        'Within a reviewed part, a criterion can receive a "not claimed" verdict.',
-        "",
-        *_page_table(["Part", "What it covers", "Criteria", "Feature rows"], rows),
-        f"The criteria cite the rOpenSci statistical software standards {STANDARDS_CITATION}, "
-        "copied from "
-        f"[{source.repository.removeprefix('https://github.com/')}]({source.repository}) at commit "
-        f"`{source.commit[:7]}` ({source.licence}).",
-        "",
-    ]
-    mapped = [part for part in partlist.parts if part.prepaired_rows]
-    if mapped:
-        lines += [
-            "## Rows of the PrePAIReD table",
-            "",
-            "Where the rows of the hand-ticked table discussed in the "
-            "[negative example](negative_example.md) fall in this part list.",
-            "",
-            *_page_table(
-                ["Part", "PrePAIReD rows"],
-                [[part.title, "; ".join(part.prepaired_rows)] for part in mapped],
-            ),
-        ]
-    return "\n".join(lines)
-
-
-QPDA_STANDARDS_PAGE = "qpda-standards.md"
-"""Guide page with the rationale of each criterion that cites no rOpenSci standard."""
-
-
-def _standard_link(code: str, labels: dict[str, str], anchors: dict[str, str]) -> str:
-    label = f"{code} · {labels[code]}" if code in labels else code
-    return f"[{label}]({anchors[code]})"
-
-
-def _criteria_page(partlist: Partlist, anchors: dict[str, str]) -> str:
-    used = {criterion.family for part in partlist.parts for criterion in part.criteria}
-    candidates = {
-        criterion.family
-        for part in partlist.parts
-        for criterion in part.criteria
-        if criterion.status == "candidate"
-    }
-    families = [
-        [code, text + (" (candidate)" if code in candidates else "")]
-        for code, text in FAMILIES.items()
-        if code in used
-    ]
-    lines = [
-        "# QPDA review criteria",
-        "",
-        COMMENT,
-        "",
-        'A review gives each criterion one verdict: ✓ met, ✗ not met, or "not claimed" when the '
-        "tool does not offer what the criterion is about. A criterion that is half met gets ✗, "
-        "and the reason says which half.",
-        "",
-        "The middle of a criterion id names its family:",
-        "",
-        *_page_table(["Family", "What it judges"], families),
-        "QPDA defines the criteria reviewers score. Where a criterion draws on the "
-        f"[rOpenSci Statistical Software Standards]({STANDARDS_URL}) {STANDARDS_CITATION}, "
-        "the last column links "
-        "to each cited standard in the pinned copy the reviewers read: "
-        "[general](ropensci-general.md) (`G`), "
-        "[exploratory data analysis and summary statistics](ropensci-eda.md) (`EA`) and "
-        "[regression and supervised learning](ropensci-regression.md) (`RE`). The other "
-        "criteria are QPDA's own; the last column links to their rationale in "
-        f"[QPDA standards]({QPDA_STANDARDS_PAGE}). Candidate families are still under "
-        "discussion.",
-        "",
-    ]
-    for part in partlist.parts:
-        rows = [
-            [
-                criterion.markdown_label()
-                + (" (candidate)" if criterion.status == "candidate" else ""),
-                criterion.statement,
-                ", ".join(
-                    _standard_link(code, partlist.standards_source.labels, anchors)
-                    for code in criterion.standards
-                )
-                or f"[QPDA standard]({QPDA_STANDARDS_PAGE}#{criterion.id.lower()})",
-            ]
-            for criterion in part.criteria
-        ]
-        lines += [
-            f"## {part.title}",
-            "",
-            *_page_table(
-                ["QPDA review criterion", "Met when", "Standard"],
-                rows,
-            ),
-        ]
-    return "\n".join(lines)
-
-
-def _features_page(partlist: Partlist) -> str:
-    lines = [
-        "# Features",
-        "",
-        COMMENT,
-        "",
-        "Feature rows record what a tool offers. They carry no verdict: a tool is not marked "
-        "down for lacking a method. A review answers each row of its part:",
-        "",
-        "- found, with the function or option, a link to the code and a link to the tool's own "
-        "documentation of it",
-        "- not found",
-        "- unclear, with the reason, for example code that no documentation describes",
-        "",
-        "A method without a row is proposed by the review as a new row. Once it is merged into "
-        "the part list, it is part of the form for every tool.",
-        "",
-        "Many common methods are disputed or unsafe for the test that follows. A row's class "
-        "marks the method, not the tool, and its caution says why:",
-        "",
-        "- standard (no mark): established, valid under its usual assumptions",
-        "- disputed: widely used, but valid only under assumptions that often fail or are debated",
-        "- unsafe: breaks the test's error control unless the tool accounts for it",
-        "",
-    ]
-    for part in partlist.parts:
-        lines += [f"## {part.title}", ""]
-        if not part.features:
-            lines += ["No feature rows yet.", ""]
-            continue
-        header = ["Feature"]
-        cells = [[feature.label] for feature in part.features]
-        if any(feature.feature_class != "standard" for feature in part.features):
-            header += ["Class", "Caution"]
-            for row, feature in zip(cells, part.features, strict=True):
-                row += [_feature_class(feature), _caution(feature)]
-        if any(feature.prepaired_row for feature in part.features):
-            header.append("Row in the PrePAIReD table")
-            for row, feature in zip(cells, part.features, strict=True):
-                row.append(feature.prepaired_row or "")
-        if len(header) == 1:
-            lines += [*(f"- {feature.label}" for feature in part.features), ""]
-        else:
-            lines += _page_table(header, cells)
-    return "\n".join(lines)
-
-
-def _feature_class(feature: Feature) -> str:
-    return "" if feature.feature_class == "standard" else feature.feature_class
-
-
-def _caution(feature: Feature) -> str:
-    references = [f"[{doi}](https://doi.org/{doi})" for doi in feature.references]
-    return " ".join([feature.caution or "", *references]).strip()

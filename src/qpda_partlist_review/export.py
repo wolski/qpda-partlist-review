@@ -1,6 +1,6 @@
 """The comparison as data: one JSON document the viewer reads and other tools can consume.
 
-The export holds the part list, the active tool entries with their profiles, every review the
+The export holds the part list, its tables as configured, the active tool entries with their profiles, every review the
 comparison shows, and the scores. The viewer draws it and computes no score of its own.
 """
 
@@ -22,13 +22,14 @@ from qpda_partlist_review.assemble import (
     load_comparison,
     short_name,
 )
-from qpda_partlist_review.partlist import Part, Partlist
+from qpda_partlist_review.fields import read_tsv
+from qpda_partlist_review.partlist import TABLES, Part, Partlist
 from qpda_partlist_review.profile import ComponentProfile, ToolProfile
 from qpda_partlist_review.runner import repository_state
 from qpda_partlist_review.sync import read_standards, standard_anchors
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 1
+EXPORT_FORMAT = 2
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -72,7 +73,8 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
             "labels": dict(partlist.standards_source.labels),
             "pages": {code: anchors[code] for code in cited},
         },
-        "parts": [_part(root, part) for part in partlist.parts],
+        "parts": [_part(part) for part in partlist.parts],
+        "tables": _tables(root),
         "vocabularies": _vocabularies(partlist),
         "models": _models(comparison.runs),
         "tools": [
@@ -96,13 +98,27 @@ def write_export(root: Path, folder: Path) -> Path:
     return path
 
 
-def _part(root: Path, part: Part) -> Json:
+def _tables(root: Path) -> list[Json]:
+    """Return the part-list tables as their files hold them: columns and rows of cells."""
+    return [
+        {
+            "id": Path(path).stem,
+            "path": path,
+            "columns": list(columns),
+            "rows": [
+                [row[column] for column in columns] for row, _ in read_tsv(root / path, columns)
+            ],
+        }
+        for path, columns in TABLES
+    ]
+
+
+def _part(part: Part) -> Json:
     return {
         "id": part.id,
         "title": part.title,
         "label": part.label(),
         "covers": part.covers,
-        "yaml": (root / "config/parts" / f"{part.id}.yaml").read_text(encoding="utf-8"),
         "criteria": [
             {
                 "id": criterion.id,

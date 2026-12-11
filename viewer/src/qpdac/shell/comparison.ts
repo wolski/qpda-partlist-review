@@ -106,7 +106,7 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
               ${view.criteria.map(criterion => sortHeading(criterion.title ?? criterion.id, criterion.id, sort, order, html`
                 <button class="reasons-toggle" aria-expanded=${String(open.has(criterion.id))} @click=${() => { toggle(criterion.id) }}
                   title="Show the reasons">reasons</button>
-                <small><a href=${criterionSource(data.repository, data.build.commit, part, criterion.id)} target="_blank" rel="noopener">${criterion.id}</a>${criterion.status === 'candidate' ? ' · candidate' : ''}
+                <small><a href=${criterionSource(data.repository, data.build.commit, data.tables, criterion.id)} target="_blank" rel="noopener">${criterion.id}</a>${criterion.status === 'candidate' ? ' · candidate' : ''}
                   ${criterion.standards.map(code => html` · <a href=${guideAnchor(data.standards.pages[code])} title=${data.standards.labels[code] ?? code}>${code}</a>`)}
                   ${criterion.standards.length === 0 ? html` · <a href=${guidePage('qpda-standards', criterion.id.toLowerCase())}>QPDA standard</a>` : nothing}</small>`))}
             </tr>

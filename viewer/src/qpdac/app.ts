@@ -2,35 +2,47 @@ import './app.css'
 import type { Tabulator } from '../shared/tabulator.js'
 import { exportUrl, loadExport } from './data.js'
 import { reviewRows } from './projections/reviews.js'
+import { configTable } from './projections/tables.js'
 import { toolList } from './projections/tools.js'
-import { mountReviews } from './render/tabulator.js'
+import { mountConfigTable, mountReviews } from './render/tabulator.js'
 import './render/yaml-block.js'
 import { parseRoute } from './routes.js'
+import type { Route } from './types.js'
 import './shell/qpdac-app.js'
 import '../shared/attribution.js'
 
-// Load the export once. The address names the view; the shell renders it, and the review table
-// is mounted the first time the Reviews view is shown and again when its host is new.
+// Load the export once. The address names the view; the shell renders it, and the composition
+// root mounts the one table a view shows (the reviews, or a part-list table) when the view or its
+// host changes.
 
 async function main (): Promise<void> {
   const app = document.querySelector('qpdac-app')
   if (!app) throw new Error('QPDAC viewer shell is missing')
   try {
     const data = await loadExport(exportUrl())
-    const defaults = { part: data.parts[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '' }
-    let table: { host: HTMLElement; table: Tabulator } | null = null
+    const defaults = { part: data.parts[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
+    let table: { key: string; host: HTMLElement; table: Tabulator } | null = null
+
+    // The table a route shows: its host key and how to build it; null for views without one.
+    const tableFor = (route: Route): { key: string; build: (host: HTMLElement) => Promise<Tabulator> } | null => {
+      if (route.view === 'reviews') return { key: 'reviews', build: async host => await mountReviews(host, reviewRows(data)) }
+      if (route.view !== 'tables') return null
+      const config = configTable(data, route.table)
+      return config ? { key: `table-${config.id}`, build: async host => await mountConfigTable(host, config) } : null
+    }
 
     const mount = async (): Promise<void> => {
       await app.updateComplete
-      if (app.route.view !== 'reviews') {
+      const wanted = tableFor(app.route)
+      if (!wanted) {
         table?.table.destroy()
         table = null
         return
       }
-      const host = app.hostFor('reviews')
-      if (table?.host === host) return
+      const host = app.hostFor(wanted.key)
+      if (table?.key === wanted.key && table.host === host) return
       table?.table.destroy()
-      table = { host, table: await mountReviews(host, reviewRows(data)) }
+      table = { key: wanted.key, host, table: await wanted.build(host) }
     }
     const report = (error: unknown): void => { app.error = String(error) }
     const navigate = (): void => {

@@ -5,9 +5,9 @@
   "description": "The comparison as data, written by `qpda export` and read by the viewer.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "title", "repository", "build", "standards", "parts", "vocabularies", "models", "tools", "runs", "scores"],
+  "required": ["format", "title", "repository", "build", "standards", "parts", "tables", "vocabularies", "models", "tools", "runs", "scores"],
   "properties": {
-    "format": { "const": 1 },
+    "format": { "const": 2 },
     "title": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
     "build": {
@@ -37,6 +37,7 @@
       }
     },
     "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
+    "tables": { "type": "array", "items": { "$ref": "#/$defs/table" }, "description": "The part-list tables in config/, as their files hold them." },
     "vocabularies": { "type": "array", "items": { "$ref": "#/$defs/vocabulary" } },
     "models": { "type": "array", "items": { "$ref": "#/$defs/model" } },
     "tools": { "type": "array", "items": { "$ref": "#/$defs/tool" } },
@@ -45,16 +46,26 @@
   },
   "$defs": {
     "nullableString": { "type": ["string", "null"] },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "path", "columns", "rows"],
+      "properties": {
+        "id": { "type": "string", "description": "File name without .tsv, e.g. criteria." },
+        "path": { "type": "string", "description": "File in this repository, e.g. config/criteria.tsv." },
+        "columns": { "type": "array", "items": { "type": "string" } },
+        "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "description": "Cells in column order; line n + 2 of the file." }
+      }
+    },
     "part": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "label", "covers", "yaml", "criteria", "features"],
+      "required": ["id", "title", "label", "covers", "criteria", "features"],
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
         "label": { "type": "string", "description": "Short title for narrow headings." },
         "covers": { "type": "string" },
-        "yaml": { "type": "string", "description": "Source of config/parts/<id>.yaml." },
         "criteria": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
         "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
       }

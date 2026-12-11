@@ -217,7 +217,7 @@ def test_deploy_without_a_target_is_an_error(
 
 def test_sync_and_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "sync", "--check"]) == 1
-    assert "differs: docs/partlist.md" in capsys.readouterr().out
+    assert "differs: docs/ropensci-general.md" in capsys.readouterr().out
     assert main(["--root", str(repo), "sync"]) == 0
-    assert "updated: docs/partlist.md" in capsys.readouterr().out
+    assert "updated: docs/ropensci-general.md" in capsys.readouterr().out
     assert main(["--root", str(repo), "sync", "--check"]) == 0

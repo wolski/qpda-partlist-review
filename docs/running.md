@@ -133,7 +133,7 @@ An adversary review tries to refute one report. Its prompt adds the report, the 
 - Run directory, home directory and this repository's folder become `<run-dir>`, `<home>` and `<repository>`
 - Hosts of the pi providers become `<pi-provider-host>` in every run. They are read from the pi agent folder: `--pi-agent-dir`, else `$PI_CODING_AGENT_DIR`, else `~/.pi/agent`; the workflow sets the variable from `pi_agent_dir`
 - Codex runs also lose the account and user ids in the session metadata
-- `qpda export` writes the part list, the active tool entries and every review the comparison shows to `qpdac.json`, in the structure of `schema/qpdac.schema.json`. It computes the scores, so every reader shows the same numbers
+- `qpda export` writes the part list, its tables cell by cell, the active tool entries and every review the comparison shows to `qpdac.json`, in the structure of `schema/qpdac.schema.json`. It computes the scores, so every reader shows the same numbers
 
 ## The site
 
@@ -146,7 +146,7 @@ QPDA_DEPLOY_TARGET=user@web-host.example.org:/srv/www/site/ .venv/bin/qpda deplo
 
 The published site in `build/site/` has three parts:
 
-- the comparison viewer at the root: Overview, Comparison, Reviews, Tool configurations and Parts catalog
+- the comparison viewer at the root: Overview, Comparison, Reviews, Tool configurations, Parts catalog and Tables, which shows each part-list table in `config/` as its file holds it
 - `data/qpdac.json`, the export the viewer reads
 - `docs/`, the guides and every report page
 

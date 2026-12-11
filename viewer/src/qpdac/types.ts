@@ -33,12 +33,19 @@ export interface Feature {
   terms: TermReference[]
 }
 
+/** A part-list table as its file in `config/` holds it: `rows[n]` is line n + 2 of `path`. */
+export interface ConfigTable {
+  id: string
+  path: string
+  columns: string[]
+  rows: string[][]
+}
+
 export interface Part {
   id: string
   title: string
   label: string
   covers: string
-  yaml: string
   criteria: Criterion[]
   features: Feature[]
 }
@@ -158,6 +165,7 @@ export interface Export {
   build: Build
   standards: Standards
   parts: Part[]
+  tables: ConfigTable[]
   vocabularies: Vocabulary[]
   models: Model[]
   tools: Tool[]
@@ -165,7 +173,7 @@ export interface Export {
   scores: Score[]
 }
 
-export type ViewId = 'overview' | 'comparison' | 'reviews' | 'tools' | 'catalog'
+export type ViewId = 'overview' | 'comparison' | 'reviews' | 'tools' | 'catalog' | 'tables'
 
 /** What the address names: a view and its selection. */
 export type Route =
@@ -174,3 +182,4 @@ export type Route =
   | { view: 'reviews' }
   | { view: 'tools'; tool: string }
   | { view: 'catalog'; mode: 'features' | 'terms'; term: { snapshot: string; id: string } | null }
+  | { view: 'tables'; table: string }

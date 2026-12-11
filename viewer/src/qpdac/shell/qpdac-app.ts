@@ -10,6 +10,7 @@ import { catalogView, termAnchor } from './catalog.js'
 import { comparisonView } from './comparison.js'
 import { overviewView } from './overview.js'
 import { reviewsView } from './reviews.js'
+import { tablesView } from './tables.js'
 import { toolsView } from './tools.js'
 
 /** One entry of the view navigation, and the route it opens. */
@@ -20,7 +21,8 @@ const TABS: Tab[] = [
   { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', part: data.parts[0]?.id ?? '', tool: null }) },
   { id: 'reviews', label: 'Reviews', route: () => ({ view: 'reviews' }) },
   { id: 'tools', label: 'Tool configurations', route: data => ({ view: 'tools', tool: toolList(data)[0]?.id ?? '' }) },
-  { id: 'catalog', label: 'Parts catalog', route: () => ({ view: 'catalog', mode: 'features', term: null }) }
+  { id: 'catalog', label: 'Parts catalog', route: () => ({ view: 'catalog', mode: 'features', term: null }) },
+  { id: 'tables', label: 'Tables', route: data => ({ view: 'tables', table: data.tables[0]?.id ?? '' }) }
 ]
 
 // The light-DOM shell renders the route it is given. Composition supplies the export and the
@@ -103,6 +105,7 @@ export class QpdacApp extends LitElement {
         this.sort, key => { this.#order(key) })
       case 'reviews': return reviewsView(data)
       case 'tools': return toolsView(data, route.tool)
+      case 'tables': return tablesView(data, route.table)
       case 'catalog': return catalogView(data, route, {
         query: this.catalogQuery,
         part: this.catalogPart,

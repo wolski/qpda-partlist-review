@@ -2,10 +2,10 @@ import type { Route } from './types.js'
 
 // The address names the view and its selection, so any view, part or tool can be shared:
 // #/overview?model=<label>, #/comparison/<part>?tool=<tool>, #/reviews, #/tools/<tool>,
-// #/catalog?view=terms&snapshot=<id>&term=<id>.
+// #/catalog?view=terms&snapshot=<id>&term=<id>, #/tables/<table>.
 
-/** What an address falls back to: the first part and the first tool. */
-export interface Defaults { part: string; tool: string }
+/** What an address falls back to: the first part, tool and table. */
+export interface Defaults { part: string; tool: string; table: string }
 
 /** The route an address hash names; an unknown or empty hash opens the Overview. */
 export function parseRoute (hash: string, defaults: Defaults): Route {
@@ -16,6 +16,7 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
     case 'comparison': return { view, part: item || defaults.part, tool: query.get('tool') }
     case 'reviews': return { view }
     case 'tools': return { view, tool: item || defaults.tool }
+    case 'tables': return { view, table: item || defaults.table }
     case 'catalog': {
       const snapshot = query.get('snapshot')
       const term = query.get('term')
@@ -40,6 +41,7 @@ export function routeHash (route: Route): string {
     case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.part)}`, { tool: route.tool })
     case 'reviews': return '#/reviews'
     case 'tools': return `#/tools/${encodeURIComponent(route.tool)}`
+    case 'tables': return `#/tables/${encodeURIComponent(route.table)}`
     case 'catalog':
       if (route.term) return withQuery('#/catalog', { snapshot: route.term.snapshot, term: route.term.id })
       return withQuery('#/catalog', { view: route.mode === 'terms' ? 'terms' : null })

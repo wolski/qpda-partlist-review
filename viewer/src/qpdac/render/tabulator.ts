@@ -2,6 +2,8 @@ import type { CellComponent, ColumnDefinition, Options, Tabulator } from '../../
 import { TabulatorFull } from '../../shared/tabulator.js'
 import { reportPage } from '../links.js'
 import type { ReviewRow } from '../projections/reviews.js'
+import { tableRows } from '../projections/tables.js'
+import type { ConfigTable } from '../types.js'
 
 // The table boundary follows the apb-studio viewers: TabulatorFull is pinned behind one
 // module, construction waits for tableBuilt, and the caller owns the handle.
@@ -33,9 +35,27 @@ const COLUMNS: ColumnDefinition[] = [
   }
 ]
 
-/** Mount the review list in `host`. */
-export async function mountReviews (host: HTMLElement, rows: ReviewRow[]): Promise<Tabulator> {
-  const table = new TabulatorFull(host, { ...DEFAULTS, data: rows, columns: COLUMNS })
+/** Columns of the part-list tables whose cells are sentences: wrapped instead of cut. */
+const PROSE = new Set(['title', 'covers', 'statement', 'description', 'caution'])
+
+async function build (host: HTMLElement, options: Options): Promise<Tabulator> {
+  const table = new TabulatorFull(host, { ...DEFAULTS, ...options })
   await new Promise<void>(resolve => table.on('tableBuilt', resolve))
   return table
+}
+
+/** Mount the review list in `host`. */
+export async function mountReviews (host: HTMLElement, rows: ReviewRow[]): Promise<Tabulator> {
+  return await build(host, { data: rows, columns: COLUMNS })
+}
+
+/** Mount a part-list table in `host`: its columns as in the file, each with a text filter. */
+export async function mountConfigTable (host: HTMLElement, table: ConfigTable): Promise<Tabulator> {
+  const columns: ColumnDefinition[] = table.columns.map(column => ({
+    title: column,
+    field: column,
+    headerFilter: 'input',
+    ...(PROSE.has(column) ? { formatter: 'textarea', width: 420 } : { maxWidth: 320, tooltip: true })
+  }))
+  return await build(host, { data: tableRows(table), columns, placeholder: 'No rows' })
 }

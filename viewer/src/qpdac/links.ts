@@ -1,6 +1,8 @@
 // Where the viewer links to: the guides and report pages under docs/, the round zips under
 // rounds/, the rOpenSci standards, and files of this repository on GitHub.
 
+import type { ConfigTable } from './types.js'
+
 /** Folder of the guides and report pages, relative to the viewer. */
 export const DOCS = 'docs/'
 
@@ -17,11 +19,6 @@ export function guidePage (name: string, anchor = ''): string {
   return `${DOCS}${name}/${anchor ? `#${anchor}` : ''}`
 }
 
-/** The anchor a heading gets on the guides, e.g. "Missing values" → "missing-values". */
-export function slug (title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-}
-
 /** A guide page with an anchor: `ropensci-general.md#G2_0` → `docs/ropensci-general/#G2_0`. */
 export function guideAnchor (page: string): string {
   return `${DOCS}${page.replace(/\.md#/, '/#')}`
@@ -32,10 +29,13 @@ export function repositoryFile (repository: string, commit: string | null, path:
   return `${repository}/blob/${commit ?? 'main'}/${path}`
 }
 
-/** A criterion where it is defined, the only source: the line `- id: <criterion>` of its part's YAML. */
-export function criterionSource (repository: string, commit: string | null, part: { id: string, yaml: string }, criterion: string): string {
-  const line = part.yaml.split('\n').findIndex(text => text.trim() === `- id: ${criterion}`) + 1
-  return `${repositoryFile(repository, commit, `config/parts/${part.id}.yaml`)}#L${line}`
+/** A criterion where it is defined, the only source: its row in the criteria table's file. */
+export function criterionSource (repository: string, commit: string | null, tables: ConfigTable[], criterion: string): string {
+  const criteria = tables.find(table => table.id === 'criteria')
+  if (!criteria) throw new Error('the export has no criteria table')
+  const id = criteria.columns.indexOf('id')
+  const index = criteria.rows.findIndex(row => row[id] === criterion)
+  return `${repositoryFile(repository, commit, criteria.path)}#L${index + 2}`
 }
 
 /** A repository URL without a trailing slash or `.git`. */

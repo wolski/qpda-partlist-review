@@ -10,11 +10,11 @@ Site: <https://fgcz-ms.uzh.ch/public/qpda-partlist-review/>
 
 ## How a review works
 
-- One agent run reviews one of ten [parts](config/partlist.yaml) of one tool, from IO to UI, at a pinned commit
+- One agent run reviews one of ten [parts](config/parts.tsv) of one tool, from IO to UI, at a pinned commit
 - The prompt holds everything the agent reads: the task, the review skill, the part's criteria and feature rows, the standards they cite, the report template. It is the same for every model
 - The agent reads a read-only copy of the code. It never installs or runs it, and has no network
 - [Feature rows](config/features.tsv) record what the tool offers, with links to code and documentation, and carry no verdict
-- [Criteria](config/parts/) are judged ✓, ✗ or "not claimed". They come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html) and from two added properties, unbiasedness and provenance ([QPDA standards](docs/qpda-standards.md))
+- [Criteria](config/criteria.tsv) are judged ✓, ✗ or "not claimed". They come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html) and from two added properties, unbiasedness and provenance ([QPDA standards](docs/qpda-standards.md))
 - Several models review each part; a different model then tries to refute each review
 - Citations and repository history are measured by a script (OpenAlex and git)
 
@@ -41,14 +41,17 @@ Their reports stay in the review rounds. Moving an entry between the two folders
 | File | What it sets |
 | --- | --- |
 | [config/review-grid.yaml](config/review-grid.yaml) | Reviewing models and the order of the adversary ring, tools to review, timeout |
-| [config/partlist.yaml](config/partlist.yaml) | The ten parts, their order, the pinned rOpenSci standards |
-| [config/parts/](config/parts/) | Criteria, one file per part |
+| [config/parts.tsv](config/parts.tsv) | The ten parts, in display order |
+| [config/criteria.tsv](config/criteria.tsv) | Criteria, one row each, with their part and status |
+| [config/criterion_standards.tsv](config/criterion_standards.tsv) | The rOpenSci standards each criterion cites |
+| [config/standards.tsv](config/standards.tsv) | Short labels of the cited standards |
 | [config/features.tsv](config/features.tsv) | Feature rows of all parts; [config/feature_terms.tsv](config/feature_terms.tsv) links them to PSI terms |
+| [config/partlist.yaml](config/partlist.yaml) | Pinned rOpenSci standards source and the PSI vocabulary |
 | [prompts/review.md](prompts/review.md), [prompts/adversary_review.md](prompts/adversary_review.md) | Task templates of the two prompts |
 | [skills/qpda-review/](skills/qpda-review/SKILL.md), [skills/qpda-adversary-review/](skills/qpda-adversary-review/SKILL.md) | Instructions inlined into every prompt |
 | [workflow.smk](workflow.smk) | Schedules reviews and adversary reviews |
 
-`qpda sync` renders the guides and the skill references from `config/`; `make check` fails on drift.
+The tables are linked by foreign keys (`part`, `criterion`, `standard`, `feature`), checked on every load, and the viewer shows them under **Tables**. `qpda sync` renders the skill references and the standards pages from them; `make check` fails on drift.
 
 ## Run a review round
 

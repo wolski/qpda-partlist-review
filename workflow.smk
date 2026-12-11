@@ -109,8 +109,7 @@ rule profile:
 rule site:
     input:
         partlist="config/partlist.yaml",
-        parts=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "config/parts").glob("*.yaml")),
-        features=["config/features.tsv", "config/feature_terms.tsv"],
+        tables=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "config").glob("*.tsv")),
         tools=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "tools").glob("*.yaml")),
         reviews=review_targets(ROOT, config),
         adversary=adversary_targets(ROOT, config),

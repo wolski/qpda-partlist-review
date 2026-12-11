@@ -4,6 +4,7 @@ import { catalogFeatures, catalogTerms, queryWords } from '../../viewer/src/qpda
 import { DEFAULT_SORT, partView, sortRows } from '../../viewer/src/qpdac/projections/comparison.ts'
 import { heatmap, levelRange, tiles } from '../../viewer/src/qpdac/projections/overview.ts'
 import { defectGroups, reviewRows } from '../../viewer/src/qpdac/projections/reviews.ts'
+import { configTable, tableLabel, tableRows } from '../../viewer/src/qpdac/projections/tables.ts'
 import { toolList, toolPage } from '../../viewer/src/qpdac/projections/tools.ts'
 import { DATA } from './fixture.mjs'
 
@@ -104,4 +105,11 @@ test('the catalog filters features and terms by every word of the search', () =>
   assert.deepEqual(catalogFeatures(DATA, 'standard', ''), [])
   assert.equal(catalogFeatures(DATA, '', '')[0].features[0].references[0].term.label, 'MedianNormalization')
   assert.deepEqual(catalogTerms(DATA, 'quantiles').map(entry => entry.term.id), ['T2'])
+})
+
+test('a part-list table gives one object per row, keyed by its columns', () => {
+  const criteria = configTable(DATA, 'criteria')
+  assert.equal(tableLabel(criteria), 'criteria.tsv')
+  assert.deepEqual(tableRows(criteria)[2], { part: 'ui', id: 'UI-EXPORT', title: 'Export of settings', status: 'agreed', statement: 'Exported.' })
+  assert.equal(configTable(DATA, 'nowhere'), undefined)
 })
