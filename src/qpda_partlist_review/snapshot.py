@@ -117,7 +117,7 @@ QPDAC, the Quantitative Proteomics Downstream Analysis Comparison, compares down
 - `{EXPORT_FILE}`: the comparison as data: tools, runs, verdicts, features, defects, adversary checks and scores, as `schema/qpdac.schema.json` in the repository describes them
 - `reviews/<tool>/<part>/<harness>-<model>/`: one review run
     - `report.md`: the review
-    - `prompt.md`: the full prompt the run started from, for runs since commit 66aec89; earlier reports quote their prompt in their Prompt section
+    - `prompt.md`: the full prompt the run started from, for runs since commit fe2bbe7; earlier reports quote their prompt in their Prompt section
     - `session.jsonl`: the agent session, with local paths and hosts redacted
     - `run.json`: model, harness version, duration, tokens, prompt check and the repository commit
     - `adversary/<harness>-<model>/`: the second review of this run, with `adversary.md` and the same files
