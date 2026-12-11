@@ -52,6 +52,10 @@ The closest `AGENTS.md` wins. Explicit user instructions override this file.
 - Add parallel manifests, lockfiles, formatters, type checkers, or test runners.
 - Silence a dependency or typing defect instead of fixing its source.
 
+## Planning
+
+- Timing is the maintainer's decision. In design discussions and plans, do not raise deadlines, round schedules or time pressure, and do not tie a design to a date.
+
 ## Workflow
 
 1. Preserve unrelated worktree changes.
