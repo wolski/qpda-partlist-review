@@ -8,7 +8,7 @@ import pytest
 from support import REPO_ROOT, replace_in
 
 
-def test_every_run_gets_the_pi_agent_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_only_pi_runs_get_the_pi_agent_folder_as_an_option(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "path", [str(REPO_ROOT), *sys.path])
     from workflow_helpers import run_args
 
@@ -20,9 +20,7 @@ def test_every_run_gets_the_pi_agent_folder(monkeypatch: pytest.MonkeyPatch) -> 
         ],
     }
     assert run_args(config, "pi-local-qwen-qwen").endswith("--pi-agent-dir /agents/pi")
-    assert run_args(config, "codex-gpt-6-2-sol") == (
-        "--harness codex --model gpt-6.2-sol --pi-agent-dir /agents/pi"
-    )
+    assert run_args(config, "codex-gpt-6-2-sol") == "--harness codex --model gpt-6.2-sol"
 
 
 def test_default_targets_discover_new_tools_and_both_review_outputs(

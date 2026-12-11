@@ -114,9 +114,8 @@ def run_args(config: dict[str, Any], label: str) -> str:
         args += f" --timeout-min {config['timeout_min']}"
     if r.effort:
         args += f" --effort {r.effort}"
-    # Every run gets the pi agent folder: pi runs use its providers, and all runs redact its
-    # provider hosts from what they save.
-    args += f" --pi-agent-dir {Path(config['pi_agent_dir']).expanduser()}"
+    if r.harness == "pi":
+        args += f" --pi-agent-dir {Path(config['pi_agent_dir']).expanduser()}"
     return args
 
 

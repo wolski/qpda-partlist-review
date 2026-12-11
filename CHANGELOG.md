@@ -4,7 +4,7 @@
 
 - `qpda snapshot` writes a review round as one zip for Zenodo: the reviews of the compared tools with prompts, run records and sessions, the export `qpdac.json` and a README. It stops when a run lacks its session or a file names a local model host.
 - `qpda run` no longer replaces a saved session; `--force` does.
-- Every run, not only pi runs, redacts the hosts of the pi providers from its saved report and session; Snakemake passes the pi agent folder to every run.
+- Every run, not only pi runs, redacts the hosts of the pi providers from its saved report and session; the workflow gives every run the grid's pi agent folder.
 - Each run starts from one self-contained prompt, the same for every model reviewing a tool and part: the task, the review skill, the part's criteria and feature rows, the text of only the standards that part cites, and the report template. Runs record it as `prompt.md`, and the prompt check compares the session with it. Adversary prompts add the report, its prompt check, the scope and a digest of the review session's tool calls.
 - `qpda clone` checks out each tool's components once, at their pinned versions; runs get read-only copies in `./src/` and need no network. Agents no longer clone, load skill files or read `./input/`. `qpda prompts` writes every review prompt for reading before a grid.
 - Agent sessions (`session.jsonl`) leave the repository, to be archived on Zenodo per review round. Report pages on the site still link each review's session.

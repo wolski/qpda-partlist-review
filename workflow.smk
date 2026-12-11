@@ -4,6 +4,7 @@
 #   .venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
 # See docs/running.md.
 
+import os
 from pathlib import Path
 
 from workflow_helpers import (
@@ -20,6 +21,11 @@ configfile: "config/review-grid.yaml"
 
 ROOT = Path(workflow.basedir)
 QPDA = ".venv/bin/qpda"
+
+# Every run redacts the hosts of the pi providers it finds in the pi agent folder. pi runs get
+# the folder as --pi-agent-dir; the others read it from here. An option in their params would
+# make Snakemake rerun every finished Codex and Claude Code run.
+os.environ["PI_CODING_AGENT_DIR"] = str(Path(config["pi_agent_dir"]).expanduser())
 
 wildcard_constraints:
     tool="[a-z0-9_]+",

@@ -142,7 +142,7 @@ Codex runs with `HOME` set to a directory that holds only `.codex/auth.json`, a 
 
 `qpda check-prompt <run dir>` compares the first user message of the session with the run's `prompt.md`. Runs from before prompts were recorded have none and cannot be checked; adversary reviews therefore go to newer runs only. `qpda run` does this itself and writes the result to `run.json`.
 
-Redaction replaces the run directory, the home directory and the local folder of this repository with `<run-dir>`, `<home>` and `<repository>`. Every run replaces the hosts of the pi providers, from the pi agent folder, with `<pi-provider-host>`. For Codex it also replaces the account and user ids in the session metadata.
+Redaction replaces the run directory, the home directory and the local folder of this repository with `<run-dir>`, `<home>` and `<repository>`. Every run replaces the hosts of the pi providers, from the pi agent folder (`--pi-agent-dir`, else `$PI_CODING_AGENT_DIR`, else `~/.pi/agent`; the workflow sets the variable from `pi_agent_dir` in the grid), with `<pi-provider-host>`. For Codex it also replaces the account and user ids in the session metadata.
 
 `qpda export` gathers the part list, the active tool entries and every review the comparison shows into one JSON file, `qpdac.json`, in the structure of `schema/qpdac.schema.json`. It also computes the scores, so the viewer and any other reader show the same numbers.
 
