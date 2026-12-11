@@ -32,9 +32,6 @@ SCHEMA_FILE = "config/schema.sql"
 CONFIG_DIR = "config"
 """Folder of the part-list tables, relative to the repository root."""
 
-ROPENSCI = "rOpenSci"
-"""Source of a standard from the rOpenSci statistical software standards."""
-
 
 @dataclass(frozen=True)
 class Table:
@@ -47,39 +44,25 @@ class Table:
 
 
 @dataclass(frozen=True)
-class Family:
-    """A family of QPDA's own standards, e.g. provenance."""
-
-    code: str
-    title: str
-    description: str
-    status: str
-    """``agreed`` or ``candidate``: still under discussion."""
-    references: tuple[str, ...]
-
-
-@dataclass(frozen=True)
 class Standard:
-    """One standard a review judges with Y, N or NA.
+    """One standard a review judges with Y, N or NA; its text is at ``location``.
 
-    An rOpenSci standard's text is in our pinned copy of the book, at ``location``, e.g.
-    ``standards/general.md#L60``; a QPDA standard's text is its ``statement``, ``why``,
-    ``typical_fail`` and ``references``.
+    rOpenSci standards are in our pinned copy of their book, e.g. ``standards/general.md#L60``;
+    QPDA's own are in ``config/qpda-standards.md``, written in the same structure.
     """
 
     code: str
     source: str
     label: str
-    location: str | None
-    family: str | None
-    statement: str | None
-    why: str | None
-    typical_fail: str | None
-    references: tuple[str, ...]
+    location: str
 
-    def is_ropensci(self) -> bool:
-        """Return whether the standard comes from the rOpenSci statistical software standards."""
-        return self.source == ROPENSCI
+    def path(self) -> str:
+        """Return the file of the standard's text, relative to the repository root."""
+        return self.location.split("#", 1)[0]
+
+    def line(self) -> int:
+        """Return the line of the standard's entry in its file."""
+        return int(self.location.rsplit("#L", 1)[1])
 
 
 @dataclass(frozen=True)
@@ -140,7 +123,6 @@ class Partlist:
 
     standards_source: StandardsSource
     parts: tuple[Part, ...]
-    families: tuple[Family, ...]
     standards: tuple[Standard, ...]
     tables: tuple[Table, ...]
     """Every table as its file holds it, in the order of ``SCHEMA_FILE``."""
@@ -222,16 +204,9 @@ def load_partlist(root: Path) -> Partlist:
         )
         for row, _ in rows["parts"]
     )
-    families = tuple(
-        Family(
-            row["code"], row["title"], row["description"], row["status"], _list(row["references"])
-        )
-        for row, _ in rows["families"]
-    )
     return Partlist(
         standards_source=standards_source,
         parts=parts,
-        families=families,
         standards=tuple(standards.values()),
         tables=tables,
         vocabularies=tuple(vocabularies.values()),
@@ -313,17 +288,7 @@ def _list(cell: str) -> tuple[str, ...]:
 
 
 def _standard(row: dict[str, str]) -> Standard:
-    return Standard(
-        code=row["code"],
-        source=row["source"],
-        label=row["label"],
-        location=row["location"] or None,
-        family=row["family"] or None,
-        statement=row["statement"] or None,
-        why=row["why"] or None,
-        typical_fail=row["typical_fail"] or None,
-        references=_list(row["references"]),
-    )
+    return Standard(row["code"], row["source"], row["label"], row["location"])
 
 
 def _features(

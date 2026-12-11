@@ -1,4 +1,4 @@
-import type { Export, Family, Feature, FeatureClass, Finding, Model, Part, Run, Standard, Tool, VerdictValue } from '../types.js'
+import type { Export, Feature, FeatureClass, Finding, Model, Part, Run, Standard, Tool, VerdictValue } from '../types.js'
 import { scoreCell } from './overview.js'
 import type { Cell } from './overview.js'
 
@@ -21,10 +21,7 @@ export interface Reason { tool: Tool; model: Model; verdict: VerdictValue; dispu
 /** One tool's row of the standards table: its share of Y in the part, and per standard one mark per model. */
 export interface ToolRow { tool: Tool; overall: Cell; cells: Mark[][] }
 
-/** A standard of the part with its family, for QPDA's own; null for rOpenSci's. */
-export interface PartStandard { standard: Standard; family: Family | null }
-
-export interface StandardReasons { standard: PartStandard; reasons: Reason[] }
+export interface StandardReasons { standard: Standard; reasons: Reason[] }
 
 /** The column the standards table is ordered by: `tool`, `overall`, or a standard code. */
 export interface Sort { key: string; descending: boolean }
@@ -51,7 +48,7 @@ export interface PartView {
   excluded: Tool[]
   /** Models with at least one review of the part, in export order. */
   models: Model[]
-  standards: PartStandard[]
+  standards: Standard[]
   /** One row per tool, in export order; order them with {@link sortRows}. */
   rows: ToolRow[]
   reasons: StandardReasons[]
@@ -70,12 +67,12 @@ function featureMark (model: Model, run: Run | undefined, label: string): Featur
   return { kind: finding.status, model, report: run.report, note: finding.note }
 }
 
-/** The standards `part` is judged on, in review order, each with its family if it is QPDA's own. */
-export function partStandards (data: Export, part: Part): PartStandard[] {
+/** The standards `part` is judged on, in review order. */
+export function partStandards (data: Export, part: Part): Standard[] {
   return part.standards.map(code => {
     const standard = data.standards.find(item => item.code === code)
     if (!standard) throw new Error(`No standard ${code}`)
-    return { standard, family: data.families.find(family => family.code === standard.family) ?? null }
+    return standard
   })
 }
 
@@ -94,7 +91,7 @@ export function partView (data: Export, partId: string): PartView {
   const rows = tools.map(tool => ({
     tool,
     overall: scoreCell(overall.get(tool.id)),
-    cells: standards.map(({ standard }) => models.map((model): Mark => {
+    cells: standards.map(standard => models.map((model): Mark => {
       const run = runOf(tool, model)
       const verdict = run?.verdicts.find(item => item.standard === standard.code)
       if (!run || !verdict) return { kind: 'missing', model }
@@ -105,7 +102,7 @@ export function partView (data: Export, partId: string): PartView {
     standard,
     reasons: tools.flatMap(tool => models.flatMap(model => {
       const run = runOf(tool, model)
-      const verdict = run?.verdicts.find(item => item.standard === standard.standard.code)
+      const verdict = run?.verdicts.find(item => item.standard === standard.code)
       return run && verdict ? [{ tool, model, verdict: verdict.verdict, disputed: verdict.disputed, reason: verdict.reason, report: run.report }] : []
     }))
   }))
@@ -150,11 +147,11 @@ function share (row: ToolRow, column: number | null): number | null {
 
 /** The rows ordered by `sort`: tools by name, or by share of Y overall or for one standard.
  * Rows without a share come last either way; ties keep alphabetical order. */
-export function sortRows (rows: ToolRow[], standards: PartStandard[], sort: Sort): ToolRow[] {
+export function sortRows (rows: ToolRow[], standards: Standard[], sort: Sort): ToolRow[] {
   const byName = (a: ToolRow, b: ToolRow): number => a.tool.title.localeCompare(b.tool.title, 'en', { sensitivity: 'base' })
   const direction = sort.descending ? -1 : 1
   if (sort.key === 'tool') return [...rows].sort((a, b) => direction * byName(a, b))
-  const column = sort.key === 'overall' ? null : standards.findIndex(item => item.standard.code === sort.key)
+  const column = sort.key === 'overall' ? null : standards.findIndex(item => item.code === sort.key)
   if (column === -1) throw new Error(`No standard ${sort.key}`)
   return [...rows].sort((a, b) => {
     const [x, y] = [share(a, column), share(b, column)]

@@ -1,49 +1,49 @@
-code	source	label	location	family	statement	why	typical_fail	references
-G1.0	rOpenSci	Primary reference	standards/general.md#L60					
-G1.3	rOpenSci	Statistical terminology	standards/general.md#L110					
-G1.5	rOpenSci	Code for published performance claims	standards/general.md#L147					
-G2.0	rOpenSci	Input lengths	standards/general.md#L180					
-G2.1	rOpenSci	Input types	standards/general.md#L185					
-G2.9	rOpenSci	Diagnostics for type conversions	standards/general.md#L284					
-G2.13	rOpenSci	Checks for missing data	standards/general.md#L374					
-G2.14	rOpenSci	Options for handling missing data	standards/general.md#L377					
-G2.14a	rOpenSci	Error on missing data	standards/general.md#L380					
-G2.14b	rOpenSci	Ignore missing data with a warning	standards/general.md#L381					
-G2.14c	rOpenSci	Impute missing values	standards/general.md#L383					
-G2.15	rOpenSci	Missing values in calls to other routines	standards/general.md#L385					
-G2.16	rOpenSci	Handling undefined values	standards/general.md#L391					
-G4.0	rOpenSci	Output file suffixes	standards/general.md#L441					
-G5.4	rOpenSci	Correctness tests	standards/general.md#L484					
-G5.5	rOpenSci	Fixed random seeds in tests	standards/general.md#L502					
-G5.6	rOpenSci	Parameter recovery tests	standards/general.md#L503					
-G5.8a	rOpenSci	Zero-length data	standards/general.md#L529					
-G5.8c	rOpenSci	All-missing or constant fields	standards/general.md#L532					
-G5.10	rOpenSci	Running extended tests	standards/general.md#L553					
-G5.12	rOpenSci	Requirements for extended tests	standards/general.md#L568					
-EA2.1	rOpenSci	Unique index values	standards/eda.md#L120					
-EA4.0	rOpenSci	Consistent return types	standards/eda.md#L217					
-EA6.0	rOpenSci	Tests of return values	standards/eda.md#L293					
-RE1.0	rOpenSci	Formula interface	standards/regression.md#L77					
-RE1.4	rOpenSci	Input assumptions and their violations	standards/regression.md#L109					
-RE4.2	rOpenSci	Model coefficients	standards/regression.md#L189					
-RE4.3	rOpenSci	Coefficient confidence intervals	standards/regression.md#L190					
-RE4.4	rOpenSci	Model specification	standards/regression.md#L192					
-RE4.5	rOpenSci	Number of observations	standards/regression.md#L194					
-RE7.0	rOpenSci	Exact relationships among predictors	standards/regression.md#L299					
-RE7.1	rOpenSci	Exact predictor–response relationships	standards/regression.md#L303					
-IO-PRV-SOURCE	QPDA	Recorded input provenance		PRV	The source software, its version and the input files are recorded with the imported data.	The same column name means different things in different software versions, for instance raw or already normalised intensities. Only the source and its version tell the reader which.	The imported table keeps the numbers but drops the software name, version and file names.	
-FLT-UNB-LABELS	QPDA	Filtering without group labels, or with their effect accounted for		UNB	Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering).	A filter such as "detected in at least one group" keeps features whose groups already differ, so the test runs on a selected sample. A filter only leaves the error rate intact when its statistic is independent of the test statistic under the null hypothesis.	A per-group detection filter, with no word on what it does to the test.	Bourgon, Gentleman and Huber (2010), independent filtering. doi:10.1073/pnas.0914005107
-FLT-PRV-RECORD	QPDA	Record of filtered data		PRV	Every removed value, feature or sample is recorded with the rule that removed it and can be recovered.	Rows removed without a record change the number of tests and can hide the protein a reader is looking for. A record lets them see what went and bring it back.	Rows dropped in place, with the rule visible only in the code.	
-NRM-PRV-RAW	QPDA	Retention of unnormalised values		PRV	Unnormalised values are kept alongside normalised ones.	Checking a normalisation, or trying another one, needs the values before it.	The input matrix overwritten by the normalised one.	
-MIS-UNB-LABELS	QPDA	Imputation without group labels, or with their effect accounted for		UNB	Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated).	Imputing from a group's own values narrows that group's spread and lets invented values pass as measurements, which inflates test statistics. Which imputation fits depends on why values are missing.	Group-wise imputation whose values enter the test as if observed, neither flagged, down-weighted nor carrying their uncertainty.	Lazar et al. (2016), missing-value mechanisms and imputation in label-free proteomics. doi:10.1021/acs.jproteome.5b00981
-MIS-PRV-MARK	QPDA	Identification of imputed values		PRV	Each value in the output is marked as observed or imputed.	In a matrix an imputed value looks like a measured one. Unmarked, it gets reported, plotted and tested as a measurement.	A completed matrix with no mask of which values were imputed.	
-TEC-UNB-BIOLOGY	QPDA	Preservation of biological differences		UNB	Correction protects biological differences, and where a corrected matrix feeds a test, the degrees of freedom used by the correction are accounted for (or batch is a model term instead).	Batch correction that keeps the group differences estimates them first. When groups are unevenly spread over batches, the corrected matrix then overstates the confidence of any later test, because the degrees of freedom spent on the correction are forgotten. Modelling batch as a term in the test avoids this.	A corrected matrix passed to a t-test or linear model with no adjustment of the degrees of freedom.	Nygaard, Rødland and Hovig (2016). doi:10.1093/biostatistics/kxv027
-TEC-PRV-RAW	QPDA	Retention of uncorrected values		PRV	Uncorrected values are kept alongside corrected ones.	As for normalisation, judging or redoing a correction needs the values before it.	The corrected matrix replaces the input.	
-SUM-PRV-LINK	QPDA	Traceability of protein summaries		PRV	Each protein value keeps the link to the precursors or peptides that produced it.	A protein value from one peptide is not the same evidence as one from twenty, and shared peptides tie proteins together. Without the link a reader cannot tell.	A protein table with no peptide identifiers or counts behind each value.	
-DEA-UNB-MULTIPLE	QPDA	Controlled multiple testing and documented influence of imputation		UNB	Multiple testing is controlled and documented, and the influence of imputed values on test statistics is documented.	An experiment tests thousands of proteins, so unadjusted p-values produce false discoveries by the hundred. Imputed values add precision that was never measured.	P-values without false discovery rate control, or imputed values counted as observations with no note on their effect.	Benjamini and Hochberg (1995), the false discovery rate. doi:10.1111/j.2517-6161.1995.tb02031.x
-DEA-PRV-INPUT	QPDA	Traceability of model results		PRV	Each result links to the model, the contrast and the input values that produced it.	A fold change can only be checked or repeated with the model, the contrast and the values that went in.	A results table without the contrast definition or the model formula.	
-DEA-UNC-REPORT	QPDA	Calibrated and reported uncertainty		UNC	Reported uncertainty (standard errors, degrees of freedom, confidence intervals) is calibrated and documented, not only p-values.	A p-value says nothing about the size of an effect or how precisely it is known. Standard errors, degrees of freedom and confidence intervals do, provided they are calibrated.	Results reduced to p-values or q-values and fold changes.	Wasserstein and Lazar (2016), the ASA statement on p-values. doi:10.1080/00031305.2016.1154108
-TRN-PRV-VALUE	QPDA	Recorded history of each value		PRV	The output records each value's history (observed, filtered, imputed).	Downstream users weigh or exclude values by what happened to them: observed, filtered or imputed. That needs the history per value, not per table.	Only the final matrix is returned.	
-TRN-PRV-STEP	QPDA	Record of processing steps		PRV	Each processing step and its parameters are recorded with the output.	A result is reviewable when the steps and parameters that produced it travel with it.	Parameters printed to the console or a log that is not part of the output.	
-WRK-REP-RECORD	QPDA	Record of versions, parameters and seeds		REP	Tool version, parameters and random seeds are recorded with the results.	The same input gives different output under another version, parameter or random seed.	Results with no tool version or seed attached.	
-UI-REP-EXPORT	QPDA	Reuse of interface settings		REP	Settings chosen in the interface are recorded with the results and can be rerun without the interface.	Choices made by clicking are lost unless the interface writes them out in a form that reruns without it.	An interactive app whose settings exist only in the session.	
+code	source	label	location
+G1.0	rOpenSci	Primary reference	standards/general.md#L60
+G1.3	rOpenSci	Statistical terminology	standards/general.md#L110
+G1.5	rOpenSci	Code for published performance claims	standards/general.md#L147
+G2.0	rOpenSci	Input lengths	standards/general.md#L180
+G2.1	rOpenSci	Input types	standards/general.md#L185
+G2.9	rOpenSci	Diagnostics for type conversions	standards/general.md#L284
+G2.13	rOpenSci	Checks for missing data	standards/general.md#L374
+G2.14	rOpenSci	Options for handling missing data	standards/general.md#L377
+G2.14a	rOpenSci	Error on missing data	standards/general.md#L380
+G2.14b	rOpenSci	Ignore missing data with a warning	standards/general.md#L381
+G2.14c	rOpenSci	Impute missing values	standards/general.md#L383
+G2.15	rOpenSci	Missing values in calls to other routines	standards/general.md#L385
+G2.16	rOpenSci	Handling undefined values	standards/general.md#L391
+G4.0	rOpenSci	Output file suffixes	standards/general.md#L441
+G5.4	rOpenSci	Correctness tests	standards/general.md#L484
+G5.5	rOpenSci	Fixed random seeds in tests	standards/general.md#L502
+G5.6	rOpenSci	Parameter recovery tests	standards/general.md#L503
+G5.8a	rOpenSci	Zero-length data	standards/general.md#L529
+G5.8c	rOpenSci	All-missing or constant fields	standards/general.md#L532
+G5.10	rOpenSci	Running extended tests	standards/general.md#L553
+G5.12	rOpenSci	Requirements for extended tests	standards/general.md#L568
+EA2.1	rOpenSci	Unique index values	standards/eda.md#L120
+EA4.0	rOpenSci	Consistent return types	standards/eda.md#L217
+EA6.0	rOpenSci	Tests of return values	standards/eda.md#L293
+RE1.0	rOpenSci	Formula interface	standards/regression.md#L77
+RE1.4	rOpenSci	Input assumptions and their violations	standards/regression.md#L109
+RE4.2	rOpenSci	Model coefficients	standards/regression.md#L189
+RE4.3	rOpenSci	Coefficient confidence intervals	standards/regression.md#L190
+RE4.4	rOpenSci	Model specification	standards/regression.md#L192
+RE4.5	rOpenSci	Number of observations	standards/regression.md#L194
+RE7.0	rOpenSci	Exact relationships among predictors	standards/regression.md#L299
+RE7.1	rOpenSci	Exact predictor–response relationships	standards/regression.md#L303
+IO-PRV-SOURCE	QPDA	Recorded input provenance	config/qpda-standards.md#L32
+FLT-UNB-LABELS	QPDA	Filtering without group labels, or with their effect accounted for	config/qpda-standards.md#L9
+FLT-PRV-RECORD	QPDA	Record of filtered data	config/qpda-standards.md#L35
+NRM-PRV-RAW	QPDA	Retention of unnormalised values	config/qpda-standards.md#L38
+MIS-UNB-LABELS	QPDA	Imputation without group labels, or with their effect accounted for	config/qpda-standards.md#L13
+MIS-PRV-MARK	QPDA	Identification of imputed values	config/qpda-standards.md#L41
+TEC-UNB-BIOLOGY	QPDA	Preservation of biological differences	config/qpda-standards.md#L17
+TEC-PRV-RAW	QPDA	Retention of uncorrected values	config/qpda-standards.md#L44
+SUM-PRV-LINK	QPDA	Traceability of protein summaries	config/qpda-standards.md#L47
+DEA-UNB-MULTIPLE	QPDA	Controlled multiple testing and documented influence of imputation	config/qpda-standards.md#L21
+DEA-PRV-INPUT	QPDA	Traceability of model results	config/qpda-standards.md#L50
+DEA-UNC-REPORT	QPDA	Calibrated and reported uncertainty	config/qpda-standards.md#L77
+TRN-PRV-VALUE	QPDA	Recorded history of each value	config/qpda-standards.md#L53
+TRN-PRV-STEP	QPDA	Record of processing steps	config/qpda-standards.md#L56
+WRK-REP-RECORD	QPDA	Record of versions, parameters and seeds	config/qpda-standards.md#L66
+UI-REP-EXPORT	QPDA	Reuse of interface settings	config/qpda-standards.md#L69

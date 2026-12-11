@@ -1,5 +1,0 @@
-code	title	description	status	references
-UNB	Unbiasedness	A step that uses the group labels before the test changes what the test sees. Its p-values and false discovery rates hold only if the tool removes that effect or accounts for it in the test.	agreed	
-PRV	Provenance	A number in a result table is only as useful as one can trace it: where it came from, what removed or replaced it, and which step produced it. Reusable data carries that record with it (FAIR principle R1.2).	agreed	Wilkinson et al. (2016), FAIR principles doi:10.1038/sdata.2016.18; W3C PROV, a model for provenance records https://www.w3.org/TR/prov-overview/
-REP	Reproducibility	A run should be repeatable from what the tool records, without the analyst's memory.	candidate	Sandve et al. (2013), ten simple rules for reproducible computational research. doi:10.1371/journal.pcbi.1003285
-UNC	Uncertainty reporting	Whether estimates come with their uncertainty, not only p-values.	candidate	

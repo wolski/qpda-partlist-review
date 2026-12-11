@@ -107,7 +107,6 @@ def test_tables_hold_the_part_list_files_cell_by_cell(repo: Path) -> None:
     tables = {table["id"]: table for table in _export(repo)["tables"]}
     assert list(tables) == [
         "parts",
-        "families",
         "standards",
         "part_standards",
         "features",
@@ -124,4 +123,4 @@ def test_tables_hold_the_part_list_files_cell_by_cell(repo: Path) -> None:
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 3
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 4

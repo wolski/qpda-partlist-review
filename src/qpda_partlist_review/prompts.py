@@ -1,8 +1,8 @@
 """Rendering of a run's self-contained prompt: the task, then the skill inlined for one part.
 
 The prompt holds everything the agent reads besides the code: the task from ``prompts/``, the
-skill's ``SKILL.md``, the part's section of the part list, the text of the part's rOpenSci
-standards from our pinned copy, and the report template. An adversary prompt adds the reviewed report,
+skill's ``SKILL.md``, the part's section of the part list, the text of each of the part's
+standards, and the report template. An adversary prompt adds the reviewed report,
 its prompt check, the scope to check and a digest of the reviewed session.
 """
 
@@ -18,11 +18,7 @@ from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import Part, load_partlist
 from qpda_partlist_review.reports import REPORT_FILE, load_review
 from qpda_partlist_review.sessions import tool_calls
-from qpda_partlist_review.sync import (
-    STANDARDS_DIR,
-    part_reference,
-    read_standards,
-)
+from qpda_partlist_review.sync import part_reference
 from qpda_partlist_review.tools import load_tool, tool_ids
 
 type PromptKind = Literal["review", "adversary"]
@@ -116,12 +112,11 @@ def render_prompt(
         .replace("{components}", components_block(clones))
     )
     skill = root / SKILLS_DIR / SKILL_NAMES[kind]
-    standards = read_standards(root)
     blocks = [
         task.strip(),
         _file("SKILL.md", _without_front_matter(_read(skill / "SKILL.md"))),
-        _file(PARTLIST_REFERENCE, part_reference(part_spec, partlist.families), f' part="{part}"'),
-        *_standards(part_spec, standards),
+        _file(PARTLIST_REFERENCE, part_reference(part_spec), f' part="{part}"'),
+        *_standards(root, part_spec),
         _file(TEMPLATE_FILES[kind], _read(skill / TEMPLATE_FILES[kind])),
     ]
     if reviewed is not None:
@@ -170,26 +165,27 @@ def _without_front_matter(content: str) -> str:
     return content[end + len("\n---\n") :]
 
 
-def _standards(part: Part, standards: dict[str, bytes]) -> list[str]:
+def _standards(root: Path, part: Part) -> list[str]:
     """Return one ``<standard>`` element per cited item, each top-level item once.
 
-    A cited sub-item, such as G2.14a, comes with its whole top-level item, so that its
-    context is kept; further codes cited from the same item are named in ``cited``.
+    Each standard is read from the file and line its location names: rOpenSci's from our
+    pinned copy of their book, QPDA's own from ``config/qpda-standards.md``. A cited sub-item,
+    such as G2.14a, comes with its whole top-level item, so that its context is kept; further
+    codes cited from the same item are named in ``cited``.
     """
-    cited = {s.code: s.location for s in part.standards if s.is_ropensci() and s.location}
+    files: dict[str, list[str]] = {}
     items: dict[tuple[str, int], list[str]] = {}
-    for code in cited:
-        name, line = cited[code].removeprefix(f"{STANDARDS_DIR}/").split("#L")
-        lines = standards[name].decode("utf-8").splitlines()
-        start = _top_level_item(lines, int(line) - 1)
-        items.setdefault((name, start), []).append(code)
+    for standard in part.standards:
+        path = standard.path()
+        if path not in files:
+            files[path] = (root / path).read_text(encoding="utf-8").splitlines()
+        start = _top_level_item(files[path], standard.line() - 1)
+        items.setdefault((path, start), []).append(standard.code)
     blocks: list[str] = []
-    for (name, start), codes in items.items():
-        lines = standards[name].decode("utf-8").splitlines()
-        source = f"{STANDARDS_DIR}/{name}#L{start + 1}"
-        text = "\n".join(_item(lines, start))
+    for (path, start), codes in items.items():
+        text = "\n".join(_item(files[path], start))
         blocks.append(
-            f'<standard cited="{", ".join(codes)}" source="{source}">\n{text}\n</standard>'
+            f'<standard cited="{", ".join(codes)}" source="{path}#L{start + 1}">\n{text}\n</standard>'
         )
     return blocks
 

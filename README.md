@@ -43,9 +43,9 @@ Their reports stay in the review rounds. Moving an entry between the two folders
 | [config/review-grid.yaml](config/review-grid.yaml) | Reviewing models and the order of the adversary ring, tools to review, timeout |
 | [config/parts.tsv](config/parts.tsv) | The ten parts, in display order |
 | [config/schema.sql](config/schema.sql) | Declares every table below: columns, primary and foreign keys, allowed values |
-| [config/standards.tsv](config/standards.tsv) | Every standard a review judges: source (rOpenSci or QPDA), label, its line in our copy of the rOpenSci book, or QPDA's own text |
+| [config/standards.tsv](config/standards.tsv) | Every standard a review judges: source (rOpenSci or QPDA), label, and the line of its text, in our copy of the rOpenSci book or in config/qpda-standards.md |
+| [config/qpda-standards.md](config/qpda-standards.md) | Text of QPDA's own standards, structured like the rOpenSci chapters |
 | [config/part_standards.tsv](config/part_standards.tsv) | Which standards each part is judged on, in review order |
-| [config/families.tsv](config/families.tsv) | Families of QPDA's own standards, agreed or candidate |
 | [config/features.tsv](config/features.tsv) | Feature rows of all parts; [config/feature_terms.tsv](config/feature_terms.tsv) links them to PSI terms |
 | [config/partlist.yaml](config/partlist.yaml) | Pinned rOpenSci standards source and the PSI vocabulary |
 | [prompts/review.md](prompts/review.md), [prompts/adversary_review.md](prompts/adversary_review.md) | Task templates of the two prompts |

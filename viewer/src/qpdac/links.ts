@@ -1,7 +1,7 @@
 // Where the viewer links to: the guides and report pages under docs/, the round zips under
 // rounds/, the rOpenSci standards, and files of this repository on GitHub.
 
-import type { ConfigTable, Standard } from './types.js'
+import type { Standard } from './types.js'
 
 /** Folder of the guides and report pages, relative to the viewer. */
 export const DOCS = 'docs/'
@@ -29,18 +29,10 @@ export function repositoryFile (repository: string, commit: string | null, path:
   return `${repository}/blob/${commit ?? 'main'}/${path}`
 }
 
-/** Where a standard's text is: an rOpenSci standard's line in our copy of the book, e.g.
- * `standards/general.md#L60`, or a QPDA standard's row in the standards table. */
-export function standardSource (repository: string, commit: string | null, tables: ConfigTable[], standard: Standard): string {
-  if (standard.location) {
-    const [path = '', line = ''] = standard.location.split('#')
-    return `${repositoryFile(repository, commit, path)}#${line}`
-  }
-  const table = tables.find(item => item.id === 'standards')
-  if (!table) throw new Error('the export has no standards table')
-  const code = table.columns.indexOf('code')
-  const index = table.rows.findIndex(row => row[code] === standard.code)
-  return `${repositoryFile(repository, commit, table.path)}#L${index + 2}`
+/** Where a standard's text is: its line in this repository, e.g. `standards/general.md#L60`. */
+export function standardSource (repository: string, commit: string | null, standard: Standard): string {
+  const [path = '', line = ''] = standard.location.split('#')
+  return `${repositoryFile(repository, commit, path)}#${line}`
 }
 
 /** A repository URL without a trailing slash or `.git`. */

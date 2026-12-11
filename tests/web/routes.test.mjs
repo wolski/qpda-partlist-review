@@ -38,10 +38,9 @@ test('links lead to report pages, guides and standards', () => {
   assert.equal(repositoryUrl('https://github.com/x/y.git/'), 'https://github.com/x/y')
 })
 
-test('a standard links to its text: an rOpenSci line in our copy, a QPDA row of the standards table', () => {
-  const tables = [{ id: 'standards', path: 'config/standards.tsv', columns: ['code', 'source'], rows: [['G1.0', 'rOpenSci'], ['IO-PRV-SOURCE', 'QPDA']] }]
-  const g10 = { code: 'G1.0', source: 'rOpenSci', label: 'Primary reference', location: 'standards/general.md#L60', family: null, statement: null, why: null, typical_fail: null, references: [] }
-  const own = { ...g10, code: 'IO-PRV-SOURCE', source: 'QPDA', location: null, family: 'PRV' }
-  assert.equal(standardSource('https://github.com/x/y', 'abc123', tables, g10), 'https://github.com/x/y/blob/abc123/standards/general.md#L60')
-  assert.equal(standardSource('https://github.com/x/y', 'abc123', tables, own), 'https://github.com/x/y/blob/abc123/config/standards.tsv#L3')
+test('a standard links to its line: rOpenSci\'s in our copy of the book, QPDA\'s in config/qpda-standards.md', () => {
+  const g10 = { code: 'G1.0', source: 'rOpenSci', label: 'Primary reference', location: 'standards/general.md#L60' }
+  const own = { code: 'IO-PRV-SOURCE', source: 'QPDA', label: 'Source of each value', location: 'config/qpda-standards.md#L32' }
+  assert.equal(standardSource('https://github.com/x/y', 'abc123', g10), 'https://github.com/x/y/blob/abc123/standards/general.md#L60')
+  assert.equal(standardSource('https://github.com/x/y', 'abc123', own), 'https://github.com/x/y/blob/abc123/config/qpda-standards.md#L32')
 })

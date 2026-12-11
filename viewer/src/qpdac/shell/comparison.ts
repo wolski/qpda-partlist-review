@@ -3,10 +3,10 @@ import type { TemplateResult } from '../../shared/lit.js'
 import { reportPage, standardSource } from '../links.js'
 import { partView, sortRows, SYMBOLS } from '../projections/comparison.js'
 import { featureClassMark } from '../render/feature-class.js'
-import type { FeatureMark, FeatureRow, Mark, PartStandard, Sort } from '../projections/comparison.js'
+import type { FeatureMark, FeatureRow, Mark, Sort } from '../projections/comparison.js'
 import type { Cell } from '../projections/overview.js'
 import { routeHash } from '../routes.js'
-import type { Export, Tool } from '../types.js'
+import type { Export, Standard, Tool } from '../types.js'
 
 const DISPUTED = '†'
 
@@ -60,12 +60,10 @@ function featureTable (heading: string, rows: FeatureRow[], tools: Tool[], chose
   `
 }
 
-/** A standard's code, linked to its text, with its source: rOpenSci, or QPDA's family. */
-function standardTag (data: Export, item: PartStandard): TemplateResult {
-  const { standard, family } = item
-  const source = family ? `QPDA ${family.title.toLowerCase()}${family.status === 'candidate' ? ', candidate' : ''}` : standard.source
-  return html`<a href=${standardSource(data.repository, data.build.commit, data.tables, standard)} target="_blank" rel="noopener"
-    >${standard.code}</a> · ${source}`
+/** A standard's code, linked to its text, with its source. */
+function standardTag (data: Export, standard: Standard): TemplateResult {
+  return html`<a href=${standardSource(data.repository, data.build.commit, standard)} target="_blank" rel="noopener"
+    >${standard.code}</a> · ${standard.source}`
 }
 
 /** One part: its standards and features across the tools, one answer per model in each cell. */
@@ -112,10 +110,10 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
             <tr>
               ${sortHeading('Tool', 'tool', sort, order)}
               ${sortHeading('Overall', 'overall', sort, order)}
-              ${view.standards.map(item => sortHeading(item.standard.label, item.standard.code, sort, order, html`
-                <button class="reasons-toggle" aria-expanded=${String(open.has(item.standard.code))} @click=${() => { toggle(item.standard.code) }}
+              ${view.standards.map(standard => sortHeading(standard.label, standard.code, sort, order, html`
+                <button class="reasons-toggle" aria-expanded=${String(open.has(standard.code))} @click=${() => { toggle(standard.code) }}
                   title="Show the reasons">reasons</button>
-                <small>${standardTag(data, item)}</small>`))}
+                <small>${standardTag(data, standard)}</small>`))}
             </tr>
           </thead>
           <tbody>
@@ -128,11 +126,10 @@ export function comparisonView (data: Export, partId: string, chosen: string | n
           </tbody>
         </table>
       </div>
-      ${view.reasons.filter(item => open.has(item.standard.standard.code)).map(item => html`
+      ${view.reasons.filter(item => open.has(item.standard.code)).map(item => html`
         <section class="reasons">
-          <h4>${item.standard.standard.label} <small>${standardTag(data, item.standard)}</small>
-            <button class="reasons-toggle" aria-expanded="true" @click=${() => { toggle(item.standard.standard.code) }}>hide</button></h4>
-          ${item.standard.standard.statement ? html`<p class="statement">${item.standard.standard.statement}</p>` : nothing}
+          <h4>${item.standard.label} <small>${standardTag(data, item.standard)}</small>
+            <button class="reasons-toggle" aria-expanded="true" @click=${() => { toggle(item.standard.code) }}>hide</button></h4>
           <ul>${rows.flatMap(row => item.reasons.filter(reason => reason.tool.id === row.tool.id)).map(reason => html`<li>
             <strong>${reason.tool.title}</strong>, <a href=${reportPage(reason.report)} target="_blank">${reason.model.short}</a>:
             ${reason.verdict}${reason.disputed ? DISPUTED : ''} ${reason.reason}</li>`)}</ul>

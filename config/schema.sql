@@ -14,34 +14,14 @@ CREATE TABLE parts (
   covers TEXT NOT NULL                 -- what the part covers, given to the reviewer
 );
 
--- Families of QPDA's own standards.
-CREATE TABLE families (
-  code TEXT PRIMARY KEY,               -- e.g. PRV; the middle segment of a QPDA standard code
-  title TEXT NOT NULL,                 -- e.g. Provenance
-  description TEXT NOT NULL,           -- what the family judges, and why
-  status TEXT NOT NULL CHECK (status IN ('agreed', 'candidate')),  -- candidate: under discussion
-  "references" TEXT                    -- literature behind the family, separated by semicolons
-);
-
--- Every standard a review judges, each with its own verdict Y, N or NA.
--- rOpenSci standards: their text is in our pinned copy of the book, standards/<chapter>.md, at location.
--- QPDA standards: their text is here, in statement, why, typical_fail and references.
+-- Every standard a review judges, each with its own verdict Y, N or NA. Its text is at location:
+-- rOpenSci's in our pinned copy of their book, standards/<chapter>.md; QPDA's own in
+-- config/qpda-standards.md, written in the same structure. Prompts quote the text from there.
 CREATE TABLE standards (
-  code TEXT PRIMARY KEY,               -- rOpenSci code (G1.0) or QPDA code (FLT-UNB-LABELS)
+  code TEXT PRIMARY KEY,               -- e.g. G1.0 (rOpenSci) or FLT-UNB-LABELS (QPDA)
   source TEXT NOT NULL CHECK (source IN ('rOpenSci', 'QPDA')),
   label TEXT NOT NULL,                 -- short title
-  location TEXT,                       -- rOpenSci: its line in our copy, e.g. standards/general.md#L60; prompts quote it from there
-  family TEXT REFERENCES families (code),  -- QPDA: its family
-  statement TEXT,                      -- QPDA: met when
-  why TEXT,                            -- QPDA: why it matters
-  typical_fail TEXT,                   -- QPDA: what typically earns an N
-  "references" TEXT,                   -- QPDA: literature, separated by semicolons
-  CHECK (
-    (source = 'rOpenSci' AND location IS NOT NULL AND family IS NULL AND statement IS NULL
-      AND why IS NULL AND typical_fail IS NULL AND "references" IS NULL)
-    OR (source = 'QPDA' AND location IS NULL AND family IS NOT NULL AND statement IS NOT NULL
-      AND why IS NOT NULL AND typical_fail IS NOT NULL)
-  )
+  location TEXT NOT NULL               -- the standard's line, e.g. standards/general.md#L60
 );
 
 -- Which standards each part is judged on, in the order of the part's review.

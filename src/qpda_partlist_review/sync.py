@@ -7,7 +7,6 @@ from pathlib import Path
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import (
-    Family,
     Part,
     Partlist,
     Standard,
@@ -21,7 +20,10 @@ SKILLS = ("qpda-review", "qpda-adversary-review")
 STANDARDS_DIR = "standards"
 """Folder of the vendored standards text, at the root and in each skill's references."""
 
-STANDARD_ENTRY = re.compile(r"^\s*- \[\*\*([A-Z]+\d+\.\d+[a-z]*)\*\*\]\{#[^}]+\}")
+QPDA_STANDARDS_FILE = "config/qpda-standards.md"
+"""QPDA's own standards, written in the structure of the vendored rOpenSci chapters."""
+
+STANDARD_ENTRY = re.compile(r"^\s*- \[\*\*([A-Z][A-Z0-9.-]*[a-z]*)\*\*\]\{#[^}]+\}")
 """Start of a standard or sub-standard in the vendored rOpenSci Markdown."""
 
 STANDARDS_URL = "https://stats-devguide.ropensci.org/standards.html"
@@ -33,7 +35,7 @@ STANDARDS_CITATION = (
 )
 """Authors and Zenodo DOI of the rOpenSci Statistical Software Peer Review book."""
 
-STANDARD_ANCHOR = re.compile(r"\[\*\*([A-Z]+\d+\.\d+[a-z]*)\*\*\]\{#([^}]+)\}")
+STANDARD_ANCHOR = re.compile(r"\[\*\*([A-Z][A-Z0-9.-]*[a-z]*)\*\*\]\{#([^}]+)\}")
 """A standard's code with its anchor, as the vendored rOpenSci Markdown writes it."""
 
 HEADING_ID = re.compile(r"^(#+ .*?)\s*\{#[^}]+\}[ \t]*$", re.MULTILINE)
@@ -47,7 +49,7 @@ CHAPTER_LINKS = {
 
 COMMENT = (
     "<!-- Rendered from config/parts.tsv, config/part_standards.tsv, config/standards.tsv, "
-    "config/families.tsv, config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->"
+    "config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->"
 )
 """Maintainer note for generated Markdown."""
 
@@ -108,16 +110,15 @@ def expected_files(root: Path) -> dict[Path, bytes]:
     """Return every file ``sync`` maintains under ``root``, with its expected content."""
     partlist = load_partlist(root)
     standards = read_standards(root)
-    locations = standard_locations(standards)
+    locations = standard_locations(root)
     wrong = [
         f"{standard.code} at {standard.location} (found at {locations.get(standard.code)})"
         for standard in partlist.standards
-        if standard.is_ropensci() and locations.get(standard.code) != standard.location
+        if locations.get(standard.code) != standard.location
     ]
     if wrong:
         raise QpdaError(
-            f"config/standards.tsv: location does not hold the standard in {STANDARDS_DIR}/: "
-            + ", ".join(wrong)
+            "config/standards.tsv: location does not hold the standard: " + ", ".join(wrong)
         )
     reference = _partlist_reference(partlist).encode("utf-8")
     files: dict[Path, bytes] = {}
@@ -128,6 +129,7 @@ def expected_files(root: Path) -> dict[Path, bytes]:
         references = root / "skills" / skill / "references"
         files[references / "partlist.md"] = reference
         files.update({references / STANDARDS_DIR / name: data for name, data in standards.items()})
+        files[references / QPDA_STANDARDS_FILE] = (root / QPDA_STANDARDS_FILE).read_bytes()
     return files
 
 
@@ -163,30 +165,28 @@ def sync(root: Path, check: bool = False) -> list[Path]:
     return sorted(drift + stale)
 
 
-def standard_locations(standards: dict[str, bytes]) -> dict[str, str]:
-    """Return each standard's file and line, e.g. ``G2.0`` → ``standards/general.md#L180``."""
+def standard_locations(root: Path) -> dict[str, str]:
+    """Return each standard's file and line as found in the rOpenSci chapters in ``standards/``
+    and in ``QPDA_STANDARDS_FILE``, e.g. ``G2.0`` → ``standards/general.md#L180``."""
+    paths = [*(f"{STANDARDS_DIR}/{name}" for name in read_standards(root)), QPDA_STANDARDS_FILE]
     locations: dict[str, str] = {}
-    for name, content in standards.items():
-        for number, line in enumerate(content.decode("utf-8").splitlines(), start=1):
+    for path in paths:
+        text = (root / path).read_text(encoding="utf-8")
+        for number, line in enumerate(text.splitlines(), start=1):
             if match := STANDARD_ENTRY.match(line):
-                locations[match[1]] = f"{STANDARDS_DIR}/{name}#L{number}"
+                locations[match[1]] = f"{path}#L{number}"
     return locations
 
 
 def _partlist_reference(partlist: Partlist) -> str:
     lines = ["# Part list", "", COMMENT, ""]
     for part in partlist.parts:
-        lines += [part_reference(part, partlist.families), ""]
+        lines += [part_reference(part), ""]
     return "\n".join(lines)
 
 
-def part_reference(part: Part, families: tuple[Family, ...]) -> str:
-    """Return one part's section of the skills' part list: scope, standards and feature rows.
-
-    Args:
-        part: The part.
-        families: The families of QPDA's own standards, for their titles and status.
-    """
+def part_reference(part: Part) -> str:
+    """Return one part's section of the skills' part list: scope, standards and feature rows."""
     lines = [
         f"## {part.title}",
         "",
@@ -195,7 +195,7 @@ def part_reference(part: Part, families: tuple[Family, ...]) -> str:
         "",
         "### Standards",
         "",
-        *(_standard_line(standard, families) for standard in part.standards),
+        *(_standard_line(standard) for standard in part.standards),
         "",
         "### Feature rows",
         "",
@@ -215,16 +215,7 @@ def part_reference(part: Part, families: tuple[Family, ...]) -> str:
     return "\n".join(lines)
 
 
-def _standard_line(standard: Standard, families: tuple[Family, ...]) -> str:
-    """Return one standard of a part: an rOpenSci one by its location, a QPDA one in full."""
-    if standard.is_ropensci():
-        return f"- `{standard.code}` {standard.label}: rOpenSci, [{standard.location}]({standard.location})."
-    family = next(item for item in families if item.code == standard.family)
-    status = ", candidate" if family.status == "candidate" else ""
-    line = (
-        f"- `{standard.code}` {standard.label}: QPDA, {family.title}{status}. "
-        f"Met when: {standard.statement} Why: {standard.why} Typical N: {standard.typical_fail}"
-    )
-    if standard.references:
-        line += f" References: {'; '.join(standard.references)}."
-    return line
+def _standard_line(standard: Standard) -> str:
+    """Return one standard of a part: code, label, source and where its text is."""
+    location = standard.location
+    return f"- `{standard.code}` {standard.label}: {standard.source}, [{location}]({location})."

@@ -17,8 +17,9 @@ def test_sync_writes_standards_pages_and_skill_references(repo: Path) -> None:
     for skill in SKILLS:
         references = repo / "skills" / skill / "references"
         assert (references / "standards" / "general.md").is_file()
+        assert (references / "config" / "qpda-standards.md").is_file()
         assert (references / "partlist.md").is_file()
-    assert len(written) == 1 + 2 * 2  # one chapter page, two files per skill
+    assert len(written) == 1 + 2 * 3  # one chapter page, three files per skill
     assert sync(repo, check=True) == []
 
 
@@ -34,15 +35,9 @@ def test_both_skills_get_the_same_partlist_reference(repo: Path) -> None:
         "### Standards\n\n"
         "- `G1.0` Primary reference: rOpenSci, [standards/general.md#L3](standards/general.md#L3).\n"
         "- `G1.3` Statistical terminology: rOpenSci, [standards/general.md#L4](standards/general.md#L4).\n"
-        "- `NRM-PRV-RAW` Retention of unnormalised values: QPDA, Provenance. "
-        "Met when: Unnormalised values are kept alongside normalised ones. "
-        "Why: Checking a normalisation needs the values before it. "
-        "Typical N: The input matrix overwritten.\n"
+        "- `NRM-PRV-RAW` Retention of unnormalised values: QPDA, "
+        "[config/qpda-standards.md#L9](config/qpda-standards.md#L9).\n"
     ) in parts
-    assert (
-        "- `UI-REP-EXPORT` Reuse of interface settings: QPDA, Reproducibility, candidate. " in parts
-    )
-    assert "References: doi:10.1080/00031305.2016.1154108." in parts
     assert (
         "### Feature rows\n\n- choice among several normalisation methods\n- median centring\n"
     ) in parts
@@ -57,6 +52,13 @@ def test_sync_requires_each_location_to_hold_its_standard(repo: Path) -> None:
     replace_in(repo / "config/standards.tsv", "general.md#L4", "general.md#L9")
     with pytest.raises(
         QpdaError, match=r"G1\.3 at standards/general\.md#L9 \(found at standards/general\.md#L4\)"
+    ):
+        sync(repo)
+    replace_in(repo / "config/standards.tsv", "general.md#L9", "general.md#L4")
+    replace_in(repo / "config/standards.tsv", "qpda-standards.md#L9", "qpda-standards.md#L10")
+    with pytest.raises(
+        QpdaError,
+        match=r"NRM-PRV-RAW at config/qpda-standards\.md#L10 \(found at config/qpda-standards\.md#L9\)",
     ):
         sync(repo)
 

@@ -36,7 +36,7 @@ const COLUMNS: ColumnDefinition[] = [
 ]
 
 /** Columns of the part-list tables whose cells are sentences: wrapped instead of cut. */
-const PROSE = new Set(['title', 'covers', 'statement', 'description', 'caution'])
+const PROSE = new Set(['title', 'covers', 'description', 'caution'])
 
 async function build (host: HTMLElement, options: Options): Promise<Tabulator> {
   const table = new TabulatorFull(host, { ...DEFAULTS, ...options })

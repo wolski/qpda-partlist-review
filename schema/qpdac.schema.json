@@ -5,9 +5,9 @@
   "description": "The comparison as data, written by `qpda export` and read by the viewer.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "title", "repository", "build", "standards_source", "families", "standards", "parts", "tables", "vocabularies", "models", "tools", "runs", "scores"],
+  "required": ["format", "title", "repository", "build", "standards_source", "standards", "parts", "tables", "vocabularies", "models", "tools", "runs", "scores"],
   "properties": {
-    "format": { "const": 3 },
+    "format": { "const": 4 },
     "title": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
     "build": {
@@ -31,7 +31,6 @@
         "commit": { "type": "string" }
       }
     },
-    "families": { "type": "array", "items": { "$ref": "#/$defs/family" } },
     "standards": { "type": "array", "items": { "$ref": "#/$defs/standard" }, "description": "Every standard a review judges, rOpenSci's and QPDA's own." },
     "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
     "tables": { "type": "array", "items": { "$ref": "#/$defs/table" }, "description": "The part-list tables in config/, as their files hold them." },
@@ -67,31 +66,15 @@
         "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
       }
     },
-    "family": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["code", "title", "description", "status"],
-      "properties": {
-        "code": { "type": "string" },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "status": { "enum": ["agreed", "candidate"] }
-      }
-    },
     "standard": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["code", "source", "label", "location", "family", "statement", "why", "typical_fail", "references"],
+      "required": ["code", "source", "label", "location"],
       "properties": {
         "code": { "type": "string" },
         "source": { "enum": ["rOpenSci", "QPDA"] },
         "label": { "type": "string" },
-        "location": { "$ref": "#/$defs/nullableString", "description": "rOpenSci: its line in our copy, e.g. standards/general.md#L60." },
-        "family": { "$ref": "#/$defs/nullableString" },
-        "statement": { "$ref": "#/$defs/nullableString" },
-        "why": { "$ref": "#/$defs/nullableString" },
-        "typical_fail": { "$ref": "#/$defs/nullableString" },
-        "references": { "type": "array", "items": { "type": "string" } }
+        "location": { "type": "string", "description": "Its line in the repository: rOpenSci's in our copy, e.g. standards/general.md#L60; QPDA's in config/qpda-standards.md." }
       }
     },
     "feature": {

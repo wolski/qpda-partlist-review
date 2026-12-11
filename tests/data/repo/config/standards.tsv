@@ -1,6 +1,6 @@
-code	source	label	location	family	statement	why	typical_fail	references
-G1.0	rOpenSci	Primary reference	standards/general.md#L3					
-G1.3	rOpenSci	Statistical terminology	standards/general.md#L4					
-NRM-PRV-RAW	QPDA	Retention of unnormalised values		PRV	Unnormalised values are kept alongside normalised ones.	Checking a normalisation needs the values before it.	The input matrix overwritten.	
-NRM-UNC-REPORT	QPDA	Calibration and reporting of uncertainty		UNC	Reported uncertainty is calibrated and documented.	A p-value says nothing about precision.	P-values only.	doi:10.1080/00031305.2016.1154108
-UI-REP-EXPORT	QPDA	Reuse of interface settings		REP	Settings chosen in the interface can be rerun without the interface.	Choices made by clicking are lost.	Settings only in the session.	
+code	source	label	location
+G1.0	rOpenSci	Primary reference	standards/general.md#L3
+G1.3	rOpenSci	Statistical terminology	standards/general.md#L4
+NRM-PRV-RAW	QPDA	Retention of unnormalised values	config/qpda-standards.md#L9
+NRM-UNC-REPORT	QPDA	Calibration and reporting of uncertainty	config/qpda-standards.md#L25
+UI-REP-EXPORT	QPDA	Reuse of interface settings	config/qpda-standards.md#L17

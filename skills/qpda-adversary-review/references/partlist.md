@@ -1,6 +1,6 @@
 # Part list
 
-<!-- Rendered from config/parts.tsv, config/part_standards.tsv, config/standards.tsv, config/families.tsv, config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->
+<!-- Rendered from config/parts.tsv, config/part_standards.tsv, config/standards.tsv, config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->
 
 ## IO
 
@@ -16,7 +16,7 @@
 - `EA4.0` Consistent return types: rOpenSci, [standards/eda.md#L217](standards/eda.md#L217).
 - `EA6.0` Tests of return values: rOpenSci, [standards/eda.md#L293](standards/eda.md#L293).
 - `G4.0` Output file suffixes: rOpenSci, [standards/general.md#L441](standards/general.md#L441).
-- `IO-PRV-SOURCE` Recorded input provenance: QPDA, Provenance. Met when: The source software, its version and the input files are recorded with the imported data. Why: The same column name means different things in different software versions, for instance raw or already normalised intensities. Only the source and its version tell the reader which. Typical N: The imported table keeps the numbers but drops the software name, version and file names.
+- `IO-PRV-SOURCE` Recorded input provenance: QPDA, [config/qpda-standards.md#L32](config/qpda-standards.md#L32).
 
 ### Feature rows
 
@@ -62,8 +62,8 @@
 
 - `G1.0` Primary reference: rOpenSci, [standards/general.md#L60](standards/general.md#L60).
 - `G1.3` Statistical terminology: rOpenSci, [standards/general.md#L110](standards/general.md#L110).
-- `FLT-UNB-LABELS` Filtering without group labels, or with their effect accounted for: QPDA, Unbiasedness. Met when: Filters do not use group labels, or where they do (e.g. detection in at least one group), the tool documents the consequence for the test and accounts for it (e.g. independent filtering). Why: A filter such as "detected in at least one group" keeps features whose groups already differ, so the test runs on a selected sample. A filter only leaves the error rate intact when its statistic is independent of the test statistic under the null hypothesis. Typical N: A per-group detection filter, with no word on what it does to the test. References: Bourgon, Gentleman and Huber (2010), independent filtering. doi:10.1073/pnas.0914005107.
-- `FLT-PRV-RECORD` Record of filtered data: QPDA, Provenance. Met when: Every removed value, feature or sample is recorded with the rule that removed it and can be recovered. Why: Rows removed without a record change the number of tests and can hide the protein a reader is looking for. A record lets them see what went and bring it back. Typical N: Rows dropped in place, with the rule visible only in the code.
+- `FLT-UNB-LABELS` Filtering without group labels, or with their effect accounted for: QPDA, [config/qpda-standards.md#L9](config/qpda-standards.md#L9).
+- `FLT-PRV-RECORD` Record of filtered data: QPDA, [config/qpda-standards.md#L35](config/qpda-standards.md#L35).
 - `G5.4` Correctness tests: rOpenSci, [standards/general.md#L484](standards/general.md#L484).
 - `G5.8a` Zero-length data: rOpenSci, [standards/general.md#L529](standards/general.md#L529).
 - `G5.8c` All-missing or constant fields: rOpenSci, [standards/general.md#L532](standards/general.md#L532).
@@ -104,7 +104,7 @@
 
 - `G1.0` Primary reference: rOpenSci, [standards/general.md#L60](standards/general.md#L60).
 - `G1.3` Statistical terminology: rOpenSci, [standards/general.md#L110](standards/general.md#L110).
-- `NRM-PRV-RAW` Retention of unnormalised values: QPDA, Provenance. Met when: Unnormalised values are kept alongside normalised ones. Why: Checking a normalisation, or trying another one, needs the values before it. Typical N: The input matrix overwritten by the normalised one.
+- `NRM-PRV-RAW` Retention of unnormalised values: QPDA, [config/qpda-standards.md#L38](config/qpda-standards.md#L38).
 - `G5.4` Correctness tests: rOpenSci, [standards/general.md#L484](standards/general.md#L484).
 - `G5.5` Fixed random seeds in tests: rOpenSci, [standards/general.md#L502](standards/general.md#L502).
 
@@ -147,8 +147,8 @@
 - `G2.14a` Error on missing data: rOpenSci, [standards/general.md#L380](standards/general.md#L380).
 - `G2.14b` Ignore missing data with a warning: rOpenSci, [standards/general.md#L381](standards/general.md#L381).
 - `G2.14c` Impute missing values: rOpenSci, [standards/general.md#L383](standards/general.md#L383).
-- `MIS-UNB-LABELS` Imputation without group labels, or with their effect accounted for: QPDA, Unbiasedness. Met when: Imputation does not use group labels, or where it does (group-aware imputation), the tool accounts for it in the test (e.g. imputed values flagged, down-weighted or their uncertainty propagated). Why: Imputing from a group's own values narrows that group's spread and lets invented values pass as measurements, which inflates test statistics. Which imputation fits depends on why values are missing. Typical N: Group-wise imputation whose values enter the test as if observed, neither flagged, down-weighted nor carrying their uncertainty. References: Lazar et al. (2016), missing-value mechanisms and imputation in label-free proteomics. doi:10.1021/acs.jproteome.5b00981.
-- `MIS-PRV-MARK` Identification of imputed values: QPDA, Provenance. Met when: Each value in the output is marked as observed or imputed. Why: In a matrix an imputed value looks like a measured one. Unmarked, it gets reported, plotted and tested as a measurement. Typical N: A completed matrix with no mask of which values were imputed.
+- `MIS-UNB-LABELS` Imputation without group labels, or with their effect accounted for: QPDA, [config/qpda-standards.md#L13](config/qpda-standards.md#L13).
+- `MIS-PRV-MARK` Identification of imputed values: QPDA, [config/qpda-standards.md#L41](config/qpda-standards.md#L41).
 - `G5.4` Correctness tests: rOpenSci, [standards/general.md#L484](standards/general.md#L484).
 - `G5.8c` All-missing or constant fields: rOpenSci, [standards/general.md#L532](standards/general.md#L532).
 
@@ -198,8 +198,8 @@
 
 - `G1.0` Primary reference: rOpenSci, [standards/general.md#L60](standards/general.md#L60).
 - `G1.3` Statistical terminology: rOpenSci, [standards/general.md#L110](standards/general.md#L110).
-- `TEC-UNB-BIOLOGY` Preservation of biological differences: QPDA, Unbiasedness. Met when: Correction protects biological differences, and where a corrected matrix feeds a test, the degrees of freedom used by the correction are accounted for (or batch is a model term instead). Why: Batch correction that keeps the group differences estimates them first. When groups are unevenly spread over batches, the corrected matrix then overstates the confidence of any later test, because the degrees of freedom spent on the correction are forgotten. Modelling batch as a term in the test avoids this. Typical N: A corrected matrix passed to a t-test or linear model with no adjustment of the degrees of freedom. References: Nygaard, Rødland and Hovig (2016). doi:10.1093/biostatistics/kxv027.
-- `TEC-PRV-RAW` Retention of uncorrected values: QPDA, Provenance. Met when: Uncorrected values are kept alongside corrected ones. Why: As for normalisation, judging or redoing a correction needs the values before it. Typical N: The corrected matrix replaces the input.
+- `TEC-UNB-BIOLOGY` Preservation of biological differences: QPDA, [config/qpda-standards.md#L17](config/qpda-standards.md#L17).
+- `TEC-PRV-RAW` Retention of uncorrected values: QPDA, [config/qpda-standards.md#L44](config/qpda-standards.md#L44).
 - `G5.4` Correctness tests: rOpenSci, [standards/general.md#L484](standards/general.md#L484).
 - `G5.6` Parameter recovery tests: rOpenSci, [standards/general.md#L503](standards/general.md#L503).
 
@@ -226,7 +226,7 @@
 
 - `G1.0` Primary reference: rOpenSci, [standards/general.md#L60](standards/general.md#L60).
 - `G1.3` Statistical terminology: rOpenSci, [standards/general.md#L110](standards/general.md#L110).
-- `SUM-PRV-LINK` Traceability of protein summaries: QPDA, Provenance. Met when: Each protein value keeps the link to the precursors or peptides that produced it. Why: A protein value from one peptide is not the same evidence as one from twenty, and shared peptides tie proteins together. Without the link a reader cannot tell. Typical N: A protein table with no peptide identifiers or counts behind each value.
+- `SUM-PRV-LINK` Traceability of protein summaries: QPDA, [config/qpda-standards.md#L47](config/qpda-standards.md#L47).
 - `G5.4` Correctness tests: rOpenSci, [standards/general.md#L484](standards/general.md#L484).
 - `G5.8a` Zero-length data: rOpenSci, [standards/general.md#L529](standards/general.md#L529).
 - `G5.8c` All-missing or constant fields: rOpenSci, [standards/general.md#L532](standards/general.md#L532).
@@ -276,12 +276,12 @@
 - `RE4.2` Model coefficients: rOpenSci, [standards/regression.md#L189](standards/regression.md#L189).
 - `RE4.3` Coefficient confidence intervals: rOpenSci, [standards/regression.md#L190](standards/regression.md#L190).
 - `RE4.5` Number of observations: rOpenSci, [standards/regression.md#L194](standards/regression.md#L194).
-- `DEA-UNB-MULTIPLE` Controlled multiple testing and documented influence of imputation: QPDA, Unbiasedness. Met when: Multiple testing is controlled and documented, and the influence of imputed values on test statistics is documented. Why: An experiment tests thousands of proteins, so unadjusted p-values produce false discoveries by the hundred. Imputed values add precision that was never measured. Typical N: P-values without false discovery rate control, or imputed values counted as observations with no note on their effect. References: Benjamini and Hochberg (1995), the false discovery rate. doi:10.1111/j.2517-6161.1995.tb02031.x.
-- `DEA-PRV-INPUT` Traceability of model results: QPDA, Provenance. Met when: Each result links to the model, the contrast and the input values that produced it. Why: A fold change can only be checked or repeated with the model, the contrast and the values that went in. Typical N: A results table without the contrast definition or the model formula.
+- `DEA-UNB-MULTIPLE` Controlled multiple testing and documented influence of imputation: QPDA, [config/qpda-standards.md#L21](config/qpda-standards.md#L21).
+- `DEA-PRV-INPUT` Traceability of model results: QPDA, [config/qpda-standards.md#L50](config/qpda-standards.md#L50).
 - `RE7.0` Exact relationships among predictors: rOpenSci, [standards/regression.md#L299](standards/regression.md#L299).
 - `RE7.1` Exact predictor–response relationships: rOpenSci, [standards/regression.md#L303](standards/regression.md#L303).
 - `G5.6` Parameter recovery tests: rOpenSci, [standards/general.md#L503](standards/general.md#L503).
-- `DEA-UNC-REPORT` Calibrated and reported uncertainty: QPDA, Uncertainty reporting, candidate. Met when: Reported uncertainty (standard errors, degrees of freedom, confidence intervals) is calibrated and documented, not only p-values. Why: A p-value says nothing about the size of an effect or how precisely it is known. Standard errors, degrees of freedom and confidence intervals do, provided they are calibrated. Typical N: Results reduced to p-values or q-values and fold changes. References: Wasserstein and Lazar (2016), the ASA statement on p-values. doi:10.1080/00031305.2016.1154108.
+- `DEA-UNC-REPORT` Calibrated and reported uncertainty: QPDA, [config/qpda-standards.md#L77](config/qpda-standards.md#L77).
 
 ### Feature rows
 
@@ -317,8 +317,8 @@
 
 ### Standards
 
-- `TRN-PRV-VALUE` Recorded history of each value: QPDA, Provenance. Met when: The output records each value's history (observed, filtered, imputed). Why: Downstream users weigh or exclude values by what happened to them: observed, filtered or imputed. That needs the history per value, not per table. Typical N: Only the final matrix is returned.
-- `TRN-PRV-STEP` Record of processing steps: QPDA, Provenance. Met when: Each processing step and its parameters are recorded with the output. Why: A result is reviewable when the steps and parameters that produced it travel with it. Typical N: Parameters printed to the console or a log that is not part of the output.
+- `TRN-PRV-VALUE` Recorded history of each value: QPDA, [config/qpda-standards.md#L53](config/qpda-standards.md#L53).
+- `TRN-PRV-STEP` Record of processing steps: QPDA, [config/qpda-standards.md#L56](config/qpda-standards.md#L56).
 - `G1.5` Code for published performance claims: rOpenSci, [standards/general.md#L147](standards/general.md#L147).
 
 ### Feature rows
@@ -343,7 +343,7 @@
 
 ### Standards
 
-- `WRK-REP-RECORD` Record of versions, parameters and seeds: QPDA, Reproducibility, candidate. Met when: Tool version, parameters and random seeds are recorded with the results. Why: The same input gives different output under another version, parameter or random seed. Typical N: Results with no tool version or seed attached.
+- `WRK-REP-RECORD` Record of versions, parameters and seeds: QPDA, [config/qpda-standards.md#L66](config/qpda-standards.md#L66).
 - `G5.5` Fixed random seeds in tests: rOpenSci, [standards/general.md#L502](standards/general.md#L502).
 - `G5.10` Running extended tests: rOpenSci, [standards/general.md#L553](standards/general.md#L553).
 - `G5.12` Requirements for extended tests: rOpenSci, [standards/general.md#L568](standards/general.md#L568).
@@ -374,7 +374,7 @@
 
 ### Standards
 
-- `UI-REP-EXPORT` Reuse of interface settings: QPDA, Reproducibility, candidate. Met when: Settings chosen in the interface are recorded with the results and can be rerun without the interface. Why: Choices made by clicking are lost unless the interface writes them out in a form that reruns without it. Typical N: An interactive app whose settings exist only in the session.
+- `UI-REP-EXPORT` Reuse of interface settings: QPDA, [config/qpda-standards.md#L69](config/qpda-standards.md#L69).
 
 ### Feature rows
 

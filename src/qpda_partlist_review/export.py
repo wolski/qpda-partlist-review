@@ -27,7 +27,7 @@ from qpda_partlist_review.profile import ComponentProfile, ToolProfile
 from qpda_partlist_review.runner import repository_state
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 3
+EXPORT_FORMAT = 4
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -67,10 +67,6 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
             "repository": partlist.standards_source.repository,
             "commit": partlist.standards_source.commit,
         },
-        "families": [
-            {"code": f.code, "title": f.title, "description": f.description, "status": f.status}
-            for f in partlist.families
-        ],
         "standards": [_standard(standard) for standard in partlist.standards],
         "parts": [_part(part) for part in partlist.parts],
         "tables": [
@@ -111,11 +107,6 @@ def _standard(standard: Standard) -> Json:
         "source": standard.source,
         "label": standard.label,
         "location": standard.location,
-        "family": standard.family,
-        "statement": standard.statement,
-        "why": standard.why,
-        "typical_fail": standard.typical_fail,
-        "references": list(standard.references),
     }
 
 

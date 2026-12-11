@@ -38,8 +38,7 @@ test('a part lists one answer per model in model order, and leaves excluded tool
   const view = partView(DATA, 'normalisation')
   assert.deepEqual(view.tools.map(tool => tool.id), ['alpha', 'beta', 'gamma'])
   assert.deepEqual(view.models.map(model => model.label), ['codex-gpt', 'pi-qwen'])
-  assert.deepEqual(view.standards.map(item => item.standard.code), ['NRM-DOC', 'NRM-TEST'])
-  assert.deepEqual(view.standards.map(item => item.family?.code ?? null), [null, 'PRV'])
+  assert.deepEqual(view.standards.map(standard => standard.code), ['NRM-DOC', 'NRM-TEST'])
   const [alpha, beta, gamma] = view.rows
   const symbols = marks => marks.map(mark => mark.kind === 'verdict' ? mark.symbol : '—')
   assert.deepEqual(alpha.cells.map(symbols), [['Y', 'Y'], ['N', 'Y']])
@@ -111,6 +110,6 @@ test('the catalog filters features and terms by every word of the search', () =>
 test('a part-list table gives one object per row, keyed by its columns', () => {
   const standards = configTable(DATA, 'standards')
   assert.equal(tableLabel(standards), 'standards.tsv')
-  assert.deepEqual(tableRows(standards)[2], { code: 'UI-EXPORT', source: 'QPDA', label: 'Export of settings', location: '', family: 'REP' })
+  assert.deepEqual(tableRows(standards)[2], { code: 'UI-EXPORT', source: 'QPDA', label: 'Export of settings', location: 'config/qpda-standards.md#L14' })
   assert.equal(configTable(DATA, 'nowhere'), undefined)
 })

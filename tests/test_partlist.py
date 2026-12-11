@@ -18,21 +18,15 @@ def test_load_partlist_reads_parts_standards_and_features(repo: Path) -> None:
     normalisation = partlist.part("normalisation")
     assert normalisation.standard_codes() == ("G1.0", "G1.3", "NRM-PRV-RAW", "NRM-UNC-REPORT")
     g10, _, raw, _ = normalisation.standards
-    assert (g10.source, g10.location, g10.statement) == (
-        "rOpenSci",
-        "standards/general.md#L3",
-        None,
-    )
-    assert (raw.source, raw.family, raw.location) == ("QPDA", "PRV", None)
-    assert raw.statement == "Unnormalised values are kept alongside normalised ones."
-    assert [f.code for f in partlist.families if f.status == "candidate"] == ["REP", "UNC"]
+    assert (g10.source, g10.path(), g10.line()) == ("rOpenSci", "standards/general.md", 3)
+    assert (raw.source, raw.path(), raw.line()) == ("QPDA", "config/qpda-standards.md", 9)
+    assert raw.label == "Retention of unnormalised values"
     assert normalisation.features[0].prepaired_row == "Normalisation method choice"
     assert normalisation.features[1].prepaired_row is None
     assert partlist.part("ui").features == ()
     assert partlist.standards_source.files == ("standards/general.Rmd",)
     assert [table.name for table in partlist.tables] == [
         "parts",
-        "families",
         "standards",
         "part_standards",
         "features",
@@ -111,7 +105,6 @@ def test_invalid_feature_class_is_rejected(
             "ui\t\t",
             r"parts\.tsv:3: NOT NULL constraint failed: parts\.title",
         ),
-        ("families.tsv", "\tcandidate\t", "\tproposed\t", "CHECK constraint failed: status IN"),
         (
             "standards.tsv",
             "G1.3\trOpenSci",
@@ -123,13 +116,7 @@ def test_invalid_feature_class_is_rejected(
             "standards.tsv",
             "standards/general.md#L4",
             "",
-            r"standards\.tsv:3: CHECK constraint failed",
-        ),
-        (
-            "standards.tsv",
-            "\tPRV\t",
-            "\tXYZ\t",
-            r"standards\.tsv:4: family 'XYZ' is not in families",
+            r"standards\.tsv:3: NOT NULL constraint failed: standards\.location",
         ),
         (
             "part_standards.tsv",

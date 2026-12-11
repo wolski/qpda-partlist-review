@@ -1,9 +1,7 @@
 // A small export in the structure of schema/qpdac.schema.json: two parts, three tools, two
 // models. beta leaves the UI part out; gamma has no review.
 
-const ropensci = (code, label, location) => ({ code, source: 'rOpenSci', label, location, family: null, statement: null, why: null, typical_fail: null, references: [] })
-
-const qpda = (code, label, family) => ({ code, source: 'QPDA', label, location: null, family, statement: `${label}.`, why: 'Because.', typical_fail: 'Typically.', references: [] })
+const standard = (code, source, label, location) => ({ code, source, label, location })
 
 const verdict = (standard, value, disputed = false) => ({ standard, verdict: value, reason: `${standard} reason`, disputed })
 
@@ -54,19 +52,15 @@ const tool = (id, title, excluded = []) => ({
 })
 
 export const DATA = {
-  format: 3,
+  format: 4,
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },
   standards_source: { url: 'https://stats-devguide.ropensci.org/standards.html', repository: 'r', commit: 'c' },
-  families: [
-    { code: 'PRV', title: 'Provenance', description: 'What the output records.', status: 'agreed' },
-    { code: 'REP', title: 'Reproducibility', description: 'Whether a run can be repeated.', status: 'candidate' }
-  ],
   standards: [
-    ropensci('NRM-DOC', 'Documentation', 'standards/general.md#L60'),
-    qpda('NRM-TEST', 'Tests', 'PRV'),
-    qpda('UI-EXPORT', 'Export of settings', 'REP')
+    standard('NRM-DOC', 'rOpenSci', 'Documentation', 'standards/general.md#L60'),
+    standard('NRM-TEST', 'QPDA', 'Tests', 'config/qpda-standards.md#L9'),
+    standard('UI-EXPORT', 'QPDA', 'Export of settings', 'config/qpda-standards.md#L14')
   ],
   parts: [
     {
@@ -88,7 +82,7 @@ export const DATA = {
   ],
   tables: [
     { id: 'parts', path: 'config/parts.tsv', columns: ['id', 'title', 'short_title', 'covers'], rows: [['normalisation', 'Normalisation', '', 'Scaling samples.'], ['ui', 'UI', '', 'Interactive use.']] },
-    { id: 'standards', path: 'config/standards.tsv', columns: ['code', 'source', 'label', 'location', 'family'], rows: [['NRM-DOC', 'rOpenSci', 'Documentation', 'standards/general.md#L60', ''], ['NRM-TEST', 'QPDA', 'Tests', '', 'PRV'], ['UI-EXPORT', 'QPDA', 'Export of settings', '', 'REP']] }
+    { id: 'standards', path: 'config/standards.tsv', columns: ['code', 'source', 'label', 'location'], rows: [['NRM-DOC', 'rOpenSci', 'Documentation', 'standards/general.md#L60'], ['NRM-TEST', 'QPDA', 'Tests', 'config/qpda-standards.md#L9'], ['UI-EXPORT', 'QPDA', 'Export of settings', 'config/qpda-standards.md#L14']] }
   ],
   vocabularies: [{
     id: 'psi',

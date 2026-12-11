@@ -1,4 +1,0 @@
-code	title	description	status	references
-PRV	Provenance	What the output records about each value and step.	agreed	
-REP	Reproducibility	Whether a run can be repeated from what the tool records.	candidate	
-UNC	Uncertainty reporting	Whether estimates come with their uncertainty.	candidate	

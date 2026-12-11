@@ -5,7 +5,7 @@ description: Adversarially check one qpda-review report. Re-verify each verdict 
 
 # QPDA adversary review
 
-You check **one review report** of one part of one tool and write `adversary.md`. You are not writing a new review: you try to refute the given one. Everything you check against follows this skill in the prompt: `references/partlist.md` holds the part with its standards, each `<standard>` element the text of one of the part's rOpenSci standards, `references/adversary-template.md` the template, then come the reviewed report, its prompt check, the scope and the session digest. Paths such as `src/<name>` and `./adversary.md` are relative to the working directory.
+You check **one review report** of one part of one tool and write `adversary.md`. You are not writing a new review: you try to refute the given one. Everything you check against follows this skill in the prompt: `references/partlist.md` holds the part with its standards, each `<standard>` element the text of one of the part's standards, rOpenSci's or QPDA's own, `references/adversary-template.md` the template, then come the reviewed report, its prompt check, the scope and the session digest. Paths such as `src/<name>` and `./adversary.md` are relative to the working directory.
 
 ## Discipline: a verdict is a hypothesis
 
@@ -41,7 +41,7 @@ Adapted from verify-review-findings: confirm or refute each verdict against the 
 1. **Prompt check.** Read `<prompt-check>` and record `"passed"` or `"failed"`. A failed check is reported in the headline; continue with the other checks.
 2. **Find the code.** Each component is a read-only copy in `./src/<name>`, at the commit the task gives.
 3. **Read the session digest.** List the files the reviewer opened and the commands it ran. Note anything the report claims to have run that the session does not show.
-4. **Check each verdict** in the report's `qpda.verdicts`. Look up each standard in `references/partlist.md`: an rOpenSci one in its `<standard>` element, where `cited` names the codes it holds (read that entry and any applicable subpoints), a QPDA one by its statement, why and typical N. Open every evidence link in `./src/` and apply the discipline above. Outcome: `"confirmed"` or `"disputed"`, with a one-line reason and details.
+4. **Check each verdict** in the report's `qpda.verdicts`. Look up each standard in its `<standard>` element, where `cited` names the codes it holds; read that entry and any applicable subpoints, for a QPDA standard its Why and Typical N. Open every evidence link in `./src/` and apply the discipline above. Outcome: `"confirmed"` or `"disputed"`, with a one-line reason and details.
 5. **Check the features found.** In the report's `qpda.features`, take every entry with status `"found"`, and every entry of `qpda.new_features`. For each, verify that the `implementation` exists at the pinned version, that the `evidence` lines show it, that the `documentation` link describes it, and that it does what the label says. Outcome: `"confirmed"`, `"false claim"`, or `"not checked"` with a reason. For a new feature, check that the label is neutral and compare it with the existing feature rows in the part list. If one covers it, use `"duplicate"` and name that row in the reason. Entries `"not found"` and `"unclear"` are not checked.
 6. **Write `./adversary.md`** exactly per `references/adversary-template.md`. Quote the task, the prompt up to the first `<file>` element, verbatim.
 7. **Self-check against `<scope>` before finishing:**

@@ -43,6 +43,13 @@ def test_review_prompt_holds_the_task_and_the_skill_for_the_part(repo: Path) -> 
     assert (
         '<standard cited="G1.0" source="standards/general.md#L3">\n- [**G1.0**]{#G1_0}'
     ) in prompt
+    assert (
+        '<standard cited="NRM-PRV-RAW" source="config/qpda-standards.md#L9">\n'
+        "- [**NRM-PRV-RAW**]{#NRM-PRV-RAW} *Unnormalised values are kept alongside normalised ones.*\n"
+        "  - Why: Checking a normalisation needs the values before it.\n"
+        "  - Typical N: The input matrix overwritten.\n"
+        "</standard>"
+    ) in prompt
     assert prompt.endswith(
         '<file path="references/report-template.md">\nFixture report-template.\n</file>\n'
     )
@@ -61,8 +68,8 @@ def test_cited_sub_items_come_with_their_top_level_item(repo: Path) -> None:
         "normalisation\tG1.2a\nnormalisation\tG1.2b",
     )
     with (repo / "config/standards.tsv").open("a", encoding="utf-8") as table:
-        table.write("G1.2a\trOpenSci\tFirst\tstandards/general.md#L5\t\t\t\t\t\n")
-        table.write("G1.2b\trOpenSci\tSecond\tstandards/general.md#L6\t\t\t\t\t\n")
+        table.write("G1.2a\trOpenSci\tFirst\tstandards/general.md#L5\n")
+        table.write("G1.2b\trOpenSci\tSecond\tstandards/general.md#L6\n")
     prompt = render_prompt(repo, "review", "alpha", "normalisation")
     assert (
         '<standard cited="G1.2a, G1.2b" source="standards/general.md#L4">\n'

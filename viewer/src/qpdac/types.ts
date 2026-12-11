@@ -6,20 +6,13 @@ export interface Build { commit: string | null; dirty: boolean | null; generated
 /** The pinned rOpenSci statistical software standards; our copy is in standards/ of this repository. */
 export interface StandardsSource { url: string; repository: string; commit: string }
 
-/** A family of QPDA's own standards; candidate ones are still under discussion. */
-export interface Family { code: string; title: string; description: string; status: 'agreed' | 'candidate' }
-
-/** A standard a review judges Y, N or NA: rOpenSci's, at `location` in our copy, or QPDA's own with its text. */
+/** A standard a review judges Y, N or NA, with the line of its text in this repository:
+ * rOpenSci's in our copy of the book, e.g. `standards/general.md#L60`; QPDA's own in `config/qpda-standards.md`. */
 export interface Standard {
   code: string
   source: 'rOpenSci' | 'QPDA'
   label: string
-  location: string | null
-  family: string | null
-  statement: string | null
-  why: string | null
-  typical_fail: string | null
-  references: string[]
+  location: string
 }
 
 export interface TermReference { snapshot: string; id: string; relation: string }
@@ -173,7 +166,6 @@ export interface Export {
   repository: string
   build: Build
   standards_source: StandardsSource
-  families: Family[]
   standards: Standard[]
   parts: Part[]
   tables: ConfigTable[]

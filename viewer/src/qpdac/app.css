@@ -216,7 +216,6 @@ h4 .reasons-toggle { display: inline; margin-left: 0.6em; }
 section.reasons { margin: 10px 0; padding: 8px 12px; border-radius: 4px; background: var(--panel); }
 section.reasons h4 { margin: 0 0 4px; }
 section.reasons ul { margin: 0.3em 0; padding-left: 1.2em; }
-section.reasons .statement { margin: 0.2em 0; font-style: italic; }
 
 .mark { display: inline-block; min-width: 1.6em; margin-right: 0.3em; text-align: center; text-decoration: none; }
 .mark.verdict-met { color: #1a7f37; font-weight: 700; }
