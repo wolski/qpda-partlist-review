@@ -473,6 +473,7 @@ def run(
     execute: bool = True,
     timeout_s: float | None = None,
     effort: str | None = None,
+    force: bool = False,
 ) -> RunResult:
     """Run one review or adversary review in a fresh directory.
 
@@ -507,13 +508,16 @@ def run(
         timeout_s: Seconds after which a running harness is stopped and the run fails; None
             for no limit.
         effort: Claude Code only: effort level, one of ``EFFORTS``; None for the default.
+        force: Replace a run whose session is already saved. Sessions are kept out of git, so
+            without this a run refuses a destination holding ``session.jsonl``.
 
     Returns:
         The run directory, the command, and the destination folder if executed.
 
     Raises:
-        QpdaError: If inputs are missing or invalid, the harness fails or exceeds the time
-            limit, or it writes no valid and complete report.
+        QpdaError: If inputs are missing or invalid, the destination holds a session and
+            ``force`` is false, the harness fails or exceeds the time limit, or it writes no
+            valid and complete report.
     """
     if effort is not None and (harness != "claude-code" or effort not in EFFORTS):
         raise QpdaError(
@@ -531,6 +535,11 @@ def run(
             raise QpdaError("an adversary run needs the checked report (--report)")
         report = report.resolve()
         destination = part_dir / report.parent.name / "adversary" / label
+    if execute and not force and (destination / SESSION_FILE).is_file():
+        raise QpdaError(
+            f"{destination} holds a session, which git does not keep; archive the round with "
+            "`qpda snapshot`, then pass --force to replace it"
+        )
     clones = clone_tool(root, tool, load_tool(root, tool).components_for(part))
     prompt = render_prompt(root, kind, tool, part, None if report is None else report.parent)
     checked = _checked_review(root, report) if report else None
@@ -650,7 +659,12 @@ def _collect(
     for source, target in ((produced, destination / name), (session, destination / SESSION_FILE)):
         shutil.copyfile(source, target)
         redact_file(target, replacements)
+    # Every run can meet a local model's host: a pi run in its errors, an adversary run in the
+    # reviewed session it reads. pi sessions first lose printed provider settings, which are
+    # found by their endpoints, so the host replacement comes last there.
+    endpoints = pi_endpoint_replacements(pi_agent_dir)
+    redact_file(destination / name, endpoints)
     if harness == "pi":
-        endpoints = pi_endpoint_replacements(pi_agent_dir)
-        redact_file(destination / name, endpoints)
         redact_pi_settings(destination / SESSION_FILE, endpoints)
+    else:
+        redact_file(destination / SESSION_FILE, endpoints)

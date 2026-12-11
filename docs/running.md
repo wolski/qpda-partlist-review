@@ -34,7 +34,7 @@ The prompt of a tool and part is the same for every model. The review skill in `
 
 `qpda run` renders the prompt, creates the run directory with the copies of the code, starts the harness, checks the report, redacts local paths and copies the prompt (`prompt.md`), the report, the session and `run.json` to `reviews/<tool>/<part>/<harness>-<model>/`.
 
-Git ignores `session.jsonl`. Keep the sessions on the review machine: the workflow treats a missing session as an unfinished review and runs it again, and adversary reviews read it. The sessions of each review round are to be archived on Zenodo.
+Git ignores `session.jsonl`. Keep the sessions on the review machine: the workflow treats a missing session as an unfinished review and runs it again, and adversary reviews read it. `qpda run` refuses a run folder that already holds a session; `--force` replaces it. Archive the round first (see [Review rounds](#review-rounds)).
 
 A fresh report must answer every criterion and feature row for the part. It must list each component configured for that part in the [tool entry](tool-entry.md) once, with its repository, version and the commit `qpda clone` resolved. The runner checks that each feature link starts with `<repository>/blob/<commit>/` for a validated component before saving the report.
 
@@ -142,9 +142,22 @@ Codex runs with `HOME` set to a directory that holds only `.codex/auth.json`, a 
 
 `qpda check-prompt <run dir>` compares the first user message of the session with the run's `prompt.md`. Runs from before prompts were recorded have none and cannot be checked; adversary reviews therefore go to newer runs only. `qpda run` does this itself and writes the result to `run.json`.
 
-Redaction replaces the run directory, the home directory and the local folder of this repository with `<run-dir>`, `<home>` and `<repository>`. For Codex it also replaces the account and user ids in the session metadata.
+Redaction replaces the run directory, the home directory and the local folder of this repository with `<run-dir>`, `<home>` and `<repository>`. Every run replaces the hosts of the pi providers, from the pi agent folder, with `<pi-provider-host>`. For Codex it also replaces the account and user ids in the session metadata.
 
 `qpda export` gathers the part list, the active tool entries and every review the comparison shows into one JSON file, `qpdac.json`, in the structure of `schema/qpdac.schema.json`. It also computes the scores, so the viewer and any other reader show the same numbers.
+
+## Review rounds
+
+Each round ends with one zip of its reviews, sessions included, as one version of a Zenodo record, and a git tag on the commit holding its reports.
+
+1. Run the round; commit the reports, adversary reviews, prompts and `run.json`
+2. `.venv/bin/qpda snapshot` writes `build/snapshots/qpdac-reviews-<date>.zip`; copy it off the review machine
+3. `git tag round-<date>` and push the tag
+4. Upload the zip to Zenodo as a new version of the record
+
+The zip holds `reviews/<tool>/` for each tool in `tools/`, the export `qpdac.json` and a README with the commit, layout and licence. `qpda snapshot` writes nothing when a run lacks its session or a file names a local model host: an FGCZ compute node (`fgcz-c-*`) or a host of the pi providers.
+
+Snakemake deletes a job's outputs, session included, before it reruns the job with `-f` or `-R`; snapshot the round before forcing a rerun.
 
 ## The site
 

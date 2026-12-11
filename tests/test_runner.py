@@ -263,6 +263,7 @@ def test_review_run_with_fake_claude(
         "normalisation",
         "claude-code",
         "claude-opus-4-1",
+        force=True,
         workdir_base=_linked_base(tmp_path),
     )
     destination = repo / ALPHA_RUN
@@ -299,7 +300,13 @@ def test_run_produces_report_for_part_excluded_from_comparison(
     report.unlink()
 
     result = run(
-        repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path
+        repo,
+        "alpha",
+        "normalisation",
+        "claude-code",
+        "claude-opus-4-1",
+        force=True,
+        workdir_base=tmp_path,
     )
 
     assert result.destination == report.parent
@@ -328,6 +335,7 @@ def test_adversary_run_with_fake_pi(
         "anthropic/claude-sonnet-4-5",
         kind="adversary",
         report=repo / ALPHA_RUN / "report.md",
+        force=True,
         workdir_base=tmp_path,
     )
     destination = repo / ALPHA_ADVERSARY_RUN
@@ -370,6 +378,7 @@ def test_invalid_adversary_is_rejected_before_saving(
             "anthropic/claude-sonnet-4-5",
             kind="adversary",
             report=repo / ALPHA_RUN / "report.md",
+            force=True,
             workdir_base=tmp_path,
         )
     assert not (destination / "adversary.md").exists()
@@ -400,7 +409,13 @@ def test_review_checks_only_component_pins_for_the_part(
     )
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     result = run(
-        repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path
+        repo,
+        "alpha",
+        "normalisation",
+        "claude-code",
+        "claude-opus-4-1",
+        force=True,
+        workdir_base=tmp_path,
     )
     assert result.destination == repo / ALPHA_RUN
 
@@ -416,6 +431,7 @@ def test_run_info_records_a_failed_prompt_check(
         "normalisation",
         "claude-code",
         "claude-opus-4-1",
+        force=True,
         workdir_base=tmp_path,
         harness_version=lambda program: None,
     )
@@ -465,6 +481,7 @@ def test_review_run_with_fake_codex(
         "normalisation",
         "codex",
         "gpt-6.2-sol",
+        force=True,
         workdir_base=_linked_base(tmp_path),
         codex_home=codex_home,
         r_libs_user=lambda: "/me/R/library",
@@ -680,6 +697,7 @@ def test_effort_is_recorded_in_run_json(
         "normalisation",
         "claude-code",
         "claude-opus-4-1",
+        force=True,
         workdir_base=_linked_base(tmp_path),
         effort="medium",
     )
@@ -688,3 +706,45 @@ def test_effort_is_recorded_in_run_json(
     assert info is not None
     assert info.effort == "medium"
     assert info.model_label() == "claude-opus-4-1, effort medium"
+
+
+def test_a_saved_session_is_not_replaced_without_force(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
+    session = (repo / ALPHA_RUN / "session.jsonl").read_bytes()
+    with pytest.raises(QpdaError, match="holds a session, which git does not keep"):
+        run(repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path)
+    assert (repo / ALPHA_RUN / "session.jsonl").read_bytes() == session
+    assert not list(tmp_path.glob("qpda-run-*"))
+
+
+def test_every_run_redacts_the_local_model_hosts(
+    repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    agent_dir = tmp_path / "pi-agent"
+    agent_dir.mkdir()
+    providers = {"local": {"baseUrl": "http://fgcz-c-999.example.org:8000/v1"}}
+    (agent_dir / "models.json").write_text(json.dumps({"providers": providers}), encoding="utf-8")
+    report = tmp_path / "fake-report.md"
+    source = (repo / ALPHA_RUN / "report.md").read_text(encoding="utf-8")
+    report.write_text(source + "\nTimed out at fgcz-c-999.example.org:8000.\n", encoding="utf-8")
+    monkeypatch.setenv("FAKE_REPORT", str(report))
+    monkeypatch.setenv("FAKE_PROMPT", "Reviewed session: fgcz-c-999.example.org:8000 timed out.")
+    monkeypatch.setenv("CODEX_HOME", str(fake_bin / ".codex"))
+    run(
+        repo,
+        "alpha",
+        "normalisation",
+        "codex",
+        "gpt-6.2-sol",
+        workdir_base=tmp_path,
+        codex_home=tmp_path / "codex-home",
+        pi_agent_dir=agent_dir,
+        force=True,
+    )
+    saved = (repo / CODEX_RUN / "report.md").read_text(encoding="utf-8")
+    saved_session = (repo / CODEX_RUN / "session.jsonl").read_text(encoding="utf-8")
+    assert "Timed out at <pi-provider-host>:8000." in saved
+    assert "<pi-provider-host>:8000 timed out" in saved_session
+    assert "fgcz-c-999" not in saved + saved_session

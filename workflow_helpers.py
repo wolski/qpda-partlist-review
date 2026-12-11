@@ -72,9 +72,7 @@ def tool_parts(root: Path, config: dict[str, Any]) -> list[tuple[str, str]]:
     ]
 
 
-def review_targets(
-    root: Path, config: dict[str, Any], *, default_only: bool = False
-) -> list[str]:
+def review_targets(root: Path, config: dict[str, Any], *, default_only: bool = False) -> list[str]:
     """Return every review report the grid should produce: every included part of every tool.
 
     The review of a part the tool does not offer finds that, and says "not claimed". Parts in
@@ -116,8 +114,9 @@ def run_args(config: dict[str, Any], label: str) -> str:
         args += f" --timeout-min {config['timeout_min']}"
     if r.effort:
         args += f" --effort {r.effort}"
-    if r.harness == "pi":
-        args += f" --pi-agent-dir {Path(config['pi_agent_dir']).expanduser()}"
+    # Every run gets the pi agent folder: pi runs use its providers, and all runs redact its
+    # provider hosts from what they save.
+    args += f" --pi-agent-dir {Path(config['pi_agent_dir']).expanduser()}"
     return args
 
 

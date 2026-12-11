@@ -89,7 +89,9 @@ def test_run_reports_the_destination(
     monkeypatch.setenv("FAKE_REPORT", str(repo / ALPHA_RUN / "report.md"))
     arguments = ["--root", str(repo), "run", "alpha", "normalisation", "--harness", "claude-code"]
     arguments += ["--model", "claude-opus-4-1", "--workdir-base", str(tmp_path)]
-    assert main(arguments) == 0
+    assert main(arguments) == 2
+    assert "holds a session" in capsys.readouterr().err
+    assert main([*arguments, "--force"]) == 0
     assert f"copied to: {repo / ALPHA_RUN}" in capsys.readouterr().out
 
 
@@ -104,7 +106,7 @@ def test_codex_run_uses_the_codex_home(
     codex_home = tmp_path / "codex-home"
     arguments = ["--root", str(repo), "run", "alpha", "normalisation", "--harness", "codex"]
     arguments += ["--model", "gpt-6.2-sol", "--codex-home", str(codex_home)]
-    assert main([*arguments, "--workdir-base", str(tmp_path)]) == 0
+    assert main([*arguments, "--workdir-base", str(tmp_path), "--force"]) == 0
     out = capsys.readouterr().out
     assert "command: codex exec --ignore-user-config" in out
     assert f"copied to: {repo / CODEX_RUN}" in out

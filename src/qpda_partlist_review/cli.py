@@ -11,6 +11,7 @@ from pathlib import Path
 from qpda_partlist_review.api import (
     HARNESSES,
     PUBLISHED_SITE,
+    SNAPSHOT_DIR,
     VIEW_PORT,
     QpdaError,
     check_prompt,
@@ -32,6 +33,7 @@ from qpda_partlist_review.api import (
     tool_ids,
     write_export,
     write_prompts,
+    write_snapshot,
 )
 
 type Handler = Callable[[argparse.Namespace, Path], int]
@@ -71,6 +73,7 @@ def _run(args: argparse.Namespace, root: Path) -> int:
         execute=not args.dry_run,
         timeout_s=None if args.timeout_min is None else args.timeout_min * 60,
         effort=args.effort,
+        force=args.force,
     )
     print(f"run directory: {result.run_dir}")
     print(f"command: {shlex.join(result.command)}")
@@ -83,6 +86,11 @@ def _check_prompt(args: argparse.Namespace, root: Path) -> int:
     result = check_prompt(args.run_dir)
     sys.stdout.write(result.summary())
     return 0 if result.passed else 1
+
+
+def _snapshot(args: argparse.Namespace, root: Path) -> int:
+    print(write_snapshot(root, root / args.out).relative_to(root))
+    return 0
 
 
 def _redact(args: argparse.Namespace, root: Path) -> int:
@@ -186,11 +194,22 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument(
         "--dry-run", action="store_true", help="prepare the run directory, do not execute"
     )
+    command.add_argument(
+        "--force", action="store_true", help="replace a saved run, session included"
+    )
     command.set_defaults(handler=_run)
 
     command = commands.add_parser("check-prompt", help="check a run's first message vs prompt.md")
     command.add_argument("run_dir", type=Path, help="folder with report.md or adversary.md")
     command.set_defaults(handler=_check_prompt)
+
+    command = commands.add_parser(
+        "snapshot", help="write the review round, sessions and export included, as one zip"
+    )
+    command.add_argument(
+        "--out", type=Path, default=SNAPSHOT_DIR, help=f"folder (default: {SNAPSHOT_DIR})"
+    )
+    command.set_defaults(handler=_snapshot)
 
     command = commands.add_parser("redact", help="replace run and home paths in files, in place")
     command.add_argument("paths", type=Path, nargs="+", help="files to redact")
