@@ -37,7 +37,7 @@ An adversary review whose report comes from the other machine runs once a sync h
 
 1. Commit. `run.json` records the commit and whether the tree had uncommitted changes, the only link between a report and the skill version that wrote it
 2. Run the grid on both machines, `make sync-round`, run both again for the adversary reviews, sync again
-3. On the review host: `.venv/bin/qpda snapshot` writes `build/snapshots/qpdac-reviews-<date>.zip`; copy it into the B-Fabric ProteoBench project as a backup
+3. On the review host: `make docker-snapshot` writes `build/snapshots/qpdac-reviews-<date>.zip`; copy it into the B-Fabric ProteoBench project as a backup
 4. `make publish-site`: the site serves every zip in `build/snapshots/` under `rounds/`, linked as Review rounds
 5. `git tag round-<date>` and push the tag
 

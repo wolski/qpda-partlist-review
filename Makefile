@@ -16,8 +16,8 @@ DOCKER_RUN = mkdir -p $(QPDAC_HOME) && docker run --rm --user $$(id -u):$$(id -g
 
 .DEFAULT_GOAL := help
 .PHONY: help sync sync-web format format-check lint typecheck deps test check-web test-web build-web \
-	check-web-assets build docs docs-serve check clean round round-check grid sync-round image \
-	publish-site
+	check-web-assets build docs docs-serve check clean round round-check grid sync-round snapshot \
+	image publish-site
 
 help:  ## Show developer commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -94,6 +94,9 @@ sync-round: round-check  ## Copy new runs both ways with $$QPDA_SYNC_TARGET; ove
 	@test -n "$$QPDA_SYNC_TARGET" || { echo "set QPDA_SYNC_TARGET=<user>@<host>:<round>"; exit 2; }
 	rsync -a --ignore-existing reviews/ "$$QPDA_SYNC_TARGET/reviews/"
 	rsync -a --ignore-existing "$$QPDA_SYNC_TARGET/reviews/" reviews/
+
+snapshot: round-check  ## Write the round's zip into build/snapshots/; on the review host: make docker-snapshot
+	$(VENV_BIN)/qpda snapshot
 
 image:  ## Build the review host's image: Python, uv, Node and pi
 	docker build -t $(IMAGE):$$(git rev-parse --short HEAD) -t $(IMAGE):current .
