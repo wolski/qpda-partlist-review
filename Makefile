@@ -4,13 +4,13 @@ QPDAC_HOME ?= $(HOME)/.qpdac-home
 PI_AGENT_DIR ?= $(HOME)/.config/qpda/pi-agent
 HARNESSES ?= all
 # The image runs as the calling user with the checkout and the round folder at their host paths;
-# its home holds uv's cache, and the pi agent folder with the local providers is read-only.
+# its home holds uv's cache; pi writes its trust file into the agent folder with the providers.
 # Docker mounts only folders its daemon can read: on a host whose homes are on NFS, keep the
 # checkout, the round, QPDAC_HOME and PI_AGENT_DIR on a local disk.
 # USER names the caller for getpass, since the image has no passwd entry for the host's uid.
 DOCKER_RUN = mkdir -p $(QPDAC_HOME) && docker run --rm --user $$(id -u):$$(id -g) \
 	--env HOME=/home/qpdac --env USER=$$(id -un) --volume $(QPDAC_HOME):/home/qpdac \
-	--volume $(PI_AGENT_DIR):/home/qpdac/.config/qpda/pi-agent:ro \
+	--volume $(PI_AGENT_DIR):/home/qpdac/.config/qpda/pi-agent \
 	--volume $(CURDIR):$(CURDIR) --volume $(realpath reviews):$(realpath reviews) \
 	--workdir $(CURDIR) $(IMAGE):current
 
