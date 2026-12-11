@@ -17,7 +17,7 @@ A tool is reviewed one part at a time. Each part has its own criteria and featur
 | Workflow (`workflow`) | Running a full analysis from inputs to results. | [3](criteria.md#workflow) | [8](features.md#workflow) |
 | UI (`ui`) | Interactive use, graphical or web. | [1](criteria.md#ui) | [3](features.md#ui) |
 
-The criteria cite the rOpenSci statistical software standards, copied from [ropensci/statistical-software-review-book](https://github.com/ropensci/statistical-software-review-book) at commit `13acd72` (CC0-1.0).
+The criteria cite the rOpenSci statistical software standards by Mark Padgham, Noam Ross et al. ([doi:10.5281/zenodo.5556755](https://doi.org/10.5281/zenodo.5556755)), copied from [ropensci/statistical-software-review-book](https://github.com/ropensci/statistical-software-review-book) at commit `13acd72` (CC0-1.0).
 
 ## Rows of the PrePAIReD table
 

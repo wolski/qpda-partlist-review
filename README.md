@@ -14,7 +14,7 @@ Site: <https://fgcz-ms.uzh.ch/public/qpda-partlist-review/>
 - The prompt holds everything the agent reads: the task, the review skill, the part's criteria and feature rows, the standards they cite, the report template. It is the same for every model
 - The agent reads a read-only copy of the code. It never installs or runs it, and has no network
 - [Feature rows](docs/features.md) record what the tool offers, with links to code and documentation, and carry no verdict
-- [Criteria](docs/criteria.md) are judged ✓, ✗ or "not claimed". They come from the rOpenSci statistical software standards and from two added properties, unbiasedness and provenance ([QPDA standards](docs/qpda-standards.md))
+- [Criteria](docs/criteria.md) are judged ✓, ✗ or "not claimed". They come from the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html) and from two added properties, unbiasedness and provenance ([QPDA standards](docs/qpda-standards.md))
 - Several models review each part; a different model then tries to refute each review
 - Citations and repository history are measured by a script (OpenAlex and git)
 
@@ -74,7 +74,7 @@ Snakemake runs the missing reviews of every tool in `tools/` with the models in 
 
 - Skills, prompt templates and the Python package: [MIT](LICENSE)
 - Documentation and reports: [CC BY 4.0](LICENSE-docs)
-- The text in `standards/`: rOpenSci statistical software review book, [CC0-1.0](https://github.com/ropensci/statistical-software-review-book), commit 13acd72
+- The text in `standards/`: Mark Padgham, Noam Ross et al., rOpenSci Statistical Software Peer Review, v0.3 (commit 13acd72), [doi:10.5281/zenodo.5556755](https://doi.org/10.5281/zenodo.5556755), [CC0-1.0](https://github.com/ropensci/statistical-software-review-book)
 
 ## Development
 

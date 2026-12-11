@@ -143,3 +143,11 @@ def test_vendored_chapters_become_guide_pages_with_anchors(repo: Path) -> None:
     assert "at commit [`abcdef0`](" in page
     assert '<a id="G1_0"></a>**G1.0**' in page
     assert "]{#" not in page
+
+
+def test_pages_naming_the_standards_cite_the_book(repo: Path) -> None:
+    sync(repo)
+    for name in ("partlist.md", "criteria.md", "ropensci-general.md"):
+        page = (repo / "docs" / name).read_text(encoding="utf-8")
+        assert "by Mark Padgham, Noam Ross et al." in page, name
+        assert "(https://doi.org/10.5281/zenodo.5556755)" in page, name

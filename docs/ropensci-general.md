@@ -2,7 +2,7 @@
 
 # General Standards for Statistical Software
 
-Copy of the [rOpenSci Statistical Software Standards](https://stats-devguide.ropensci.org/standards.html) at commit [`13acd72`](https://github.com/ropensci/statistical-software-review-book/blob/13acd72dde7d7c020c8f8e40f4f58b51c410405d/standards/general.Rmd) (CC0-1.0). QPDA reviewers read this text; the published chapter may have changed since.
+Copy of the [rOpenSci Statistical Software Standards](https://stats-devguide.ropensci.org/standards.html) by Mark Padgham, Noam Ross et al. ([doi:10.5281/zenodo.5556755](https://doi.org/10.5281/zenodo.5556755)), at commit [`13acd72`](https://github.com/ropensci/statistical-software-review-book/blob/13acd72dde7d7c020c8f8e40f4f58b51c410405d/standards/general.Rmd) (CC0-1.0). QPDA reviewers read this text; the published chapter may have changed since.
 
 These general standards, and all category-specific standards that follow, are
 intended to serve as *recommendations* for best practices. Note in particular

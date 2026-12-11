@@ -20,6 +20,12 @@ STANDARD_ENTRY = re.compile(r"^\s*- \[\*\*([A-Z]+\d+\.\d+[a-z]*)\*\*\]\{#[^}]+\}
 STANDARDS_URL = "https://stats-devguide.ropensci.org/standards.html"
 """Published rOpenSci standards chapter."""
 
+STANDARDS_CITATION = (
+    "by Mark Padgham, Noam Ross et al. "
+    "([doi:10.5281/zenodo.5556755](https://doi.org/10.5281/zenodo.5556755))"
+)
+"""Authors and Zenodo DOI of the rOpenSci Statistical Software Peer Review book."""
+
 STANDARD_ANCHOR = re.compile(r"\[\*\*([A-Z]+\d+\.\d+[a-z]*)\*\*\]\{#([^}]+)\}")
 """A standard's code with its anchor, as the vendored rOpenSci Markdown writes it."""
 
@@ -96,7 +102,8 @@ def standards_page(name: str, content: bytes, source: StandardsSource) -> str:
         text = text.replace(f"]({target})", f"]({link})")
     stem = Path(name).stem
     note = (
-        f"Copy of the [rOpenSci Statistical Software Standards]({STANDARDS_URL}) at commit "
+        f"Copy of the [rOpenSci Statistical Software Standards]({STANDARDS_URL}) "
+        f"{STANDARDS_CITATION}, at commit "
         f"[`{source.commit[:7]}`]({source.repository}/blob/{source.commit}/standards/{stem}.Rmd)"
         f" ({source.licence}). QPDA reviewers read this text; the published chapter may have "
         "changed since."
@@ -268,7 +275,8 @@ def _parts_page(partlist: Partlist) -> str:
         'Within a reviewed part, a criterion can receive a "not claimed" verdict.',
         "",
         *_page_table(["Part", "What it covers", "Criteria", "Feature rows"], rows),
-        f"The criteria cite the rOpenSci statistical software standards, copied from "
+        f"The criteria cite the rOpenSci statistical software standards {STANDARDS_CITATION}, "
+        "copied from "
         f"[{source.repository.removeprefix('https://github.com/')}]({source.repository}) at commit "
         f"`{source.commit[:7]}` ({source.licence}).",
         "",
@@ -324,7 +332,8 @@ def _criteria_page(partlist: Partlist, anchors: dict[str, str]) -> str:
         "",
         *_page_table(["Family", "What it judges"], families),
         "QPDA defines the criteria reviewers score. Where a criterion draws on the "
-        f"[rOpenSci Statistical Software Standards]({STANDARDS_URL}), the last column links "
+        f"[rOpenSci Statistical Software Standards]({STANDARDS_URL}) {STANDARDS_CITATION}, "
+        "the last column links "
         "to each cited standard in the pinned copy the reviewers read: "
         "[general](ropensci-general.md) (`G`), "
         "[exploratory data analysis and summary statistics](ropensci-eda.md) (`EA`) and "

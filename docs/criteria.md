@@ -14,7 +14,7 @@ The middle of a criterion id names its family:
 | REP | Reproducibility: whether a run can be repeated from what the tool records (candidate) |
 | UNC | Uncertainty reporting: whether estimates come with their uncertainty (candidate) |
 
-QPDA defines the criteria reviewers score. Where a criterion draws on the [rOpenSci Statistical Software Standards](https://stats-devguide.ropensci.org/standards.html), the last column links to each cited standard in the pinned copy the reviewers read: [general](ropensci-general.md) (`G`), [exploratory data analysis and summary statistics](ropensci-eda.md) (`EA`) and [regression and supervised learning](ropensci-regression.md) (`RE`). The other criteria are QPDA's own; the last column links to their rationale in [QPDA standards](qpda-standards.md). Candidate families are still under discussion.
+QPDA defines the criteria reviewers score. Where a criterion draws on the [rOpenSci Statistical Software Standards](https://stats-devguide.ropensci.org/standards.html) by Mark Padgham, Noam Ross et al. ([doi:10.5281/zenodo.5556755](https://doi.org/10.5281/zenodo.5556755)), the last column links to each cited standard in the pinned copy the reviewers read: [general](ropensci-general.md) (`G`), [exploratory data analysis and summary statistics](ropensci-eda.md) (`EA`) and [regression and supervised learning](ropensci-regression.md) (`RE`). The other criteria are QPDA's own; the last column links to their rationale in [QPDA standards](qpda-standards.md). Candidate families are still under discussion.
 
 ## IO
 
