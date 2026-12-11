@@ -27,7 +27,7 @@ A tool can have several components, for example a library and the application bu
 
 Open **Tool configurations** in the comparison viewer, then select a tool to see its current setup and its YAML. Individual reports record the repositories and commits used for that run.
 
-Entries under `tools/archived/` are reviewed tools outside the current review grid. Their reports stay in `reviews/` and off the site; moving the entry back to `tools/` returns the tool to the grid and the site.
+Entries under `tools/archived/` are reviewed tools outside the current review grid. Their reports stay in the round that reviewed them and off the site; moving the entry back to `tools/` reviews the tool again in the current round and returns it to the site.
 
 `version` is a tag or a full commit SHA. A branch name moves, so a review of a branch could not be repeated.
 

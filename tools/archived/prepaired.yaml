@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: prepaired
 title: PrePAIReD
-excluded_parts: [differential_expression]
+chapters: [general, eda, qp]
+excluded_sections: [QP7]
 components:
   - name: PrePAIReD
     repository: https://github.com/Ralser-lab/PrePAIReD

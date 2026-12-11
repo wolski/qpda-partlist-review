@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,19 @@ import pytest
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.tools import load_tool, tool_ids
-from support import replace_in
+from support import REPO_ROOT, replace_in
+
+ENTRIES = sorted([*REPO_ROOT.glob("tools/*.yaml"), *REPO_ROOT.glob("tools/archived/*.yaml")])
+"""The repository's tool entries, active and archived."""
+
+
+@pytest.mark.parametrize("entry", ENTRIES, ids=lambda path: path.relative_to(REPO_ROOT).as_posix())
+def test_repository_tool_entries_load(tmp_path: Path, entry: Path) -> None:
+    """An archived entry must load too, so that moving it back to ``tools/`` just works."""
+    shutil.copytree(REPO_ROOT / "config", tmp_path / "config")
+    (tmp_path / "tools").mkdir()
+    shutil.copy(entry, tmp_path / "tools" / entry.name)
+    assert load_tool(tmp_path, entry.stem).tool == entry.stem
 
 
 def test_load_tool_reads_components_and_papers(repo: Path) -> None:

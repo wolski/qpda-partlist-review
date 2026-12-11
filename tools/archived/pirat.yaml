@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: pirat
 title: Pirat
-excluded_parts: [normalisation, technical_effects, summarisation, differential_expression, ui]
+chapters: [general, qp]
+excluded_sections: [QP3, QP4, QP6, QP7, QP10]
 components:
   - name: Pirat
     repository: https://github.com/bioc/Pirat

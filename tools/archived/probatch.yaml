@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: probatch
 title: proBatch
-excluded_parts: [differential_expression]
+chapters: [general, eda, regression, qp]
+excluded_sections: [QP7]
 components:
   - name: proBatch
     repository: https://github.com/bioc/proBatch

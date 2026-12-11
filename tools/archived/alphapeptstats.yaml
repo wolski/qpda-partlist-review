@@ -1,6 +1,7 @@
-schema: 1
+schema: 2
 tool: alphapeptstats
 title: AlphaPeptStats
+chapters: [general, qp]
 components:
   - name: alphapeptstats
     repository: https://github.com/MannLabs/alphapeptstats

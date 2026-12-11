@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: qfeatures
 title: QFeatures
-excluded_parts: [technical_effects, differential_expression]
+chapters: [general, eda, qp]
+excluded_sections: [QP6, QP7]
 components:
   - name: QFeatures
     repository: https://github.com/bioc/QFeatures

@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: msdap
 title: MS-DAP
-excluded_parts: [ui]
+chapters: [general, eda, regression, qp]
+excluded_sections: [QP10]
 components:
   - name: msdap
     repository: https://github.com/ftwkoopmans/msdap

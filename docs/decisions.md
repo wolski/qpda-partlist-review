@@ -126,7 +126,7 @@ A release on CRAN, Bioconductor or PyPI is not required. A git tag or commit is 
 
 ### Why does the comparison show fewer tools than were reviewed?
 
-The review grid and the site hold the tools of the current outreach round: ours, and those whose developers are contacted in that round. Tools reviewed earlier are not dropped. Their entries wait in `tools/archived/` and their reports stay in `reviews/`; moving an entry back to `tools/` returns the tool to the grid and the site.
+The review grid and the site hold the tools of the current outreach round: ours, and those whose developers are contacted in that round. Tools reviewed earlier are not dropped. Their entries wait in `tools/archived/` and their reports stay in the round that reviewed them; moving an entry back to `tools/` reviews the tool again in the current round and returns it to the site.
 
 ### What was borrowed?
 

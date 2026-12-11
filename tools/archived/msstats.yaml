@@ -1,6 +1,7 @@
-schema: 1
+schema: 2
 tool: msstats
 title: MSstats + MSstatsTMT
+chapters: [general, regression, qp]
 components:
   - name: MSstats
     repository: https://github.com/bioc/MSstats
@@ -12,7 +13,7 @@ components:
     version: "4e1cedc590590c46cfe0499024ac3a003faca23c"
     licence: Artistic-2.0
     language: R
-    parts: [io]
+    sections: [QP1]
   - name: MSstatsTMT
     repository: https://github.com/bioc/MSstatsTMT
     version: "f19cc088e979b3b8d4b657de60778f9266055466"

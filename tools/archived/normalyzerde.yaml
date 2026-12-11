@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: normalyzerde
 title: NormalyzerDE
-excluded_parts: [missing_values, summarisation, ui]
+chapters: [general, eda, regression, qp]
+excluded_sections: [QP4, QP5, QP10]
 components:
   - name: NormalyzerDE
     repository: https://github.com/ComputationalProteomics/NormalyzerDE

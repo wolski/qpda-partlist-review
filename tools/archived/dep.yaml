@@ -1,7 +1,8 @@
-schema: 1
+schema: 2
 tool: dep
 title: DEP
-excluded_parts: [summarisation]
+chapters: [general, eda, regression, qp]
+excluded_sections: [QP4]
 components:
   - name: DEP
     repository: https://github.com/bioc/DEP
