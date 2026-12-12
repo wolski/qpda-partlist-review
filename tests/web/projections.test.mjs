@@ -89,7 +89,11 @@ test('a chapter lists feature rows under their section, proposed rows and defect
   assert.deepEqual(view.proposed.map(row => row.label), ['robust z-score'])
   assert.equal(view.proposed[0].featureClass, 'standard')
   assert.deepEqual(view.proposed[0].cells[0].map(mark => mark.kind), ['found', 'missing'])
-  assert.deepEqual(view.defects.map(defect => [defect.tool.id, defect.run, defect.summary]), [['alpha', 'Normalisation', 'Docs say mean.']])
+  assert.deepEqual(view.defects.map(defect => [defect.tool.id, defect.run, defect.standard, defect.summary]),
+    [['alpha', 'Normalisation', null, 'Docs say mean.'], ['alpha', 'Normalisation', 'QP1.1', 'Drops NA silently.']])
+  const [qp10, qp11] = normalisation.standards
+  assert.deepEqual(qp10.defects, [])
+  assert.deepEqual(qp11.defects.map(defect => defect.summary), ['Drops NA silently.'])
 })
 
 test('disagreements list the standards where a tool\'s models differ or an adversary disputed, most tools first', () => {
@@ -124,6 +128,7 @@ test('reviews list one row per review with its run and verdict counts', () => {
   const groups = defectGroups(DATA)
   assert.deepEqual(groups.map(group => group.tool.id), ['alpha'])
   assert.equal(groups[0].items[0].run, 'Normalisation')
+  assert.deepEqual(groups[0].items.map(item => item.standard), [null, 'QP1.1'])
 })
 
 test('a tool page names its chapters, its excluded sections and the sections its components are read for', () => {

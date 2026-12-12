@@ -2,7 +2,7 @@ import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { reportPage, standardSource } from '../links.js'
 import { chapterView, SYMBOLS } from '../projections/comparison.js'
-import type { ChapterView, FeatureMark, FeatureRow, Mark, StandardRow, ToolColumn } from '../projections/comparison.js'
+import type { ChapterDefect, ChapterView, FeatureMark, FeatureRow, Mark, StandardRow, ToolColumn } from '../projections/comparison.js'
 import { featureClassMark } from '../render/feature-class.js'
 import { scoreBadge } from '../render/score.js'
 import { routeHash } from '../routes.js'
@@ -64,6 +64,9 @@ function standardRows (data: Export, row: StandardRow, view: ChapterView, exclud
             : html`<ul>${row.reasons.map(reason => html`<li>
                 <strong>${reason.tool.title}</strong>, <a href=${reportPage(reason.report)} target="_blank">${reason.model.short}</a>:
                 ${reason.verdict}${reason.disputed ? DISPUTED : ''} ${reason.reason}${reason.excluded ? html` <span class="excluded-label">excluded</span>` : nothing}</li>`)}</ul>`}
+          ${row.defects.length === 0
+            ? nothing
+            : html`<p>Defects noticed that name this standard:</p><ul class="defects">${row.defects.map(defectItem)}</ul>`}
         </td></tr>`
       : nothing}`
 }
@@ -142,13 +145,19 @@ export function comparisonView (data: Export, chapterId: string, chosen: string 
         : nothing}
 
       <h3>Defects noticed</h3>
-      <p>Places where a tool's code contradicts its own documentation. Reviews judge the documented design, so a defect
-        never changes a verdict.</p>
+      <p>Places where a tool's code contradicts its own documentation, or where code outside a section's documented entry
+        points breaks a standard. Reviews judge the documented design, so a defect never changes a verdict; one that names
+        a standard is also listed under that standard's reasons.</p>
       ${view.defects.length === 0
         ? html`<p>None noticed.</p>`
-        : html`<ul class="defects">${view.defects.map(defect => html`<li><strong>${defect.tool.title}</strong>, ${defect.run},
-            <a href=${reportPage(defect.report)} target="_blank">${defect.model.short}</a>: ${defect.summary}
-            ${/^https?:\/\/\S+$/.test(defect.evidence) ? html`(<a href=${defect.evidence} target="_blank">evidence</a>)` : html`(evidence: ${defect.evidence})`}</li>`)}</ul>`}
+        : html`<ul class="defects">${view.defects.map(defectItem)}</ul>`}
     </section>
   `
+}
+
+/** One defect: tool, run, model's report, the standard it names, summary and evidence. */
+function defectItem (defect: ChapterDefect): TemplateResult {
+  return html`<li><strong>${defect.tool.title}</strong>, ${defect.run},
+    <a href=${reportPage(defect.report)} target="_blank">${defect.model.short}</a>: ${defect.standard ? `${defect.standard} ` : ''}${defect.summary}
+    ${/^https?:\/\/\S+$/.test(defect.evidence) ? html`(<a href=${defect.evidence} target="_blank">evidence</a>)` : html`(evidence: ${defect.evidence})`}</li>`
 }

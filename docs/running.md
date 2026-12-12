@@ -195,11 +195,13 @@ pi runs with a separate agent directory, so local host names stay out of the ses
       "baseUrl": "http://gpu-host.example.org:8002/v1",
       "api": "openai-completions",
       "apiKey": "<key>",
-      "models": [{"id": "Qwen/Qwen4-35B-A3B-FP8", "name": "qwen4", "contextWindow": 1048576}]
+      "models": [{"id": "Qwen/Qwen4-35B-A3B-FP8", "name": "qwen4", "contextWindow": 1048576, "maxTokens": 65536}]
     }
   }
 }
 ```
+
+Set `maxTokens`: without it pi allows a custom model 16384 output tokens per reply, and a report on a chapter with many standards is cut off.
 
 pi has no command allowlist and no network sandbox. For local models the rules against running the tool's code and using the network are instructions in the prompt, and the adversary review reports a session that broke them.
 

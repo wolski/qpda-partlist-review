@@ -52,7 +52,7 @@ const section = (id, chapter, title, location, standards, features = []) => ({ i
 const standard = (code, section, label, location) => ({ code, section, label, location })
 
 export const DATA = {
-  format: 5,
+  format: 6,
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },
@@ -108,7 +108,7 @@ export const DATA = {
   reviews: [
     review('alpha', 'normalisation', 'codex-gpt', [verdict('QP1.0', 'Y'), verdict('QP1.1', 'N', true)], {
       features: [finding('median centring', 'found'), finding('robust z-score', 'found', { proposed: true, name: 'robscale' })],
-      defects: [{ summary: 'Docs say mean.', evidence: 'https://example.org/code#L2' }],
+      defects: [{ summary: 'Docs say mean.', evidence: 'https://example.org/code#L2', standard: null }, { summary: 'Drops NA silently.', evidence: 'https://example.org/code#L9', standard: 'QP1.1' }],
       adversaries: [{ label: 'pi-qwen', model: 'local-qwen/Qwen', report: 'reviews/alpha/normalisation/codex-gpt/adversary/pi-qwen/adversary.md', findings: ['QP1.1'] }]
     }),
     review('alpha', 'normalisation', 'pi-qwen', [verdict('QP1.0', 'Y'), verdict('QP1.1', 'Y')], { features: [finding('median centring', 'unclear')] }),

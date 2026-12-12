@@ -75,13 +75,16 @@ class Verdict:
 
 @dataclass(frozen=True)
 class Defect:
-    """A defect the reviewer noticed: code or output contradicting the documented design.
+    """A defect the reviewer noticed: code or output contradicting the documented design, or
+    code outside the section's documented entry points that breaks a standard.
 
     Defects never change a verdict; they are reported to the tool's authors.
     """
 
     summary: str
     evidence: str
+    standard: str | None = None
+    """The code of the run's standard the defect breaks, if any."""
 
 
 @dataclass(frozen=True)
@@ -312,7 +315,11 @@ def load_review(path: Path, partlist: Partlist) -> Review:
         verdicts=verdicts,
         not_run=texts(header, "not_run", where, optional=True),
         defects=tuple(
-            Defect(summary=text(item, "summary", label), evidence=text(item, "evidence", label))
+            Defect(
+                summary=text(item, "summary", label),
+                evidence=text(item, "evidence", label),
+                standard=_standard(item, label, run) if "standard" in item else None,
+            )
             for item, label in mappings(header, "defects", where, optional=True)
         ),
         features=features,

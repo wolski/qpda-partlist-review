@@ -158,7 +158,7 @@ export interface Finding {
   false_claim: boolean
 }
 
-export interface Defect { summary: string; evidence: string }
+export interface Defect { summary: string; evidence: string; standard: string | null }
 
 export interface Adversary { label: string; model: string; report: string; findings: string[] }
 

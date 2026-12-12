@@ -98,7 +98,9 @@ def test_review_with_defects(repo: Path) -> None:
         summary='normalise(method = "median") drops samples that are all NA without a warning',
         evidence="https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
         "/R/normalise.R#L12-L14",
+        standard="QP1.0",
     )
+    assert review.defects[1].standard is None
     replace_in(repo / CODEX_RUN / "report.md", "  defects:\n", "  defects: []\n  other:\n")
     assert load_review(repo / CODEX_RUN / "report.md", load_partlist(repo)).defects == ()
 
@@ -151,6 +153,11 @@ def test_load_adversary(repo: Path) -> None:
             "  not_run:",
             "  defects:\n    - summary: x\n  not_run:",
             r"defects\[0\]: missing key 'evidence'",
+        ),
+        (
+            "  not_run:",
+            "  defects:\n    - summary: x\n      evidence: y\n      standard: QP2.0\n  not_run:",
+            r"defects\[0\]\.standard: 'QP2\.0' is not a standard of run 'normalisation'",
         ),
         ("  kind: review", "  kind: adversary", 'expected "review", found "adversary"'),
         ("  schema: 2", "  schema: 1", "unsupported schema 1"),

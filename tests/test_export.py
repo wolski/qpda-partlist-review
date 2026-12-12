@@ -10,7 +10,15 @@ from typing import Any
 import jsonschema
 
 from qpda_partlist_review.export import EXPORT_FILE, export_data, write_export
-from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, MEDIAN_ROW, REPO_ROOT, median_row, replace_in
+from support import (
+    ALPHA_ADVERSARY_RUN,
+    ALPHA_RUN,
+    CODEX_RUN,
+    MEDIAN_ROW,
+    REPO_ROOT,
+    median_row,
+    replace_in,
+)
 
 SCHEMA = REPO_ROOT / "schema" / "qpdac.schema.json"
 
@@ -93,6 +101,13 @@ def test_runs_carry_verdicts_features_and_adversary_findings(repo: Path) -> None
     assert adversary["findings"][0] == "1 of 4 verdicts disputed"
 
 
+def test_defects_carry_the_standard_they_break(repo: Path) -> None:
+    (run,) = [
+        r for r in _export(repo)["reviews"] if r["report"] == f"{CODEX_RUN.as_posix()}/report.md"
+    ]
+    assert [defect["standard"] for defect in run["defects"]] == ["QP1.0", None]
+
+
 def test_models_are_listed_once_in_label_order(repo: Path) -> None:
     labels = [model["label"] for model in _export(repo)["models"]]
     assert labels == sorted(set(labels))
@@ -148,4 +163,4 @@ def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 5
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 6

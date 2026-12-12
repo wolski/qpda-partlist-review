@@ -11,7 +11,7 @@ You check **one review report** of one run of one tool and write `adversary.md`.
 
 Adapted from verify-review-findings: confirm or refute each verdict against the actual code at the pinned version, never against intuition.
 
-- For a **Y**, look for counter-evidence. The function may exist but not be on the documented path, the test may not assert the claimed behaviour, or the cited lines may say something else.
+- For a **Y**, look for counter-evidence. The function may exist but not be on the documented path, the test may not assert the claimed behaviour, or the cited lines may say something else. Counter-evidence counts only in the section's documented entry points: code elsewhere that breaks the standard is a defect and does not refute the Y.
 - For an **N**, look for what the reviewer missed. Search the repository for the capability under other names, in other components, in vignettes and tests.
 - For an **NA**, check that the standard really does not apply: the stage is delegated elsewhere or the concept is absent from the tool's scope. An NA given to a standard the tool's design does concern is `"disputed"`; NA is not a free pass.
 - A cited evidence link the session digest shows was **never opened** by the reviewer makes the verdict `"disputed"`, even if the verdict happens to be right. Say so in the reason.

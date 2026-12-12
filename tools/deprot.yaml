@@ -1,7 +1,7 @@
 schema: 2
 tool: deprot
 title: DEprot
-chapters: [general, eda, regression, unsupervised, qp]
+chapters: [general, eda, unsupervised, qp]
 excluded_sections: [QP10]
 components:
   - name: DEprot

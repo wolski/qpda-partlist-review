@@ -10,6 +10,10 @@ A tool is a composition. prolfqua is a statistics library and prolfquapp is the 
 
 We use rOpenSci's nomenclature. Standards come in chapters, each with numbered sections; a tool is reviewed in the chapters that fit it, as an rOpenSci package chooses its categories, and every standard of every section is judged, with NA where its concern is absent from the tool. A run covers a few sections of one chapter that the agent reads the same code for: the general chapter in two runs, documentation and tests (G1, G5) and the code (G2 to G4); QPDA's chapter in three, data preparation (QP1 to QP4), the statistical model (QP5 to QP7) and use and tracing (QP8 to QP10).
 
+### Why does the regression chapter need a model the user specifies?
+
+rOpenSci's regression standards concern a model the user specifies: its formula, its inputs, how it is fitted and what it returns. In the pilot of December 2026, proteopy, which offers group tests only, got NA on 135 of its 144 regression verdicts, and NA counts in the score. DAPAR, whose limma tests build the design from the sample table, split the models on whether the chapter applies. A tool therefore gets the chapter when its API lets the user specify the model, by a formula, a design matrix or a list of covariates; fixed group comparisons do not count, even when a linear model is fitted underneath.
+
 ### Why do features carry no verdict?
 
 A feature such as imputation is a fact about a tool. Ticked tables count it as a merit, and counting rewards the tool with the longest list, which is usually the one whose authors wrote the list.
@@ -48,7 +52,7 @@ No. A review shows what a tool offers and how its design is documented. How well
 
 In the first test runs, two models reviewed the same step of one of our own tools. One went beyond reading, wrote its own experiment, found a real defect and gave N. The other read the same code and gave Y. The verdict depended on how deeply the reviewer probed, and that is a property of the reviewer.
 
-Verdicts now judge the documented design: the documentation, the tests, and the code of the documented entry points. A defect that a reviewer notices in passing goes on a separate list for the tool's authors and never changes a verdict.
+Verdicts now judge the documented design: the documentation, the tests, and the code of the documented entry points. A defect that a reviewer notices in passing goes on a separate list for the tool's authors and never changes a verdict. That includes code outside a section's documented entry points that breaks a standard: the defect names the standard, and the verdict stays with the entry points. In the pilot of December 2026, one model often gave N for a single such breach where the others gave Y.
 
 ### Why do reviews never run the tool's code?
 

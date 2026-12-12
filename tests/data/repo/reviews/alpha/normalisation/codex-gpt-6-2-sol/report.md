@@ -42,6 +42,7 @@ qpda:
   defects:
     - summary: "normalise(method = \"median\") drops samples that are all NA without a warning"
       evidence: "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/R/normalise.R#L12-L14"
+      standard: QP1.0
     - summary: "The documented default method differs from the one in the code"
       evidence: "Rscript -e 'formals(alphalib::normalise)$method' prints \"mean\""
   not_run:

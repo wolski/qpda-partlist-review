@@ -39,14 +39,15 @@ qpda:
       evidence: "<pinned URL of the implementing code, with #L anchors>"
       documentation: "<pinned URL of the tool's documentation of it, with #L anchors>"
   defects:
-    - summary: "<one line: what contradicts the documented design>"
+    - summary: "<one line: what contradicts the documented design, or what breaks the standard outside the section's documented entry points>"
       evidence: "<pinned URL with #L anchors>"
+      standard: "<code of the run's standard it breaks, e.g. G2.15; leave out when it breaks none>"
   not_run:
     - "<what could not be checked, and why>"
 ---
 ```
 
-`features` has one entry per feature row of the run, in the order of `references/runs.md`, and is an empty list (`features: []`) when the run's sections have no feature rows. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict and are not part of the comparison table; they are reported to the tool's authors.
+`features` has one entry per feature row of the run, in the order of `references/runs.md`, and is an empty list (`features: []`) when the run's sections have no feature rows. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict or a score; they are reported to the tool's authors, under the standard they name.
 
 `verdicts` has one entry per standard of the run's sections, sub-items included, in chapter order, as rOpenSci's run-srr-compliance assesses every standard individually. Verdict values, exactly one of:
 
@@ -111,7 +112,7 @@ New features (no row yet):
 
 # Defects noticed
 
-- <code or a test that contradicts the documented design, with a pinned link; "none" if none were noticed>
+- <code or a test that contradicts the documented design, or code outside the section's documented entry points that breaks a standard (name its code), with a pinned link; "none" if none were noticed>
 
 # Not run
 

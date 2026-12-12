@@ -13,14 +13,15 @@ export function reviewsView (data: Export): TemplateResult {
         the column headings. <a href=${guidePage('running')}>How the reviews are run</a>.</p>
       <div class="table-host" data-host="reviews"></div>
       <h2>Defects noticed</h2>
-      <p>Places where a tool's code contradicts its own documentation. Reviews judge the documented design, so a defect
-        never changes a verdict; it is listed here for the tool's authors.</p>
+      <p>Places where a tool's code contradicts its own documentation, or where code outside a section's documented entry
+        points breaks a standard. Reviews judge the documented design, so a defect never changes a verdict; it is listed
+        here for the tool's authors.</p>
       ${groups.length === 0
         ? html`<p>None noticed.</p>`
         : groups.map(group => html`
           <h3>${group.tool.title}</h3>
           <ul class="defects">${group.items.map(item => html`<li>${item.run}, <a href=${reportPage(item.report)} target="_blank">${item.model}</a>:
-            ${item.summary} ${/^https?:\/\/\S+$/.test(item.evidence)
+            ${item.standard ? `${item.standard} ` : ''}${item.summary} ${/^https?:\/\/\S+$/.test(item.evidence)
               ? html`(<a href=${item.evidence} target="_blank">evidence</a>)`
               : html`(evidence: ${item.evidence})`}</li>`)}</ul>`)}
     </section>

@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["format", "title", "repository", "build", "standards_source", "chapters", "sections", "standards", "runs", "tables", "vocabularies", "models", "tools", "reviews", "scores"],
   "properties": {
-    "format": { "const": 5 },
+    "format": { "const": 6 },
     "title": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
     "build": {
@@ -302,10 +302,11 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["summary", "evidence"],
+            "required": ["summary", "evidence", "standard"],
             "properties": {
               "summary": { "type": "string" },
-              "evidence": { "type": "string" }
+              "evidence": { "type": "string" },
+              "standard": { "$ref": "#/$defs/nullableString" }
             }
           }
         },

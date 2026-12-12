@@ -16,7 +16,7 @@ export interface ReviewRow {
   report: string
 }
 
-export interface DefectGroup { tool: Tool; items: Array<{ run: string; model: string; summary: string; evidence: string; report: string }> }
+export interface DefectGroup { tool: Tool; items: Array<{ run: string; model: string; summary: string; evidence: string; standard: string | null; report: string }> }
 
 function names (data: Export): { tool: Map<string, Tool>; run: Map<string, string>; model: Map<string, Model> } {
   return {
@@ -56,6 +56,7 @@ export function defectGroups (data: Export): DefectGroup[] {
       model: named.model.get(review.label)?.short ?? review.label,
       summary: defect.summary,
       evidence: defect.evidence,
+      standard: defect.standard,
       report: review.report
     })))
   })).filter(group => group.items.length > 0)

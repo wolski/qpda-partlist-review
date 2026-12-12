@@ -29,7 +29,7 @@ from qpda_partlist_review.reports import VERDICTS
 from qpda_partlist_review.runner import repository_state
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 5
+EXPORT_FORMAT = 6
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -295,7 +295,11 @@ def _review(run: ReviewRun) -> Json:
         ],
         "features": findings,
         "defects": [
-            {"summary": " ".join(defect.summary.split()), "evidence": defect.evidence.strip()}
+            {
+                "summary": " ".join(defect.summary.split()),
+                "evidence": defect.evidence.strip(),
+                "standard": defect.standard,
+            }
             for defect in review.defects
         ],
         "adversaries": [

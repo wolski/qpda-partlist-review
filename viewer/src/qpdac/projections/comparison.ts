@@ -31,8 +31,8 @@ export interface Reason {
 /** A tool's column: the tool and its score in the chapter over all models. */
 export interface ToolColumn { tool: Tool; score: Cell }
 
-/** One standard's row: per tool column one mark per model, and the reasons in column order. */
-export interface StandardRow { standard: Standard; cells: Mark[][]; reasons: Reason[] }
+/** One standard's row: per tool column one mark per model, the reasons in column order, and the defects that name it. */
+export interface StandardRow { standard: Standard; cells: Mark[][]; reasons: Reason[]; defects: ChapterDefect[] }
 
 export interface FeatureRow {
   label: string
@@ -51,7 +51,7 @@ export interface SectionGroup {
   features: FeatureRow[]
 }
 
-export interface ChapterDefect { tool: Tool; model: Model; run: string; summary: string; evidence: string; report: string }
+export interface ChapterDefect { tool: Tool; model: Model; run: string; summary: string; evidence: string; standard: string | null; report: string }
 
 export interface ChapterView {
   chapter: Chapter
@@ -116,6 +116,16 @@ export function chapterView (data: Export, chapterId: string): ChapterView {
     return undefined
   }
 
+  const defects = tools.flatMap(tool => models.flatMap(model => reviewsOf(tool, model).flatMap(review => review.defects.map(defect => ({
+    tool,
+    model,
+    run: runs.get(review.run)?.title ?? review.run,
+    summary: defect.summary,
+    evidence: defect.evidence,
+    standard: defect.standard,
+    report: review.report
+  })))))
+
   const standardRow = (standard: Standard): StandardRow => ({
     standard,
     cells: tools.map(tool => models.map((model): Mark => {
@@ -137,7 +147,8 @@ export function chapterView (data: Export, chapterId: string): ChapterView {
             excluded: tool.excluded_sections.includes(standard.section)
           }]
         : []
-    }))
+    })),
+    defects: defects.filter(defect => defect.standard === standard.code)
   })
 
   const featureRow = (label: string, section: string | undefined, feature?: Feature): FeatureRow => ({
@@ -160,15 +171,6 @@ export function chapterView (data: Export, chapterId: string): ChapterView {
   const proposals = [...new Set(reviews.flatMap(review => review.features.filter(finding => finding.proposed).map(finding => finding.label)))]
     .filter(label => !known.has(label))
     .sort((a, b) => a.localeCompare(b))
-
-  const defects = tools.flatMap(tool => models.flatMap(model => reviewsOf(tool, model).flatMap(review => review.defects.map(defect => ({
-    tool,
-    model,
-    run: runs.get(review.run)?.title ?? review.run,
-    summary: defect.summary,
-    evidence: defect.evidence,
-    report: review.report
-  })))))
 
   return {
     chapter,
