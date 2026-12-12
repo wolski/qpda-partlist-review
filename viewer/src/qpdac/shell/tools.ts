@@ -6,7 +6,8 @@ import type { Link } from '../projections/tools.js'
 import { routeHash } from '../routes.js'
 import type { Export } from '../types.js'
 
-function link (item: Link): TemplateResult {
+/** A statistics cell: its text, linked where it has a page. */
+export function link (item: Link): TemplateResult {
   return item.href ? html`<a href=${item.href} target="_blank">${item.text}</a>` : html`${item.text}`
 }
 

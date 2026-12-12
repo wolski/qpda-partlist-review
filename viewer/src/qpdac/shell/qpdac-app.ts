@@ -9,6 +9,7 @@ import { chaptersView } from './chapters.js'
 import { comparisonView, openKey } from './comparison.js'
 import { disagreementsView } from './disagreements.js'
 import { overviewView } from './overview.js'
+import { repositoriesView } from './repositories.js'
 import { reviewsView } from './reviews.js'
 import { tablesView } from './tables.js'
 import { toolsView } from './tools.js'
@@ -18,6 +19,7 @@ interface Tab { id: ViewId; label: string; route: (data: Export) => Route }
 
 const TABS: Tab[] = [
   { id: 'overview', label: 'Overview', route: () => ({ view: 'overview', model: null }) },
+  { id: 'repositories', label: 'Repositories', route: () => ({ view: 'repositories' }) },
   { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', chapter: data.chapters[0]?.id ?? '', section: null, tool: null }) },
   { id: 'chapters', label: 'Chapters', route: data => ({ view: 'chapters', chapter: data.chapters[0]?.id ?? '', line: null }) },
   { id: 'reviews', label: 'Reviews', route: () => ({ view: 'reviews' }) },
@@ -95,6 +97,7 @@ export class QpdacApp extends LitElement {
     const route = this.route
     switch (route.view) {
       case 'overview': return overviewView(data, route.model)
+      case 'repositories': return repositoriesView(data)
       case 'comparison': return comparisonView(data, route.chapter, route.section, route.tool, this.open, (tool, standard) => { this.#toggle(tool, standard) })
       case 'chapters': return chaptersView(data, route.chapter)
       case 'reviews': return reviewsView(data)

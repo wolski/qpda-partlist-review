@@ -6,7 +6,7 @@ import { disagreementRows } from '../../viewer/src/qpdac/projections/disagreemen
 import { heatmap, levelRange, tiles } from '../../viewer/src/qpdac/projections/overview.ts'
 import { defectGroups, reviewRows } from '../../viewer/src/qpdac/projections/reviews.ts'
 import { configTable, tableLabel, tableRows } from '../../viewer/src/qpdac/projections/tables.ts'
-import { toolList, toolPage } from '../../viewer/src/qpdac/projections/tools.ts'
+import { repositoryGroups, toolList, toolPage } from '../../viewer/src/qpdac/projections/tools.ts'
 import { DATA } from './fixture.mjs'
 
 const ids = items => items.map(item => item.id)
@@ -146,6 +146,14 @@ test('a tool page names its chapters, its excluded sections and the sections its
   assert.deepEqual([alpha.chapters, alpha.excluded], [['General standards', 'QPDA standards'], []])
   assert.equal(alpha.components[0].sections, 'QP1 · Normalisation')
   assert.deepEqual(toolList(DATA).map(tool => tool.id), ['alpha', 'beta', 'gamma'])
+})
+
+test('the repositories view lists every tool\'s repositories with its citations, tools alphabetically', () => {
+  const groups = repositoryGroups(DATA)
+  assert.deepEqual(groups.map(group => group.tool.id), ['alpha', 'beta', 'gamma'])
+  assert.deepEqual(groups[0].citations, [{ doi: '10.1/alpha', count: 12 }])
+  assert.deepEqual(groups[0].stats, toolPage(DATA, 'alpha').stats)
+  assert.equal(groups[1].stats[0].commits, '—')
 })
 
 test('the catalog lists features by section, filtered by section and by every word of the search', () => {

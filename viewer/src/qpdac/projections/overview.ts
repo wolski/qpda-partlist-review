@@ -13,11 +13,19 @@ export type Cell =
 
 export interface Column { chapter: string; label: string; title: string; standards: number }
 
-export interface Row { tool: Tool; models: number; overall: Cell; chapters: Cell[]; citations: Array<{ doi: string; count: number }> }
+/** A paper of a tool and how often it is cited. */
+export interface Citation { doi: string; count: number }
+
+export interface Row { tool: Tool; models: number; overall: Cell; chapters: Cell[]; citations: Citation[] }
 
 export interface Tile { label: string; value: number }
 
 export interface Heatmap { columns: Column[]; rows: Row[]; standards: number }
+
+/** The tool's papers with a known citation count. */
+export function citations (tool: Tool): Citation[] {
+  return tool.papers.flatMap(paper => paper.cited_by === null ? [] : [{ doi: paper.doi, count: paper.cited_by }])
+}
 
 /** The counts above the heatmap. */
 export function tiles (data: Export): Tile[] {
@@ -72,7 +80,7 @@ export function heatmap (data: Export, model: string | null): Heatmap {
     chapters: data.chapters.map(chapter => tool.chapters.includes(chapter.id)
       ? scoreCell(scores.get(`${tool.id} ${chapter.id}`))
       : { kind: 'out' as const }),
-    citations: tool.papers.flatMap(paper => paper.cited_by === null ? [] : [{ doi: paper.doi, count: paper.cited_by }])
+    citations: citations(tool)
   }))
   const order = new Map(rows.map((row, index) => [row, index]))
   rows.sort((a, b) => cellShare(b.overall) - cellShare(a.overall) || (order.get(a) ?? 0) - (order.get(b) ?? 0))

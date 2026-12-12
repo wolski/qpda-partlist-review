@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "prolfqua",
-  "measured_on": "2026-12-09",
+  "measured_on": "2026-12-12",
   "components": [
     {
       "name": "prolfqua",
@@ -61,12 +61,64 @@
         "coverage_source": null
       },
       "source": "git clone --filter=blob:none https://github.com/prolfqua/prolfquapp; git log ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6; git tag --merged ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6; inspect the tracked files at the pinned revision"
+    },
+    {
+      "name": "prolfquabenchmark",
+      "repository": "https://github.com/prolfqua/prolfquabenchmark",
+      "version": "38aa37f860ffd9a1a90eab3bfa37bd802abc144a",
+      "first_commit": "2021-11-15",
+      "last_commit": "2026-12-12",
+      "commits": 410,
+      "contributors": 5,
+      "tags": 3,
+      "stats": {
+        "revision": "38aa37f860ffd9a1a90eab3bfa37bd802abc144a",
+        "first_revision": "95724a31378914be5e354851b8c556549400c170",
+        "last_revision": "38aa37f860ffd9a1a90eab3bfa37bd802abc144a",
+        "first_ai_date": "2026-11-02",
+        "first_ai_revision": "9f3665e6b8eb4e9221a775c3351e78e18f4ba011",
+        "ai_commits": 88,
+        "source_lines": 3381,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yml",
+          ".github/workflows/altdoc.yml",
+          ".github/workflows/lint.yaml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/prolfqua/prolfquabenchmark; git log 38aa37f860ffd9a1a90eab3bfa37bd802abc144a; git tag --merged 38aa37f860ffd9a1a90eab3bfa37bd802abc144a; inspect the tracked files at the pinned revision"
+    },
+    {
+      "name": "prolfquarticle2023",
+      "repository": "https://github.com/prolfqua/prolfquarticle2023",
+      "version": "b6ee67296afe075162e39cc52935d81bac2e03dc",
+      "first_commit": "2021-11-15",
+      "last_commit": "2026-12-12",
+      "commits": 231,
+      "contributors": 5,
+      "tags": 0,
+      "stats": {
+        "revision": "b6ee67296afe075162e39cc52935d81bac2e03dc",
+        "first_revision": "12f6d2c849afd5582022c497208924054a5a9b29",
+        "last_revision": "b6ee67296afe075162e39cc52935d81bac2e03dc",
+        "first_ai_date": "2026-11-21",
+        "first_ai_revision": "8ed66224e536ca3736c81bce69b0ff7be4ff45df",
+        "ai_commits": 3,
+        "source_lines": 87,
+        "ci_paths": [],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/prolfqua/prolfquarticle2023; git log b6ee67296afe075162e39cc52935d81bac2e03dc; git tag --merged b6ee67296afe075162e39cc52935d81bac2e03dc; inspect the tracked files at the pinned revision"
     }
   ],
   "papers": [
     {
       "doi": "10.1021/acs.jproteome.2c00441",
-      "cited_by_count": 103,
+      "cited_by_count": 101,
       "source": "https://api.openalex.org/works/doi:10.1021/acs.jproteome.2c00441"
     },
     {

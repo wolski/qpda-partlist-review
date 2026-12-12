@@ -1,8 +1,11 @@
 import { commitUrl, repositoryFile, repositoryUrl } from '../links.js'
 import type { Component, Export, Tool } from '../types.js'
+import { citations } from './overview.js'
+import type { Citation } from './overview.js'
 
 // One tool's configuration: the chapters it is reviewed in, what is reviewed at which pin, the
 // sections left out of its scores, its papers and repository statistics, and the entry's YAML.
+// The Repositories view puts every tool's statistics and citations in one table.
 
 export interface Link { text: string; href: string | null }
 
@@ -122,6 +125,14 @@ export function toolPage (data: Export, toolId: string): ToolPage {
     yamlFile,
     yamlUrl: repositoryFile(data.repository, data.build.commit, yamlFile)
   }
+}
+
+/** A tool in the Repositories view: its citations and one statistics row per repository. */
+export interface RepositoryGroup { tool: Tool; profiledOn: string | null; citations: Citation[]; stats: StatsRow[] }
+
+/** Every tool's repositories with their statistics, tools in the tool list's order. */
+export function repositoryGroups (data: Export): RepositoryGroup[] {
+  return toolList(data).map(tool => ({ tool, profiledOn: tool.profiled_on, citations: citations(tool), stats: tool.components.map(statsRow) }))
 }
 
 /** The tools in alphabetical order of their titles, for the tool list. */

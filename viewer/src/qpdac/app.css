@@ -175,6 +175,9 @@ td.missing { color: var(--muted); }
 
 table.matrix th[scope="row"] { min-width: 16rem; max-width: 26rem; }
 table.matrix th[scope="row"] small { display: block; font-weight: normal; }
+.repositories th[scope="rowgroup"] { white-space: nowrap; }
+.repositories th[scope="rowgroup"] small { display: block; font-weight: normal; }
+.repositories tbody + tbody { border-top: 2px solid var(--line); }
 table.matrix .chosen { background: var(--chosen); }
 table.matrix td { white-space: nowrap; }
 

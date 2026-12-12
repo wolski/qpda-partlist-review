@@ -214,11 +214,12 @@ export interface Export {
   scores: Score[]
 }
 
-export type ViewId = 'overview' | 'comparison' | 'chapters' | 'reviews' | 'disagreements' | 'tools' | 'catalog' | 'tables'
+export type ViewId = 'overview' | 'repositories' | 'comparison' | 'chapters' | 'reviews' | 'disagreements' | 'tools' | 'catalog' | 'tables'
 
 /** What the address names: a view and its selection. */
 export type Route =
   | { view: 'overview'; model: string | null }
+  | { view: 'repositories' }
   | { view: 'comparison'; chapter: string; section: string | null; tool: string | null }
   | { view: 'chapters'; chapter: string; line: number | null }
   | { view: 'reviews' }

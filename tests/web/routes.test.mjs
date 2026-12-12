@@ -11,6 +11,7 @@ test('routes survive a round trip through the address', () => {
     { view: 'overview', model: 'codex-gpt-6-2-sol' },
     { view: 'comparison', chapter: 'qp', section: null, tool: null },
     { view: 'comparison', chapter: 'unsupervised', section: 'UL2', tool: 'prolfqua' },
+    { view: 'repositories' },
     { view: 'reviews' },
     { view: 'disagreements' },
     { view: 'tools', tool: 'dapar' },
