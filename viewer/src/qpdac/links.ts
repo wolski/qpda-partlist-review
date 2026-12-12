@@ -33,10 +33,16 @@ export function repositoryFile (repository: string, commit: string | null, path:
 /** Where a standard's, section's or chapter's text is: the Chapters view at its line, e.g.
  * `config/standards/general.md#L60` → `#/chapters/general?line=60`. */
 export function standardSource (chapters: Array<Pick<Chapter, 'id' | 'location'>>, item: Pick<Standard, 'location'>): string {
+  const { chapter, line } = chapterLine(chapters, item)
+  return routeHash({ view: 'chapters', chapter: chapter.id, line })
+}
+
+/** The chapter whose document holds `item`'s location, and the line in it. */
+export function chapterLine<C extends Pick<Chapter, 'location'>> (chapters: C[], item: Pick<Standard, 'location'>): { chapter: C; line: number } {
   const [path = '', line = ''] = item.location.split('#')
   const chapter = chapters.find(candidate => candidate.location.split('#')[0] === path)
   if (!chapter) throw new Error(`No chapter document ${path}`)
-  return routeHash({ view: 'chapters', chapter: chapter.id, line: Number(line.replace(/^L/, '')) })
+  return { chapter, line: Number(line.replace(/^L/, '')) }
 }
 
 /** A repository URL without a trailing slash or `.git`. */

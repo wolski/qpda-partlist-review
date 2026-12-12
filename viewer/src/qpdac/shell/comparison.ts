@@ -4,6 +4,7 @@ import { reportPage, standardSource } from '../links.js'
 import { chapterView, sectionView, SYMBOLS } from '../projections/comparison.js'
 import type { ChapterDefect, ChapterView, FeatureColumn, FeatureMark, Mark, SectionView, ToolRow } from '../projections/comparison.js'
 import type { Cell } from '../projections/overview.js'
+import { sourceText } from '../render/chapter-markdown.js'
 import { featureClassMark } from '../render/feature-class.js'
 import { scoreBadge } from '../render/score.js'
 import { routeHash } from '../routes.js'
@@ -53,17 +54,15 @@ function defectItem (defect: ChapterDefect): TemplateResult {
 }
 
 /** The chapter at a glance: one row per tool, its chapter score and its score in each section. */
-function allSections (view: ChapterView, chosen: string | null): TemplateResult {
+function allSections (data: Export, view: ChapterView, chosen: string | null): TemplateResult {
   const { chapter } = view
   return html`
-    <p class="hint">One row per tool, ordered by its score in the chapter; each cell is the tool's score in a section,
-      Y / (Y + N + NA) over the section's standards and all models. A section's heading opens its standards.</p>
     <div class="table-scroll">
       <table class="matrix transposed">
         <thead><tr>
           <th scope="col" class="tool">Tool</th>
           <th scope="col" class="pinned-score">${chapter.short_title}</th>
-          ${view.sections.map(summary => html`<th scope="col">
+          ${view.sections.map(summary => html`<th scope="col" title=${sourceText(data.chapters, summary.section)}>
             <a href=${routeHash({ view: 'comparison', chapter: chapter.id, section: summary.section.id, tool: chosen })}>${summary.section.id}</a>
             <small>${summary.section.title} · ${summary.standards}</small></th>`)}
         </tr></thead>
@@ -145,16 +144,16 @@ function oneSection (data: Export, view: SectionView, chosen: string | null, ope
   toggle: (tool: string, standard: string) => void): TemplateResult {
   const { section } = view
   return html`
-    <h3><a href=${standardSource(data.chapters, section)} title="The section's text">${section.id}</a> ${section.title}</h3>
-    <p class="hint">One row per tool, one column per standard; each cell gives one answer per model. Click a cell for that
-      tool's reasons and the reports. The first column is the tool's score in this section.</p>
+    <p class="model-order">Each cell, in this order:
+      ${view.models.map((model, index) => html`<span title=${model.name}>${index + 1}. ${model.short}</span>`)}</p>
     <div class="table-scroll">
       <table class="matrix transposed">
         <thead><tr>
           <th scope="col" class="tool">Tool</th>
-          <th scope="col" class="pinned-score">${section.id}</th>
-          ${view.standards.map(standard => html`<th scope="col">
-            <a href=${standardSource(data.chapters, standard)} title="The standard's text">${standard.code}</a>
+          <th scope="col" class="pinned-score" title=${sourceText(data.chapters, section)}>
+            <a href=${standardSource(data.chapters, section)}>${section.id}</a></th>
+          ${view.standards.map(standard => html`<th scope="col" title=${sourceText(data.chapters, standard)}>
+            <a href=${standardSource(data.chapters, standard)}>${standard.code}</a>
             <small>${standard.label}</small></th>`)}
         </tr></thead>
         <tbody>${view.rows.map(row => toolRows(data, view, row, chosen, open, toggle))}</tbody>
@@ -178,7 +177,7 @@ function oneSection (data: Export, view: SectionView, chosen: string | null, ope
 export function comparisonView (data: Export, chapterId: string, sectionId: string | null, chosen: string | null,
   open: ReadonlySet<string>, toggle: (tool: string, standard: string) => void): TemplateResult {
   const view = chapterView(data, chapterId)
-  const { chapter, models } = view
+  const { chapter } = view
   const chapterText = standardSource(data.chapters, chapter)
   const section = sectionId !== null && chapter.sections.includes(sectionId) ? sectionId : null
   return html`
@@ -194,18 +193,16 @@ export function comparisonView (data: Export, chapterId: string, sectionId: stri
         aria-selected=${String(item.id === section)} title=${item.title}>${item.id} ${item.title}</a>`)}
     </nav>
     <section class="chapter">
-      <h2>${chapter.title}</h2>
       <p>${chapter.source === 'rOpenSci'
         ? html`Standards from <a href=${data.standards_source.url} target="_blank">rOpenSci's statistical software standards</a>,
             in <a href=${chapterText}>our version</a>.`
         : html`QPDA's own standards: <a href=${chapterText}>their text</a>.`}</p>
       ${view.notReviewed.length > 0 ? html`<p class="out-of-scope-line">Not reviewed in this chapter · ${view.notReviewed.map(tool => tool.title).join(', ')}</p>` : nothing}
-      <p class="model-order">Each cell gives one answer per model, in this order:
-        ${models.map((model, index) => html`<span title=${model.name}>${index + 1}. ${model.short}</span>`)}</p>
       <details class="note">
         <summary>How to read the tables</summary>
         <table class="marks">
           <tbody>
+            <tr><td>%</td><td>score: Y / (Y + N + NA) over the standards and all models</td></tr>
             <tr><td>${SYMBOLS.Y}</td><td>standard met; click the cell for the reasons and the reports</td></tr>
             <tr><td>${SYMBOLS.N}</td><td>standard not met</td></tr>
             <tr><td>${SYMBOLS.NA}</td><td>not applicable: the stage is delegated elsewhere or absent from the tool</td></tr>
@@ -221,7 +218,7 @@ export function comparisonView (data: Export, chapterId: string, sectionId: stri
         </table>
       </details>
       ${section === null
-        ? allSections(view, chosen)
+        ? allSections(data, view, chosen)
         : oneSection(data, sectionView(data, chapter.id, section), chosen, open, toggle)}
     </section>
   `
