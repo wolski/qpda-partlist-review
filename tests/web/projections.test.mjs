@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { catalogFeatures, catalogTerms, featureSections, queryWords } from '../../viewer/src/qpdac/projections/catalog.ts'
 import { chapterView, sectionView } from '../../viewer/src/qpdac/projections/comparison.ts'
 import { disagreementRows } from '../../viewer/src/qpdac/projections/disagreements.ts'
+import { promptsView } from '../../viewer/src/qpdac/projections/prompts.ts'
 import { heatmap, levelRange, tiles } from '../../viewer/src/qpdac/projections/overview.ts'
 import { defectGroups, reviewRows } from '../../viewer/src/qpdac/projections/reviews.ts'
 import { configTable, tableLabel, tableRows } from '../../viewer/src/qpdac/projections/tables.ts'
@@ -173,4 +174,16 @@ test('a config table gives one object per row, keyed by its columns', () => {
   assert.equal(tableLabel(standards), 'standards.tsv')
   assert.deepEqual(tableRows(standards)[1], { code: 'QP2.0', section: 'QP2', label: 'Export of settings', location: 'config/standards/qp.md#L24' })
   assert.equal(configTable(DATA, 'nowhere'), undefined)
+})
+
+test('a run\'s prompts give each review its version, and the chosen review\'s prompt as sent', () => {
+  const view = promptsView(DATA, 'normalisation', 'beta', 'pi-qwen')
+  assert.deepEqual(view.versions.map(prompt => prompt.id), ['normalisation-1', 'normalisation-2'])
+  assert.deepEqual(view.models.map(model => model.label), ['codex-gpt', 'pi-qwen'])
+  assert.deepEqual(view.rows.map(row => [row.tool.id, row.cells.map(cell => cell?.version ?? null)]), [['alpha', [1, 2]], ['beta', [1, 1]]])
+  assert.deepEqual([view.chosen.tool.id, view.chosen.model.label, view.chosen.version], ['beta', 'pi-qwen', 1])
+  assert.equal(view.chosen.text, 'Tool: beta\n\n<file path="SKILL.md">\nv1\n</file>\n')
+  assert.equal(promptsView(DATA, 'normalisation', null, null).chosen.review.tool, 'alpha')
+  assert.equal(promptsView(DATA, 'tracing', null, null).chosen, null)
+  assert.throws(() => promptsView(DATA, 'nowhere', null, null), /No run nowhere/)
 })

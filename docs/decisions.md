@@ -96,7 +96,7 @@ The authors of a tool run the reviews of their own tool and submit them as a pul
 
 ### Why a fixed prompt?
 
-Wording steers a model. If each submitter wrote their own prompt, nobody could tell a property of the tool from a property of the prompt. The prompt is rendered from fixed sources: a task template with three placeholders, the review skill, the chapter's intro and the full text of the run's sections. Every model reviewing a tool and run gets the same text, each run keeps it as `prompt.md`, and a script checks that the first message of every session equals it.
+Wording steers a model. If each submitter wrote their own prompt, nobody could tell a property of the tool from a property of the prompt. The prompt is rendered from fixed sources: a task template with three placeholders, the review skill, the chapter's intro and the full text of the run's sections. Every model reviewing a tool and run gets the same text, each run keeps it as `prompt.md`, and a script checks that the first message of every session equals it. The viewer's Prompts tab shows that text for every review, and each report page links it as `prompt.txt`.
 
 ### Why is the full agent session published with each report?
 

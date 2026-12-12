@@ -15,6 +15,11 @@ export function reportPage (path: string): string {
   return `${DOCS}${path.replace(/\.md$/, '/')}`
 }
 
+/** A file staged next to a report page, e.g. `prompt.txt`: `reviews/a/b/c/report.md` → `docs/reviews/a/b/c/prompt.txt`. */
+export function runFile (report: string, name: string): string {
+  return `${DOCS}${report.replace(/[^/]+$/, '')}${name}`
+}
+
 /** A guide page by its file name without `.md`, with an optional anchor. */
 export function guidePage (name: string, anchor = ''): string {
   return `${DOCS}${name}/${anchor ? `#${anchor}` : ''}`

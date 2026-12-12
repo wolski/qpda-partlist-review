@@ -46,6 +46,9 @@ TEMPLATE_FILES: dict[PromptKind, str] = {
 RUNS_REFERENCE_PATH = f"references/{RUNS_REFERENCE}"
 """The skill's list of runs, of which the prompt holds the reviewed run's block."""
 
+SKILL_BLOCK = '<file path="SKILL.md">'
+"""Start of the block after the task: the skill, then the run's references and standards."""
+
 
 def prompt_kind(value: str) -> PromptKind:
     """Return ``value`` as a prompt kind.
@@ -72,6 +75,21 @@ def components_block(clones: tuple[Clone, ...]) -> str:
         f"in ./{SOURCE_DIR}/{clone.name}"
         for clone in clones
     )
+
+
+def split_prompt(text: str) -> tuple[str, str]:
+    """Split a rendered prompt into its task and the rest, so that ``f"{task}\n\n{rest}"`` is it.
+
+    The task names the tool and its components; the rest, from the skill's ``SKILL.md`` on,
+    depends only on the run and on the repository's skill and standards.
+
+    Raises:
+        QpdaError: If the prompt has no ``SKILL.md`` block after its task.
+    """
+    task, separator, rest = text.partition(f"\n\n{SKILL_BLOCK}")
+    if not separator:
+        raise QpdaError(f"the prompt has no {SKILL_BLOCK} block after its task")
+    return task, SKILL_BLOCK + rest
 
 
 def render_prompt(

@@ -9,6 +9,7 @@ import { chaptersView } from './chapters.js'
 import { comparisonView, openKey } from './comparison.js'
 import { disagreementsView } from './disagreements.js'
 import { overviewView } from './overview.js'
+import { promptsView } from './prompts.js'
 import { repositoriesView } from './repositories.js'
 import { reviewsView } from './reviews.js'
 import { tablesView } from './tables.js'
@@ -22,6 +23,7 @@ const TABS: Tab[] = [
   { id: 'repositories', label: 'Repositories', route: () => ({ view: 'repositories' }) },
   { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', chapter: data.chapters[0]?.id ?? '', section: null, tool: null }) },
   { id: 'chapters', label: 'Chapters', route: data => ({ view: 'chapters', chapter: data.chapters[0]?.id ?? '', line: null }) },
+  { id: 'prompts', label: 'Prompts', route: data => ({ view: 'prompts', run: data.runs[0]?.id ?? '', tool: null, model: null }) },
   { id: 'reviews', label: 'Reviews', route: () => ({ view: 'reviews' }) },
   { id: 'disagreements', label: 'Disagreements', route: () => ({ view: 'disagreements' }) },
   { id: 'tools', label: 'Tool configurations', route: data => ({ view: 'tools', tool: toolList(data)[0]?.id ?? '' }) },
@@ -100,6 +102,7 @@ export class QpdacApp extends LitElement {
       case 'repositories': return repositoriesView(data)
       case 'comparison': return comparisonView(data, route.chapter, route.section, route.tool, this.open, (tool, standard) => { this.#toggle(tool, standard) })
       case 'chapters': return chaptersView(data, route.chapter)
+      case 'prompts': return promptsView(data, route.run, route.tool, route.model)
       case 'reviews': return reviewsView(data)
       case 'disagreements': return disagreementsView()
       case 'tools': return toolsView(data, route.tool)

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { guideAnchor, guidePage, reportPage, repositoryUrl, standardSource } from '../../viewer/src/qpdac/links.ts'
+import { guideAnchor, guidePage, reportPage, repositoryUrl, runFile, standardSource } from '../../viewer/src/qpdac/links.ts'
 import { parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
 
-const DEFAULTS = { chapter: 'general', tool: 'alpha', table: 'chapters' }
+const DEFAULTS = { chapter: 'general', run: 'general_docs', tool: 'alpha', table: 'chapters' }
 
 test('routes survive a round trip through the address', () => {
   const routes = [
@@ -12,6 +12,8 @@ test('routes survive a round trip through the address', () => {
     { view: 'comparison', chapter: 'qp', section: null, tool: null },
     { view: 'comparison', chapter: 'unsupervised', section: 'UL2', tool: 'prolfqua' },
     { view: 'repositories' },
+    { view: 'prompts', run: 'eda', tool: null, model: null },
+    { view: 'prompts', run: 'eda', tool: 'dapar', model: 'codex-gpt-6-2-sol' },
     { view: 'reviews' },
     { view: 'disagreements' },
     { view: 'tools', tool: 'dapar' },
@@ -30,6 +32,7 @@ test('empty and partial addresses fall back to the defaults', () => {
   assert.equal(routeHash({ view: 'comparison', chapter: 'qp', section: 'QP3', tool: 'alpha' }), '#/comparison/qp?section=QP3&tool=alpha')
   assert.deepEqual(parseRoute('#/tools/', DEFAULTS), { view: 'tools', tool: 'alpha' })
   assert.deepEqual(parseRoute('#/tables', DEFAULTS), { view: 'tables', table: 'chapters' })
+  assert.deepEqual(parseRoute('#/prompts', DEFAULTS), { view: 'prompts', run: 'general_docs', tool: null, model: null })
 })
 
 test('links lead to report pages, guides and standards', () => {
@@ -37,6 +40,7 @@ test('links lead to report pages, guides and standards', () => {
   assert.equal(reportPage('reviews/a/io/codex/adversary/pi/adversary.md'), 'docs/reviews/a/io/codex/adversary/pi/adversary/')
   assert.equal(guidePage('qpda-standards', 'flt-unb-labels'), 'docs/qpda-standards/#flt-unb-labels')
   assert.equal(guidePage('running'), 'docs/running/')
+  assert.equal(runFile('reviews/a/io/codex/report.md', 'prompt.txt'), 'docs/reviews/a/io/codex/prompt.txt')
   assert.equal(guideAnchor('ropensci-general.md#G5_8a'), 'docs/ropensci-general/#G5_8a')
   assert.equal(repositoryUrl('https://github.com/x/y.git/'), 'https://github.com/x/y')
 })
@@ -49,7 +53,7 @@ test('a standard or section links to its line in the Chapters view', () => {
 })
 
 test('a chapter address names its line', () => {
-  const defaults = { chapter: 'general', tool: 'alpha', table: 'chapters' }
+  const defaults = DEFAULTS
   assert.deepEqual(parseRoute('#/chapters/qp?line=32', defaults), { view: 'chapters', chapter: 'qp', line: 32 })
   assert.deepEqual(parseRoute('#/chapters', defaults), { view: 'chapters', chapter: 'general', line: null })
   assert.equal(routeHash({ view: 'chapters', chapter: 'qp', line: 32 }), '#/chapters/qp?line=32')

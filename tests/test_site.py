@@ -37,6 +37,8 @@ def test_site_has_an_index_the_guides_assets_and_reports(repo: Path) -> None:
     for run in (ALPHA_RUN, BETA_RUN, CODEX_RUN):
         assert (site / run / "report.md").is_file()
         assert (site / run / "session.jsonl").is_file()
+        assert (site / run / "prompt.txt").read_bytes() == (repo / run / "prompt.md").read_bytes()
+        assert not (site / run / "prompt.md").exists()
     assert (site / CODEX_RUN / "run.json").is_file()
     assert (site / ALPHA_ADVERSARY_RUN / "adversary.md").is_file()
 
@@ -68,11 +70,13 @@ def test_report_page_has_a_title_and_a_line_about_the_run(repo: Path) -> None:
     assert (
         "By claude-opus-4-1 with claude-code 2.1.309, 2026-12-05. Checked by: "
         "[pi-anthropic-claude-sonnet-4-5](adversary/pi-anthropic-claude-sonnet-4-5/adversary.md). "
-        "Run files: [session.jsonl](session.jsonl)."
+        "Run files: [prompt.txt](prompt.txt), [session.jsonl](session.jsonl)."
     ) in report
     codex = (site / CODEX_RUN / "report.md").read_text(encoding="utf-8")
     assert "By gpt-6.2-sol with codex 0.174.0, 2026-12-08. No adversary review yet." in codex
-    assert "Run files: [session.jsonl](session.jsonl), [run.json](run.json)." in codex
+    assert (
+        "Run files: [prompt.txt](prompt.txt), [session.jsonl](session.jsonl), [run.json](run.json)."
+    ) in codex
     adversary = (site / ALPHA_ADVERSARY_RUN / "adversary.md").read_text(encoding="utf-8")
     assert "\n# alpha: Normalisation, adversary review\n" in adversary
     assert "Checks the [review by claude-code-claude-opus-4-1](../../report.md)." in adversary

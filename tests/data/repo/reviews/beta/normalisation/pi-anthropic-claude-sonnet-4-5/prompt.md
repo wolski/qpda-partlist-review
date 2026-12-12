@@ -7,3 +7,6 @@ Components, each to be cloned at the given version:
 
 Write the report to ./report.md in the current directory.
 
+<file path="SKILL.md">
+# QPDA review
+</file>

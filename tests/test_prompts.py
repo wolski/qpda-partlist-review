@@ -13,6 +13,7 @@ from qpda_partlist_review.prompts import (
     PROMPT_FILES,
     prompt_kind,
     render_prompt,
+    split_prompt,
     write_prompts,
 )
 from support import ALPHA_RUN, BETA_RUN, REPO_ROOT, replace_in
@@ -175,3 +176,14 @@ def test_prompt_kind() -> None:
     assert prompt_kind("adversary") == "adversary"
     with pytest.raises(QpdaError, match="unknown kind 'audit'"):
         prompt_kind("audit")
+
+
+def test_a_prompt_splits_into_its_task_and_the_rest_from_the_skill_on(repo: Path) -> None:
+    prompt = render_prompt(repo, "review", "alpha", "normalisation")
+    task, rest = split_prompt(prompt)
+    assert f"{task}\n\n{rest}" == prompt
+    assert "Tool: alpha" in task
+    assert '<file path="SKILL.md">' not in task
+    assert rest.startswith('<file path="SKILL.md">')
+    with pytest.raises(QpdaError, match=r'no <file path="SKILL\.md"> block'):
+        split_prompt(task)

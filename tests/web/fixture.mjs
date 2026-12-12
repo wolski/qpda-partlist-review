@@ -18,13 +18,15 @@ const finding = (label, status, extra = {}) => ({
   ...extra
 })
 
-const review = (tool, run, label, verdicts, { features = [], defects = [], adversaries = [] } = {}) => ({
+const review = (tool, run, label, verdicts, { features = [], defects = [], adversaries = [], prompt = `${run}-1` } = {}) => ({
   tool,
   run,
   label,
   harness: 'codex 0.1',
   effort: null,
   report: `reviews/${tool}/${run}/${label}/report.md`,
+  task: `Tool: ${tool}`,
+  prompt,
   verdicts,
   features,
   defects,
@@ -52,7 +54,7 @@ const section = (id, chapter, title, location, standards, features = []) => ({ i
 const standard = (code, section, label, location) => ({ code, section, label, location })
 
 export const DATA = {
-  format: 8,
+  format: 9,
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },
@@ -80,7 +82,8 @@ export const DATA = {
   runs: [
     { id: 'general_docs', chapter: 'general', title: 'Documentation and input', sections: ['G1', 'G2'] },
     { id: 'normalisation', chapter: 'qp', title: 'Normalisation', sections: ['QP1'] },
-    { id: 'ui', chapter: 'qp', title: 'UI', sections: ['QP2'] }
+    { id: 'ui', chapter: 'qp', title: 'UI', sections: ['QP2'] },
+    { id: 'tracing', chapter: 'qp', title: 'Tracing', sections: ['QP2'] }
   ],
   tables: [
     { id: 'chapters', path: 'config/chapters.tsv', columns: ['id', 'title', 'short_title', 'prefix', 'source', 'location'], rows: [['general', 'General standards', 'General', 'G', 'rOpenSci', 'config/standards/general.md#L1'], ['qp', 'QPDA standards', 'QP', 'QP', 'QPDA', 'config/standards/qp.md#L1']] },
@@ -105,13 +108,19 @@ export const DATA = {
     tool('gamma', 'gamma suite', ['general', 'qp']),
     tool('alpha', 'Alpha', ['general', 'qp'], [], ['QP1'])
   ],
+  prompts: [
+    { id: 'general_docs-1', run: 'general_docs', text: '<file path="SKILL.md">\nv1\n</file>\n' },
+    { id: 'normalisation-1', run: 'normalisation', text: '<file path="SKILL.md">\nv1\n</file>\n' },
+    { id: 'normalisation-2', run: 'normalisation', text: '<file path="SKILL.md">\nv2\n</file>\n' },
+    { id: 'ui-1', run: 'ui', text: '<file path="SKILL.md">\nv1\n</file>\n' }
+  ],
   reviews: [
     review('alpha', 'normalisation', 'codex-gpt', [verdict('QP1.0', 'Y'), verdict('QP1.1', 'N', true)], {
       features: [finding('median centring', 'found'), finding('robust z-score', 'found', { proposed: true, name: 'robscale' })],
       defects: [{ summary: 'Docs say mean.', evidence: 'https://example.org/code#L2', standard: null }, { summary: 'Drops NA silently.', evidence: 'https://example.org/code#L9', standard: 'QP1.1' }],
       adversaries: [{ label: 'pi-qwen', model: 'local-qwen/Qwen', report: 'reviews/alpha/normalisation/codex-gpt/adversary/pi-qwen/adversary.md', findings: ['QP1.1'] }]
     }),
-    review('alpha', 'normalisation', 'pi-qwen', [verdict('QP1.0', 'Y'), verdict('QP1.1', 'Y')], { features: [finding('median centring', 'unclear')] }),
+    review('alpha', 'normalisation', 'pi-qwen', [verdict('QP1.0', 'Y'), verdict('QP1.1', 'Y')], { features: [finding('median centring', 'unclear')], prompt: 'normalisation-2' }),
     review('beta', 'normalisation', 'codex-gpt', [verdict('QP1.0', 'N'), verdict('QP1.1', 'NA')], { features: [finding('median centring', 'not found')] }),
     review('beta', 'normalisation', 'pi-qwen', [verdict('QP1.0', 'N'), verdict('QP1.1', 'Y')], { features: [finding('median centring', 'found')] }),
     review('alpha', 'ui', 'codex-gpt', [verdict('QP2.0', 'Y')]),

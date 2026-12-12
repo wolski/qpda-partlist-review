@@ -21,7 +21,7 @@ async function main (): Promise<void> {
   if (!app) throw new Error('QPDAC viewer shell is missing')
   try {
     const data = await loadExport(exportUrl())
-    const defaults = { chapter: data.chapters[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
+    const defaults = { chapter: data.chapters[0]?.id ?? '', run: data.runs[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
     let table: { key: string; host: HTMLElement; table: Tabulator } | null = null
 
     // The table a route shows: its host key and how to build it; null for views without one.

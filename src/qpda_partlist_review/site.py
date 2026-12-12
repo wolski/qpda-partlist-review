@@ -11,7 +11,7 @@ import re
 import shutil
 from pathlib import Path
 
-from qpda_partlist_review.check import SESSION_FILE
+from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.partlist import Partlist, load_partlist
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, front_matter
@@ -44,6 +44,9 @@ ASSETS_DIR = "assets"
 
 HIDE_NAVIGATION = "hide:\n  - navigation"
 """Front matter lines that give a page the full width: reports are not in the navigation."""
+
+PROMPT_TEXT = "prompt.txt"
+"""A run's ``prompt.md`` as staged next to its page: the site would render a ``.md`` file."""
 
 TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)(?!!--)")
 """A "<" that would open an HTML tag; reports use such text for placeholders like <run-dir>."""
@@ -208,7 +211,15 @@ def report_page(path: Path, partlist: Partlist, note: str) -> str:
     model = info.model_label() if info else str(qpda.get("model"))
     harness = info.harness_label() if info else str(qpda.get("harness"))
     date = info.started[:10] if info else str(meta.get("date"))
-    files = [name for name in (SESSION_FILE, RUN_INFO_FILE) if (path.parent / name).is_file()]
+    files = [
+        staged
+        for name, staged in (
+            (PROMPT_FILE, PROMPT_TEXT),
+            (SESSION_FILE, SESSION_FILE),
+            (RUN_INFO_FILE, RUN_INFO_FILE),
+        )
+        if (path.parent / name).is_file()
+    ]
     downloads = ", ".join(f"[{name}]({name})" for name in files) or "none"
     lines = [
         f"---\n{HIDE_NAVIGATION}\ntitle: {json.dumps(str(meta['title']), ensure_ascii=False)}\n---",
@@ -225,9 +236,13 @@ def report_page(path: Path, partlist: Partlist, note: str) -> str:
 
 def _stage_run(run_dir: Path, staged: Path, name: str, partlist: Partlist, note: str) -> None:
     staged.mkdir(parents=True)
-    for file in (SESSION_FILE, RUN_INFO_FILE):
+    for file, copy in (
+        (PROMPT_FILE, PROMPT_TEXT),
+        (SESSION_FILE, SESSION_FILE),
+        (RUN_INFO_FILE, RUN_INFO_FILE),
+    ):
         if (run_dir / file).is_file():
-            shutil.copyfile(run_dir / file, staged / file)
+            shutil.copyfile(run_dir / file, staged / copy)
     _write(staged / name, report_page(run_dir / name, partlist, note))
 
 

@@ -170,7 +170,7 @@ def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 8
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 9
 
 
 def test_chapters_carry_their_document(repo: Path) -> None:
@@ -190,3 +190,22 @@ def test_section_scores_add_up_to_the_chapter_score(repo: Path) -> None:
         _score(data, None, "alpha", "qp", "QP1")["ticks"]
         <= _score(data, None, "alpha", "qp")["ticks"]
     )
+
+
+def test_reviews_carry_their_task_and_the_prompt_text_they_were_sent(repo: Path) -> None:
+    data = _export(repo)
+    assert [prompt["id"] for prompt in data["prompts"]] == ["normalisation-1"]
+    assert data["prompts"][0]["text"] == '<file path="SKILL.md">\n# QPDA review\n</file>\n'
+    for review in data["reviews"]:
+        recorded = (repo / review["report"]).with_name("prompt.md").read_text(encoding="utf-8")
+        assert f"{review['task']}\n\n{data['prompts'][0]['text']}" == recorded
+        assert review["prompt"] == "normalisation-1"
+    assert "Tool: beta" in next(r["task"] for r in data["reviews"] if r["tool"] == "beta")
+
+
+def test_a_run_sent_two_prompt_texts_exports_both(repo: Path) -> None:
+    replace_in(repo / CODEX_RUN / "prompt.md", "# QPDA review", "# QPDA review, revised")
+    data = _export(repo)
+    assert [prompt["id"] for prompt in data["prompts"]] == ["normalisation-1", "normalisation-2"]
+    codex = next(r for r in data["reviews"] if r["report"] == f"{CODEX_RUN}/report.md")
+    assert codex["prompt"] == "normalisation-2"

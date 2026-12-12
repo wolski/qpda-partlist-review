@@ -166,6 +166,9 @@ export interface Adversary { label: string; model: string; report: string; findi
 
 /** One tool × run × model session: one verdict per standard of the run's sections, and the
  * feature findings where the sections have feature rows. */
+/** What reviews of a run were sent after their task, from the skill's SKILL.md block on. */
+export interface Prompt { id: string; run: string; text: string }
+
 export interface Review {
   tool: string
   run: string
@@ -173,6 +176,10 @@ export interface Review {
   harness: string
   effort: string | null
   report: string
+  /** The prompt's task: the lines before its SKILL.md block. */
+  task: string
+  /** The id of the prompt text that followed the task. */
+  prompt: string
   verdicts: Verdict[]
   features: Finding[]
   defects: Defect[]
@@ -210,11 +217,12 @@ export interface Export {
   vocabularies: Vocabulary[]
   models: Model[]
   tools: Tool[]
+  prompts: Prompt[]
   reviews: Review[]
   scores: Score[]
 }
 
-export type ViewId = 'overview' | 'repositories' | 'comparison' | 'chapters' | 'reviews' | 'disagreements' | 'tools' | 'catalog' | 'tables'
+export type ViewId = 'overview' | 'repositories' | 'comparison' | 'chapters' | 'prompts' | 'reviews' | 'disagreements' | 'tools' | 'catalog' | 'tables'
 
 /** What the address names: a view and its selection. */
 export type Route =
@@ -222,6 +230,7 @@ export type Route =
   | { view: 'repositories' }
   | { view: 'comparison'; chapter: string; section: string | null; tool: string | null }
   | { view: 'chapters'; chapter: string; line: number | null }
+  | { view: 'prompts'; run: string; tool: string | null; model: string | null }
   | { view: 'reviews' }
   | { view: 'disagreements' }
   | { view: 'tools'; tool: string }

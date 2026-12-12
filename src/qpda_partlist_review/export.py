@@ -23,13 +23,16 @@ from qpda_partlist_review.assemble import (
     load_comparison,
     short_name,
 )
+from qpda_partlist_review.check import PROMPT_FILE
+from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import Chapter, Partlist, Run, Section, Standard
 from qpda_partlist_review.profile import ComponentProfile, ToolProfile
+from qpda_partlist_review.prompts import split_prompt
 from qpda_partlist_review.reports import VERDICTS
 from qpda_partlist_review.runner import repository_state
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 8
+EXPORT_FORMAT = 9
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -59,6 +62,7 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
     partlist = comparison.partlist
     commit, dirty = repository_state(root)
     generated = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    prompts, sent = _prompts(root, comparison.runs)
     return {
         "format": EXPORT_FORMAT,
         "title": PROJECT_TITLE,
@@ -87,7 +91,10 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
         "tools": [
             _tool(root, entry, comparison.profiles[entry.tool]) for entry in comparison.entries
         ],
-        "reviews": [_review(run) for run in comparison.runs],
+        "prompts": prompts,
+        "reviews": [
+            _review(run, *prompt) for run, prompt in zip(comparison.runs, sent, strict=True)
+        ],
         "scores": _scores(comparison),
     }
 
@@ -245,7 +252,29 @@ def _component_profile(component: ComponentProfile | None) -> Json | None:
     }
 
 
-def _review(run: ReviewRun) -> Json:
+def _prompts(root: Path, runs: tuple[ReviewRun, ...]) -> tuple[list[Json], list[tuple[str, str]]]:
+    """The prompts the reviews were sent: each run's distinct texts after the task, numbered per
+    run in order of first appearance (``<run>-1``), and per review its task and the id of its text.
+    """
+    ids: dict[tuple[str, str], str] = {}
+    texts: list[Json] = []
+    sent: list[tuple[str, str]] = []
+    for run in runs:
+        path = root / run.path.parent / PROMPT_FILE
+        if not path.is_file():
+            raise QpdaError(f"{path}: file not found")
+        task, rest = split_prompt(path.read_text(encoding="utf-8"))
+        key = (run.review.run, rest)
+        if key not in ids:
+            ids[key] = (
+                f"{run.review.run}-{sum(1 for other, _ in ids if other == run.review.run) + 1}"
+            )
+            texts.append({"id": ids[key], "run": run.review.run, "text": rest})
+        sent.append((task, ids[key]))
+    return texts, sent
+
+
+def _review(run: ReviewRun, task: str, prompt: str) -> Json:
     review = run.review
     disputed = run.disputed()
     false_claims = run.false_claims()
@@ -286,6 +315,8 @@ def _review(run: ReviewRun) -> Json:
         "harness": run.harness(),
         "effort": run.info.effort if run.info else None,
         "report": run.path.as_posix(),
+        "task": task,
+        "prompt": prompt,
         "verdicts": [
             {
                 "standard": verdict.standard,
