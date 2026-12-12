@@ -1,7 +1,7 @@
 # By default, run missing primary reviews for the default models in config/review-grid.yaml.
 # The explicit "all" target runs the full review grid, adversaries and site build.
 #   .venv/bin/snakemake -s workflow.smk -n                              # what would run
-#   .venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
+#   .venv/bin/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2
 # See docs/running.md.
 
 import os

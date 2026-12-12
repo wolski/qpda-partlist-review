@@ -318,7 +318,7 @@ def load_review(path: Path, partlist: Partlist) -> Review:
             Defect(
                 summary=text(item, "summary", label),
                 evidence=text(item, "evidence", label),
-                standard=_standard(item, label, run) if "standard" in item else None,
+                standard=None if item.get("standard") is None else _standard(item, label, run),
             )
             for item, label in mappings(header, "defects", where, optional=True)
         ),

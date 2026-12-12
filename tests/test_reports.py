@@ -101,6 +101,10 @@ def test_review_with_defects(repo: Path) -> None:
         standard="QP1.0",
     )
     assert review.defects[1].standard is None
+    replace_in(repo / CODEX_RUN / "report.md", "      standard: QP1.0", "      standard: null")
+    assert (
+        load_review(repo / CODEX_RUN / "report.md", load_partlist(repo)).defects[0].standard is None
+    )
     replace_in(repo / CODEX_RUN / "report.md", "  defects:\n", "  defects: []\n  other:\n")
     assert load_review(repo / CODEX_RUN / "report.md", load_partlist(repo)).defects == ()
 

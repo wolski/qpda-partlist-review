@@ -65,7 +65,7 @@ The review host runs everything that needs Python or pi in one image: Python 3.1
 
 ```bash
 .venv/bin/snakemake -s workflow.smk -n                                              # what would run
-.venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
+.venv/bin/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2
 .venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<run>/<label>/report.md -j 1   # redo one review
 ```
 
@@ -75,7 +75,7 @@ The default target reads the tool entries in `tools/` when it starts and runs th
 | --- | --- | --- |
 | `models` | `config/review-grid.yaml` | The reviewing models, in the order of the adversary ring |
 | `default_primary: false` | per model | Reserves a model for explicit targets and `all` |
-| `local_endpoint` | per local model | Names its endpoint resource; `--resources qwen=1 deepseek=1` allows one job per endpoint |
+| `local_endpoint` | per local model | Names its endpoint resource; `--resources qwen=2 deepseek=2` allows two jobs per endpoint |
 | `effort` | per Claude Code model | Effort level, recorded in `run.json` |
 | `tools` | `config/review-grid.yaml` | `all` (every entry in `tools/`) or a list of tool ids |
 | `harnesses` | `config/review-grid.yaml`, or `--config 'harnesses=[pi]'` | `all` or the harnesses this machine runs; reviews and adversary reviews of other harnesses are left to the other machine |

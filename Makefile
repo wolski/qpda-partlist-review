@@ -87,7 +87,7 @@ round-check:
 	@test -L reviews || { echo "reviews is no round link: make round ROUND=<round folder>"; exit 2; }
 
 grid: round-check  ## Run this machine's reviews: make grid HARNESSES='[pi]'
-	$(VENV_BIN)/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2 \
+	$(VENV_BIN)/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2 \
 		--config 'harnesses=$(HARNESSES)'
 
 sync-round: round-check  ## Copy new runs both ways with $$QPDA_SYNC_TARGET; overwrites nothing

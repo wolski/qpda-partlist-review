@@ -61,7 +61,7 @@ Every load builds an SQLite database from [config/schema.sql](config/schema.sql)
 uv sync --group dev --group workflow --group docs
 make round ROUND=<round folder>                              # link reviews to the round
 .venv/bin/snakemake -s workflow.smk -n                       # what would run
-.venv/bin/snakemake -s workflow.smk -j 4 --resources qwen=1 deepseek=1 codex=2
+.venv/bin/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2
 .venv/bin/qpda snapshot                                      # the round as one zip, sessions included
 make docs                                                    # the site, in build/site/
 ```
