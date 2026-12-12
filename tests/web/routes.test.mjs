@@ -9,8 +9,8 @@ test('routes survive a round trip through the address', () => {
   const routes = [
     { view: 'overview', model: null },
     { view: 'overview', model: 'codex-gpt-6-2-sol' },
-    { view: 'comparison', chapter: 'qp', tool: null },
-    { view: 'comparison', chapter: 'unsupervised', tool: 'prolfqua' },
+    { view: 'comparison', chapter: 'qp', section: null, tool: null },
+    { view: 'comparison', chapter: 'unsupervised', section: 'UL2', tool: 'prolfqua' },
     { view: 'reviews' },
     { view: 'disagreements' },
     { view: 'tools', tool: 'dapar' },
@@ -25,8 +25,8 @@ test('routes survive a round trip through the address', () => {
 test('empty and partial addresses fall back to the defaults', () => {
   assert.deepEqual(parseRoute('', DEFAULTS), { view: 'overview', model: null })
   assert.deepEqual(parseRoute('#/nowhere', DEFAULTS), { view: 'overview', model: null })
-  assert.deepEqual(parseRoute('#/comparison', DEFAULTS), { view: 'comparison', chapter: 'general', tool: null })
-  assert.equal(routeHash({ view: 'comparison', chapter: 'qp', tool: 'alpha' }), '#/comparison/qp?tool=alpha')
+  assert.deepEqual(parseRoute('#/comparison', DEFAULTS), { view: 'comparison', chapter: 'general', section: null, tool: null })
+  assert.equal(routeHash({ view: 'comparison', chapter: 'qp', section: 'QP3', tool: 'alpha' }), '#/comparison/qp?section=QP3&tool=alpha')
   assert.deepEqual(parseRoute('#/tools/', DEFAULTS), { view: 'tools', tool: 'alpha' })
   assert.deepEqual(parseRoute('#/tables', DEFAULTS), { view: 'tables', table: 'chapters' })
 })

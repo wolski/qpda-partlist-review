@@ -6,7 +6,7 @@ import { routeHash } from '../routes.js'
 import type { Export, Route, ViewId } from '../types.js'
 import { catalogView, termAnchor } from './catalog.js'
 import { chaptersView } from './chapters.js'
-import { comparisonView } from './comparison.js'
+import { comparisonView, openKey } from './comparison.js'
 import { disagreementsView } from './disagreements.js'
 import { overviewView } from './overview.js'
 import { reviewsView } from './reviews.js'
@@ -18,7 +18,7 @@ interface Tab { id: ViewId; label: string; route: (data: Export) => Route }
 
 const TABS: Tab[] = [
   { id: 'overview', label: 'Overview', route: () => ({ view: 'overview', model: null }) },
-  { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', chapter: data.chapters[0]?.id ?? '', tool: null }) },
+  { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', chapter: data.chapters[0]?.id ?? '', section: null, tool: null }) },
   { id: 'chapters', label: 'Chapters', route: data => ({ view: 'chapters', chapter: data.chapters[0]?.id ?? '', line: null }) },
   { id: 'reviews', label: 'Reviews', route: () => ({ view: 'reviews' }) },
   { id: 'disagreements', label: 'Disagreements', route: () => ({ view: 'disagreements' }) },
@@ -42,7 +42,7 @@ export class QpdacApp extends LitElement {
   data: Export | null = null
   route: Route = { view: 'overview', model: null }
   error = ''
-  /** Standards whose reasons the Comparison shows. */
+  /** Tool and standard pairs whose reasons the Comparison shows (`openKey`). */
   open: ReadonlySet<string> = new Set()
   /** The features catalog's search text and section filter. */
   catalogQuery = ''
@@ -78,10 +78,11 @@ export class QpdacApp extends LitElement {
     }
   }
 
-  #toggle (standard: string): void {
+  #toggle (tool: string, standard: string): void {
+    const key = openKey(tool, standard)
     const open = new Set(this.open)
-    if (open.has(standard)) open.delete(standard)
-    else open.add(standard)
+    if (open.has(key)) open.delete(key)
+    else open.add(key)
     this.open = open
   }
 
@@ -94,7 +95,7 @@ export class QpdacApp extends LitElement {
     const route = this.route
     switch (route.view) {
       case 'overview': return overviewView(data, route.model)
-      case 'comparison': return comparisonView(data, route.chapter, route.tool, this.open, standard => { this.#toggle(standard) })
+      case 'comparison': return comparisonView(data, route.chapter, route.section, route.tool, this.open, (tool, standard) => { this.#toggle(tool, standard) })
       case 'chapters': return chaptersView(data, route.chapter)
       case 'reviews': return reviewsView(data)
       case 'disagreements': return disagreementsView()

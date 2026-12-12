@@ -12,8 +12,9 @@ export interface DisagreementRow {
   /** The chapter's short title, and its id for the link to its comparison. */
   chapter: string
   chapterId: string
-  /** The section's id and title, e.g. `QP1 · Normalisation`. */
+  /** The section's id and title, e.g. `QP1 · Normalisation`, and its id for the link to its comparison. */
   section: string
+  sectionId: string
   /** Number of tools with a disagreement on the standard. */
   count: number
   /** Their titles, in export order. */
@@ -43,6 +44,7 @@ export function disagreementRows (data: Export): DisagreementRow[] {
       chapter: chapter.short_title,
       chapterId: chapter.id,
       section: `${section.id} · ${section.title}`,
+      sectionId: section.id,
       count: tools.length,
       tools: tools.map(tool => tool.title).join(', ')
     }]

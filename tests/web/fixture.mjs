@@ -31,9 +31,9 @@ const review = (tool, run, label, verdicts, { features = [], defects = [], adver
   adversaries
 })
 
-const score = (model, tool, chapter, Y, N, NA) => {
+const score = (model, tool, chapter, Y, N, NA, section = null) => {
   const votes = Y + N + NA
-  return { model, tool, chapter, ticks: Y, votes, counts: { Y, N, NA }, percent: Math.floor(100 * Y / votes + 0.5), level: Math.min(4, Math.floor(5 * Y / votes)) }
+  return { model, tool, chapter, section, ticks: Y, votes, counts: { Y, N, NA }, percent: Math.floor(100 * Y / votes + 0.5), level: Math.min(4, Math.floor(5 * Y / votes)) }
 }
 
 const tool = (id, title, chapters, excluded = [], sections = null) => ({
@@ -52,7 +52,7 @@ const section = (id, chapter, title, location, standards, features = []) => ({ i
 const standard = (code, section, label, location) => ({ code, section, label, location })
 
 export const DATA = {
-  format: 7,
+  format: 8,
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },
@@ -124,8 +124,11 @@ export const DATA = {
     score(null, 'alpha', null, 5, 4, 2),
     score(null, 'alpha', 'general', 1, 3, 2),
     score(null, 'alpha', 'qp', 4, 1, 0),
+    score(null, 'alpha', 'qp', 3, 1, 0, 'QP1'),
+    score(null, 'alpha', 'qp', 1, 0, 0, 'QP2'),
     score(null, 'beta', null, 1, 2, 1),
     score(null, 'beta', 'qp', 1, 2, 1),
+    score(null, 'beta', 'qp', 1, 2, 1, 'QP1'),
     score('pi-qwen', 'alpha', null, 2, 2, 1),
     score('pi-qwen', 'alpha', 'general', 0, 2, 1),
     score('pi-qwen', 'alpha', 'qp', 2, 0, 0),

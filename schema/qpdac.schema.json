@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["format", "title", "repository", "build", "standards_source", "chapters", "sections", "standards", "runs", "tables", "vocabularies", "models", "tools", "reviews", "scores"],
   "properties": {
-    "format": { "const": 7 },
+    "format": { "const": 8 },
     "title": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
     "build": {
@@ -330,11 +330,12 @@
     "score": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["model", "tool", "chapter", "ticks", "votes", "counts", "percent", "level"],
+      "required": ["model", "tool", "chapter", "section", "ticks", "votes", "counts", "percent", "level"],
       "properties": {
         "model": { "$ref": "#/$defs/nullableString", "description": "Review label; null for all models." },
         "tool": { "type": "string" },
         "chapter": { "$ref": "#/$defs/nullableString", "description": "Chapter id; null for every chapter." },
+        "section": { "$ref": "#/$defs/nullableString", "description": "Section id; null for the whole chapter." },
         "ticks": { "type": "integer", "minimum": 0, "description": "Y verdicts; verdicts on excluded sections left out." },
         "votes": { "type": "integer", "minimum": 1, "description": "Y, N and NA verdicts; verdicts on excluded sections left out." },
         "counts": {

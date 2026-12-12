@@ -29,7 +29,7 @@ from qpda_partlist_review.reports import VERDICTS
 from qpda_partlist_review.runner import repository_state
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 7
+EXPORT_FORMAT = 8
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -318,36 +318,36 @@ def _review(run: ReviewRun) -> Json:
 
 def _scores(comparison: Comparison) -> list[Json]:
     """Return the share of Y verdicts, Y / (Y + N + NA), with the Y, N and NA counts, per model
-    (``None``: all models), tool and chapter (``None``: every chapter), for every combination
-    with at least one verdict. Verdicts on a section the tool excludes are left out."""
+    (``None``: all models), tool, chapter (``None``: every chapter) and section (``None``: the
+    whole chapter), for every combination with at least one verdict. Verdicts on a section the
+    tool excludes are left out."""
     section_of = {s.code: s.section for s in comparison.partlist.standards()}
     chapter_of = {run.id: run.chapter.id for run in comparison.partlist.runs}
     excluded = {entry.tool: set(entry.excluded_sections) for entry in comparison.entries}
-    counts: dict[tuple[str | None, str, str | None], Counter[str]] = {}
+    counts: dict[tuple[str | None, str, str | None, str | None], Counter[str]] = {}
     for run in comparison.runs:
         review = run.review
-        verdicts = [
-            verdict.verdict
-            for verdict in review.verdicts
-            if section_of[verdict.standard] not in excluded[review.tool]
-        ]
-        for model in (None, run.label):
-            for chapter in (None, chapter_of[review.run]):
-                counts.setdefault((model, review.tool, chapter), Counter()).update(verdicts)
-    return [
-        _score(model, tool, chapter, tally)
-        for (model, tool, chapter), tally in counts.items()
-        if tally.total() > 0
-    ]
+        chapter = chapter_of[review.run]
+        for verdict in review.verdicts:
+            section = section_of[verdict.standard]
+            if section in excluded[review.tool]:
+                continue
+            for model in (None, run.label):
+                for scope, part in ((None, None), (chapter, None), (chapter, section)):
+                    key = (model, review.tool, scope, part)
+                    counts.setdefault(key, Counter())[verdict.verdict] += 1
+    return [_score(key, tally) for key, tally in counts.items()]
 
 
-def _score(model: str | None, tool: str, chapter: str | None, tally: Counter[str]) -> Json:
+def _score(key: tuple[str | None, str, str | None, str | None], tally: Counter[str]) -> Json:
+    model, tool, chapter, section = key
     ticks, votes = tally["Y"], tally.total()
     share = Fraction(ticks, votes)
     return {
         "model": model,
         "tool": tool,
         "chapter": chapter,
+        "section": section,
         "ticks": ticks,
         "votes": votes,
         "counts": {verdict: tally[verdict] for verdict in VERDICTS},

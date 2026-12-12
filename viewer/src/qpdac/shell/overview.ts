@@ -41,7 +41,7 @@ export function overviewView (data: Export, model: string | null): TemplateResul
             <tr>
               <th scope="col">Tool</th>
               <th scope="col">Overall <small>(${map.standards})</small></th>
-              ${map.columns.map(column => html`<th scope="col"><a href=${routeHash({ view: 'comparison', chapter: column.chapter, tool: null })}
+              ${map.columns.map(column => html`<th scope="col"><a href=${routeHash({ view: 'comparison', chapter: column.chapter, section: null, tool: null })}
                 title=${column.title}>${column.label}</a> <small>(${column.standards})</small></th>`)}
               ${model === null ? html`<th scope="col">Cited by</th>` : nothing}
             </tr>
@@ -54,7 +54,7 @@ export function overviewView (data: Export, model: string | null): TemplateResul
                   ${model === null && row.models > 0 ? html`<span class="models">${row.models} ${row.models === 1 ? 'model' : 'models'}</span>` : nothing}
                 </th>
                 ${score(row.overall, routeHash({ view: 'tools', tool: row.tool.id }), true)}
-                ${row.chapters.map((cell, index) => score(cell, routeHash({ view: 'comparison', chapter: map.columns[index]?.chapter ?? '', tool: row.tool.id })))}
+                ${row.chapters.map((cell, index) => score(cell, routeHash({ view: 'comparison', chapter: map.columns[index]?.chapter ?? '', section: null, tool: row.tool.id })))}
                 ${model === null
                   ? html`<td class="citations">${row.citations.length === 0
                     ? '—'

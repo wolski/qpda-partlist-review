@@ -30,10 +30,16 @@ def _export(repo: Path) -> dict[str, Any]:
 
 
 def _score(
-    data: dict[str, Any], model: str | None, tool: str, chapter: str | None
+    data: dict[str, Any],
+    model: str | None,
+    tool: str,
+    chapter: str | None,
+    section: str | None = None,
 ) -> dict[str, Any]:
     (score,) = [
-        s for s in data["scores"] if (s["model"], s["tool"], s["chapter"]) == (model, tool, chapter)
+        s
+        for s in data["scores"]
+        if (s["model"], s["tool"], s["chapter"], s["section"]) == (model, tool, chapter, section)
     ]
     return score
 
@@ -74,6 +80,7 @@ def test_scores_count_y_verdicts_per_model_tool_and_chapter(repo: Path) -> None:
         "model": None,
         "tool": "alpha",
         "chapter": "qp",
+        "section": None,
         "ticks": 5,
         "votes": 8,
         "counts": {"Y": 5, "N": 1, "NA": 2},
@@ -163,9 +170,23 @@ def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 7
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 8
 
 
 def test_chapters_carry_their_document(repo: Path) -> None:
     chapters = {chapter["id"]: chapter for chapter in _export(repo)["chapters"]}
     assert chapters["qp"]["text"] == (repo / "config/standards/qp.md").read_text(encoding="utf-8")
+
+
+def test_section_scores_add_up_to_the_chapter_score(repo: Path) -> None:
+    data = _export(repo)
+    sections = [
+        s for s in data["scores"] if (s["model"], s["tool"], s["chapter"]) == (None, "alpha", "qp")
+    ]
+    by_section = [s for s in sections if s["section"] is not None]
+    assert {s["section"] for s in by_section} <= {"QP1", "QP2"}
+    assert sum(s["votes"] for s in by_section) == _score(data, None, "alpha", "qp")["votes"]
+    assert (
+        _score(data, None, "alpha", "qp", "QP1")["ticks"]
+        <= _score(data, None, "alpha", "qp")["ticks"]
+    )

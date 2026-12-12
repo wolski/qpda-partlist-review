@@ -57,7 +57,7 @@ export function chapterStandards (data: Export, chapter: Chapter): number {
  * tools without a verdict come last, in their export order. A chapter the tool is not reviewed in
  * is out of scope. */
 export function heatmap (data: Export, model: string | null): Heatmap {
-  const scores = new Map(data.scores.filter(score => score.model === model)
+  const scores = new Map(data.scores.filter(score => score.model === model && score.section === null)
     .map(score => [`${score.tool} ${score.chapter ?? ''}`, score]))
   const columns = data.chapters.map(chapter => ({
     chapter: chapter.id,

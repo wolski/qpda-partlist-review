@@ -1,7 +1,7 @@
 import type { Route } from './types.js'
 
 // The address names the view and its selection, so any view, chapter or tool can be shared:
-// #/overview?model=<label>, #/comparison/<chapter>?tool=<tool>, #/chapters/<chapter>?line=<n>,
+// #/overview?model=<label>, #/comparison/<chapter>?section=<id>&tool=<tool>, #/chapters/<chapter>?line=<n>,
 // #/reviews, #/disagreements,
 // #/tools/<tool>, #/catalog?view=terms&snapshot=<id>&term=<id>, #/tables/<table>.
 
@@ -14,7 +14,7 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
   const [view = '', item] = path.split('/').map(decodeURIComponent)
   const query = new URLSearchParams(search)
   switch (view) {
-    case 'comparison': return { view, chapter: item || defaults.chapter, tool: query.get('tool') }
+    case 'comparison': return { view, chapter: item || defaults.chapter, section: query.get('section'), tool: query.get('tool') }
     case 'chapters': {
       const line = Number(query.get('line'))
       return { view, chapter: item || defaults.chapter, line: Number.isInteger(line) && line > 0 ? line : null }
@@ -44,7 +44,7 @@ function withQuery (path: string, entries: Record<string, string | null>): strin
 export function routeHash (route: Route): string {
   switch (route.view) {
     case 'overview': return withQuery('#/overview', { model: route.model })
-    case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, { tool: route.tool })
+    case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, { section: route.section, tool: route.tool })
     case 'chapters': return withQuery(`#/chapters/${encodeURIComponent(route.chapter)}`, { line: route.line === null ? null : String(route.line) })
     case 'reviews': return '#/reviews'
     case 'disagreements': return '#/disagreements'

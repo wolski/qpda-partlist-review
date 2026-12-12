@@ -187,6 +187,8 @@ export interface Score {
   model: string | null
   tool: string
   chapter: string | null
+  /** Null for the whole chapter. */
+  section: string | null
   ticks: number
   votes: number
   counts: VerdictCounts
@@ -217,7 +219,7 @@ export type ViewId = 'overview' | 'comparison' | 'chapters' | 'reviews' | 'disag
 /** What the address names: a view and its selection. */
 export type Route =
   | { view: 'overview'; model: string | null }
-  | { view: 'comparison'; chapter: string; tool: string | null }
+  | { view: 'comparison'; chapter: string; section: string | null; tool: string | null }
   | { view: 'chapters'; chapter: string; line: number | null }
   | { view: 'reviews' }
   | { view: 'disagreements' }

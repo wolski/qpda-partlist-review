@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { catalogFeatures, catalogTerms, featureSections, queryWords } from '../../viewer/src/qpdac/projections/catalog.ts'
-import { chapterView } from '../../viewer/src/qpdac/projections/comparison.ts'
+import { chapterView, sectionView } from '../../viewer/src/qpdac/projections/comparison.ts'
 import { disagreementRows } from '../../viewer/src/qpdac/projections/disagreements.ts'
 import { heatmap, levelRange, tiles } from '../../viewer/src/qpdac/projections/overview.ts'
 import { defectGroups, reviewRows } from '../../viewer/src/qpdac/projections/reviews.ts'
@@ -45,55 +45,57 @@ test('level ranges cover 0 to 100 percent', () => {
   assert.deepEqual([0, 1, 4].map(levelRange), ['0–19%', '20–39%', '80–100%'])
 })
 
-test('a chapter has the tools reviewed in it as columns, by chapter score, and leaves the others out', () => {
+test('a chapter has the tools reviewed in it as rows, by chapter score, and leaves the others out', () => {
   const qp = chapterView(DATA, 'qp')
-  assert.deepEqual(qp.tools.map(column => column.tool.id), ['alpha', 'beta', 'gamma'])
+  assert.deepEqual(qp.tools.map(row => row.tool.id), ['alpha', 'beta', 'gamma'])
   assert.deepEqual(qp.tools[0].score, { kind: 'score', percent: 80, level: 4, ticks: 4, votes: 5, counts: { Y: 4, N: 1, NA: 0 } })
   assert.equal(qp.tools[2].score.kind, 'missing')
   assert.deepEqual(qp.notReviewed, [])
   assert.deepEqual(qp.models.map(model => model.label), ['codex-gpt', 'pi-qwen'])
   const general = chapterView(DATA, 'general')
-  assert.deepEqual(general.tools.map(column => column.tool.id), ['alpha', 'gamma'])
+  assert.deepEqual(general.tools.map(row => row.tool.id), ['alpha', 'gamma'])
   assert.deepEqual(ids(general.notReviewed), ['beta'])
   assert.throws(() => chapterView(DATA, 'eda'), /No chapter eda/)
 })
 
-test('a chapter groups its standards by section, with one mark per model and tool', () => {
-  const view = chapterView(DATA, 'qp')
-  assert.deepEqual(view.sections.map(group => group.section.id), ['QP1', 'QP2'])
-  assert.deepEqual(view.sections.map(group => group.standards.map(row => row.standard.code)), [['QP1.0', 'QP1.1'], ['QP2.0']])
-  const [reference, retention] = view.sections[0].standards
-  assert.deepEqual(reference.cells.map(symbols), [['Y', 'Y'], ['N', 'N'], ['—', '—']])
-  assert.deepEqual(retention.cells.map(symbols), [['N†', 'Y'], ['NA', 'Y'], ['—', '—']])
-  assert.equal(retention.cells[0][0].report, 'reviews/alpha/normalisation/codex-gpt/report.md')
-  assert.deepEqual(retention.reasons.map(reason => `${reason.tool.id}/${reason.model.label}`),
-    ['alpha/codex-gpt', 'alpha/pi-qwen', 'beta/codex-gpt', 'beta/pi-qwen'])
-  assert.deepEqual(chapterView(DATA, 'general').sections[0].standards[0].cells.map(symbols), [['Y', 'N'], ['—', '—']])
+test('a chapter gives each tool its score per section, or marks the section excluded', () => {
+  const [normalisation, ui] = chapterView(DATA, 'qp').sections
+  assert.deepEqual([normalisation.section.id, normalisation.standards, ui.section.id, ui.standards], ['QP1', 2, 'QP2', 1])
+  assert.deepEqual(normalisation.cells.map(cell => [cell.excluded, cell.score.kind === 'score' ? cell.score.percent : '—']), [[false, 75], [false, 25], [false, '—']])
+  assert.deepEqual(ui.cells.map(cell => [cell.excluded, cell.score.kind === 'score' ? cell.score.percent : '—']), [[false, 100], [true, '—'], [false, '—']])
+})
+
+test('a section has one row per tool and one column per standard, one mark per model', () => {
+  const view = sectionView(DATA, 'qp', 'QP1')
+  assert.deepEqual(view.standards.map(standard => standard.code), ['QP1.0', 'QP1.1'])
+  assert.deepEqual(view.rows.map(row => row.tool.id), ['alpha', 'beta', 'gamma'])
+  assert.deepEqual(view.rows.map(row => row.marks.map(symbols)), [[['Y', 'Y'], ['N†', 'Y']], [['N', 'N'], ['NA', 'Y']], [['—', '—'], ['—', '—']]])
+  assert.equal(view.rows[0].marks[1][0].report, 'reviews/alpha/normalisation/codex-gpt/report.md')
+  assert.equal(view.rows[0].score.percent, 75)
+  assert.deepEqual(view.rows[0].reasons[1].map(reason => [reason.model.label, reason.verdict, reason.disputed]), [['codex-gpt', 'N', true], ['pi-qwen', 'Y', false]])
+  assert.deepEqual(view.rows[2].reasons, [[], []])
+  assert.deepEqual(sectionView(DATA, 'general', 'G1').rows[0].marks.map(symbols)[0], ['Y', 'N'])
+  assert.throws(() => sectionView(DATA, 'qp', 'G1'), /No section G1 in chapter qp/)
 })
 
 test('a section a tool excludes is shown with its verdicts, marked as excluded', () => {
-  const [normalisation, ui] = chapterView(DATA, 'qp').sections
-  assert.deepEqual(normalisation.excluded, [false, false, false])
-  assert.deepEqual(ui.excluded, [false, true, false])
-  assert.deepEqual(ui.standards[0].cells.map(symbols), [['Y', '—'], ['Y†', '—'], ['—', '—']])
-  assert.deepEqual(ui.standards[0].reasons.map(reason => [reason.tool.id, reason.excluded]), [['alpha', false], ['beta', true]])
+  const view = sectionView(DATA, 'qp', 'QP2')
+  assert.deepEqual(view.rows.map(row => row.excluded), [false, true, false])
+  assert.deepEqual(view.rows.map(row => row.marks.map(symbols)), [[['Y', '—']], [['Y†', '—']], [['—', '—']]])
 })
 
-test('a chapter lists feature rows under their section, proposed rows and defects', () => {
-  const view = chapterView(DATA, 'qp')
-  const [normalisation, ui] = view.sections
-  assert.deepEqual(ui.features, [])
-  const [median] = normalisation.features
+test('a section lists its features per tool; the chapter its proposed features and defects', () => {
+  const view = sectionView(DATA, 'qp', 'QP1')
+  const [median] = view.features
   assert.deepEqual([median.label, median.featureClass, median.caution, median.references], ['median centring', 'disputed', 'Assumes few changes.', ['10.1/x']])
-  assert.deepEqual(median.cells.map(marks => marks.map(mark => mark.kind)), [['found', 'unclear'], ['not found', 'found'], ['missing', 'missing']])
-  assert.deepEqual(view.proposed.map(row => row.label), ['robust z-score'])
-  assert.equal(view.proposed[0].featureClass, 'standard')
-  assert.deepEqual(view.proposed[0].cells[0].map(mark => mark.kind), ['found', 'missing'])
-  assert.deepEqual(view.defects.map(defect => [defect.tool.id, defect.run, defect.standard, defect.summary]),
+  assert.deepEqual(view.rows.map(row => row.features.map(marks => marks.map(mark => mark.kind))), [[['found', 'unclear']], [['not found', 'found']], [['missing', 'missing']]])
+  assert.deepEqual(view.rows[0].defects.map(defects => defects.map(defect => defect.summary)), [[], ['Drops NA silently.']])
+  assert.deepEqual(sectionView(DATA, 'qp', 'QP2').features, [])
+  const chapter = chapterView(DATA, 'qp')
+  assert.deepEqual(chapter.proposed.map(column => [column.label, column.featureClass]), [['robust z-score', 'standard']])
+  assert.deepEqual(chapter.proposedRows[0].marks[0].map(mark => mark.kind), ['found', 'missing'])
+  assert.deepEqual(chapter.defects.map(defect => [defect.tool.id, defect.run, defect.standard, defect.summary]),
     [['alpha', 'Normalisation', null, 'Docs say mean.'], ['alpha', 'Normalisation', 'QP1.1', 'Drops NA silently.']])
-  const [qp10, qp11] = normalisation.standards
-  assert.deepEqual(qp10.defects, [])
-  assert.deepEqual(qp11.defects.map(defect => defect.summary), ['Drops NA silently.'])
 })
 
 test('disagreements list the standards where a tool\'s models differ or an adversary disputed, most tools first', () => {
@@ -106,6 +108,7 @@ test('disagreements list the standards where a tool\'s models differ or an adver
     chapter: 'QP',
     chapterId: 'qp',
     section: 'QP1 · Normalisation',
+    sectionId: 'QP1',
     count: 2,
     tools: 'Beta, Alpha'
   })

@@ -52,9 +52,22 @@ const DISAGREEMENT_COLUMNS: ColumnDefinition[] = [
     field: 'chapter',
     ...listFilter,
     formatter: 'link',
-    formatterParams: { url: (cell: CellComponent) => routeHash({ view: 'comparison', chapter: String(cell.getRow().getData().chapterId), tool: null }) }
+    formatterParams: { url: (cell: CellComponent) => routeHash({ view: 'comparison', chapter: String(cell.getRow().getData().chapterId), section: null, tool: null }) }
   },
-  { title: 'Section', field: 'section', ...listFilter, maxWidth: 320, tooltip: true },
+  {
+    title: 'Section',
+    field: 'section',
+    ...listFilter,
+    maxWidth: 320,
+    tooltip: true,
+    formatter: 'link',
+    formatterParams: {
+      url: (cell: CellComponent) => {
+        const row = cell.getRow().getData()
+        return routeHash({ view: 'comparison', chapter: String(row.chapterId), section: String(row.sectionId), tool: null })
+      }
+    }
+  },
   { title: 'Tools', field: 'count', hozAlign: 'right', headerTooltip: 'Tools whose models give different verdicts, or with a verdict an adversary review disputed' },
   { title: 'Which tools', field: 'tools', headerFilter: 'input', maxWidth: 420, tooltip: true }
 ]

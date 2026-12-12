@@ -2,9 +2,10 @@ import type { Chapter, Export, Feature, FeatureClass, Finding, Model, Review, Se
 import { cellShare, scoreCell } from './overview.js'
 import type { Cell } from './overview.js'
 
-// One chapter: its standards, grouped by section, across the tools reviewed in the chapter, with
-// one verdict per model, the reasons, and the feature rows. Each cell lists the models in the
-// export's model order; a model without a verdict shows —.
+// One chapter across the tools reviewed in it. The chapter view gives each tool's score per
+// section; a section view has one row per tool and one column per standard or feature, each cell
+// one mark per model in the export's model order, with the reasons and the defects that name the
+// standard. A model without a verdict shows —.
 
 export const SYMBOLS: Record<VerdictValue, string> = { Y: 'Y', N: 'N', NA: 'NA' }
 
@@ -17,54 +18,64 @@ export type FeatureMark =
   | { kind: 'not found' | 'unclear'; model: Model; report: string; note: string }
   | { kind: 'missing'; model: Model }
 
-/** One verdict's reason; `excluded` when the tool's entry leaves the standard's section out of its scores. */
-export interface Reason {
-  tool: Tool
-  model: Model
-  verdict: VerdictValue
-  disputed: boolean
-  reason: string
-  report: string
-  excluded: boolean
-}
+/** One model's verdict on a standard for a tool, with its reason. */
+export interface Reason { model: Model; verdict: VerdictValue; disputed: boolean; reason: string; report: string }
 
-/** A tool's column: the tool and its score in the chapter over all models. */
-export interface ToolColumn { tool: Tool; score: Cell }
+/** A tool and its score in the chapter over all models. */
+export interface ToolScore { tool: Tool; score: Cell }
 
-/** One standard's row: per tool column one mark per model, the reasons in column order, and the defects that name it. */
-export interface StandardRow { standard: Standard; cells: Mark[][]; reasons: Reason[]; defects: ChapterDefect[] }
+export interface ChapterDefect { tool: Tool; model: Model; run: string; summary: string; evidence: string; standard: string | null; report: string }
 
-export interface FeatureRow {
+/** A feature row as a column heading. */
+export interface FeatureColumn {
   label: string
   description: string | null
   featureClass: FeatureClass
   caution: string | null
   references: string[]
-  cells: FeatureMark[][]
 }
 
-export interface SectionGroup {
-  section: Section
-  /** Per tool column: whether the tool's entry leaves the section out of its scores. */
-  excluded: boolean[]
-  standards: StandardRow[]
-  features: FeatureRow[]
-}
+/** A section in the chapter view: per tool (in the view's tool order) its score in the section, or excluded. */
+export interface SectionSummary { section: Section; standards: number; cells: Array<{ excluded: boolean; score: Cell }> }
 
-export interface ChapterDefect { tool: Tool; model: Model; run: string; summary: string; evidence: string; standard: string | null; report: string }
+/** Per tool, one mark per model for each proposed feature. */
+export interface ProposedRow { tool: Tool; marks: FeatureMark[][] }
 
 export interface ChapterView {
   chapter: Chapter
   /** Tools reviewed in the chapter, by their chapter score, highest first; tools without a score last. */
-  tools: ToolColumn[]
+  tools: ToolScore[]
   /** Tools whose entries do not review the chapter. */
   notReviewed: Tool[]
   /** Models with at least one review in the chapter, in export order. */
   models: Model[]
-  sections: SectionGroup[]
-  /** Features the reviews found that no row of the chapter covers. */
-  proposed: FeatureRow[]
+  sections: SectionSummary[]
+  /** Features the reviews found that no row of the chapter covers, and who found them. */
+  proposed: FeatureColumn[]
+  proposedRows: ProposedRow[]
   defects: ChapterDefect[]
+}
+
+/** One tool's row of a section: per standard column its marks, reasons and defects; per feature column its marks. */
+export interface ToolRow {
+  tool: Tool
+  /** The tool's entry leaves the section out of its scores; the verdicts are still shown. */
+  excluded: boolean
+  score: Cell
+  marks: Mark[][]
+  reasons: Reason[][]
+  defects: ChapterDefect[][]
+  features: FeatureMark[][]
+}
+
+export interface SectionView {
+  chapter: Chapter
+  section: Section
+  models: Model[]
+  standards: Standard[]
+  features: FeatureColumn[]
+  /** Tools in the chapter view's order. */
+  rows: ToolRow[]
 }
 
 function featureMark (model: Model, reviews: Review[], label: string): FeatureMark {
@@ -79,6 +90,16 @@ function featureMark (model: Model, reviews: Review[], label: string): FeatureMa
   return { kind: 'missing', model }
 }
 
+function featureColumn (label: string, feature?: Feature): FeatureColumn {
+  return {
+    label,
+    description: feature?.description ?? null,
+    featureClass: feature?.class ?? 'standard',
+    caution: feature?.caution ?? null,
+    references: feature?.references ?? []
+  }
+}
+
 function sectionOf (data: Export, id: string): Section {
   const section = data.sections.find(item => item.id === id)
   if (!section) throw new Error(`No section ${id}`)
@@ -91,19 +112,19 @@ function standardOf (data: Export, code: string): Standard {
   return standard
 }
 
-/** The comparison of one chapter across the tools reviewed in it. */
-export function chapterView (data: Export, chapterId: string): ChapterView {
+/** What both views of a chapter need: its reviews, models, ordered tools, lookups and defects. */
+function chapterContext (data: Export, chapterId: string) {
   const chapter = data.chapters.find(item => item.id === chapterId)
   if (!chapter) throw new Error(`No chapter ${chapterId}`)
   const runs = new Map(data.runs.filter(run => run.chapter === chapter.id).map(run => [run.id, run]))
   const reviews = data.reviews.filter(review => runs.has(review.run))
   const models = data.models.filter(model => reviews.some(review => review.label === model.label))
 
-  const scores = new Map(data.scores.filter(score => score.model === null && score.chapter === chapter.id).map(score => [score.tool, score]))
-  const columns = data.tools.filter(tool => tool.chapters.includes(chapter.id)).map(tool => ({ tool, score: scoreCell(scores.get(tool.id)) }))
-  const order = new Map(columns.map((column, index) => [column, index]))
-  columns.sort((a, b) => cellShare(b.score) - cellShare(a.score) || (order.get(a) ?? 0) - (order.get(b) ?? 0))
-  const tools = columns.map(column => column.tool)
+  const scoreOf = (tool: Tool, section: string | null): Cell => scoreCell(data.scores.find(score =>
+    score.model === null && score.tool === tool.id && score.chapter === chapter.id && score.section === section))
+  const ranked = data.tools.filter(tool => tool.chapters.includes(chapter.id)).map(tool => ({ tool, score: scoreOf(tool, null) }))
+  const order = new Map(ranked.map((item, index) => [item, index]))
+  ranked.sort((a, b) => cellShare(b.score) - cellShare(a.score) || (order.get(a) ?? 0) - (order.get(b) ?? 0))
 
   /** The tool's reviews by `model` in the chapter; with `section`, only those whose run covers it. */
   const reviewsOf = (tool: Tool, model: Model, section?: string): Review[] => reviews.filter(review =>
@@ -115,70 +136,71 @@ export function chapterView (data: Export, chapterId: string): ChapterView {
     }
     return undefined
   }
+  const defects: ChapterDefect[] = ranked.flatMap(({ tool }) => models.flatMap(model => reviewsOf(tool, model).flatMap(review =>
+    review.defects.map(defect => ({
+      tool,
+      model,
+      run: runs.get(review.run)?.title ?? review.run,
+      summary: defect.summary,
+      evidence: defect.evidence,
+      standard: defect.standard,
+      report: review.report
+    })))))
+  return { chapter, reviews, models, tools: ranked, scoreOf, reviewsOf, verdictOf, defects }
+}
 
-  const defects = tools.flatMap(tool => models.flatMap(model => reviewsOf(tool, model).flatMap(review => review.defects.map(defect => ({
-    tool,
-    model,
-    run: runs.get(review.run)?.title ?? review.run,
-    summary: defect.summary,
-    evidence: defect.evidence,
-    standard: defect.standard,
-    report: review.report
-  })))))
-
-  const standardRow = (standard: Standard): StandardRow => ({
-    standard,
-    cells: tools.map(tool => models.map((model): Mark => {
-      const found = verdictOf(tool, model, standard.code)
-      if (!found) return { kind: 'missing', model }
-      const { review, verdict } = found
-      return { kind: 'verdict', model, symbol: SYMBOLS[verdict.verdict], verdict: verdict.verdict, disputed: verdict.disputed, report: review.report }
-    })),
-    reasons: tools.flatMap(tool => models.flatMap(model => {
-      const found = verdictOf(tool, model, standard.code)
-      return found
-        ? [{
-            tool,
-            model,
-            verdict: found.verdict.verdict,
-            disputed: found.verdict.disputed,
-            reason: found.verdict.reason,
-            report: found.review.report,
-            excluded: tool.excluded_sections.includes(standard.section)
-          }]
-        : []
-    })),
-    defects: defects.filter(defect => defect.standard === standard.code)
-  })
-
-  const featureRow = (label: string, section: string | undefined, feature?: Feature): FeatureRow => ({
-    label,
-    description: feature?.description ?? null,
-    featureClass: feature?.class ?? 'standard',
-    caution: feature?.caution ?? null,
-    references: feature?.references ?? [],
-    cells: tools.map(tool => models.map(model => featureMark(model, reviewsOf(tool, model, section), label)))
-  })
-
+/** The comparison of one chapter: each tool's score per section, proposed features and defects. */
+export function chapterView (data: Export, chapterId: string): ChapterView {
+  const { chapter, reviews, models, tools, scoreOf, reviewsOf, defects } = chapterContext(data, chapterId)
   const sections = chapter.sections.map(id => sectionOf(data, id)).map(section => ({
     section,
-    excluded: tools.map(tool => tool.excluded_sections.includes(section.id)),
-    standards: section.standards.map(code => standardRow(standardOf(data, code))),
-    features: section.features.map(feature => featureRow(feature.label, section.id, feature))
+    standards: section.standards.length,
+    cells: tools.map(({ tool }) => ({ excluded: tool.excluded_sections.includes(section.id), score: scoreOf(tool, section.id) }))
   }))
 
   const known = new Set(sections.flatMap(group => group.section.features.map(feature => feature.label)))
-  const proposals = [...new Set(reviews.flatMap(review => review.features.filter(finding => finding.proposed).map(finding => finding.label)))]
+  const proposed = [...new Set(reviews.flatMap(review => review.features.filter(finding => finding.proposed).map(finding => finding.label)))]
     .filter(label => !known.has(label))
     .sort((a, b) => a.localeCompare(b))
 
   return {
     chapter,
-    tools: columns,
+    tools,
     notReviewed: data.tools.filter(tool => !tool.chapters.includes(chapter.id)),
     models,
     sections,
-    proposed: proposals.map(label => featureRow(label, undefined)),
+    proposed: proposed.map(label => featureColumn(label)),
+    proposedRows: tools.map(({ tool }) => ({ tool, marks: proposed.map(label => models.map(model => featureMark(model, reviewsOf(tool, model), label))) })),
     defects
   }
+}
+
+/** One section of a chapter: one row per tool, one column per standard and per feature row. */
+export function sectionView (data: Export, chapterId: string, sectionId: string): SectionView {
+  const { chapter, models, tools, scoreOf, reviewsOf, verdictOf, defects } = chapterContext(data, chapterId)
+  if (!chapter.sections.includes(sectionId)) throw new Error(`No section ${sectionId} in chapter ${chapter.id}`)
+  const section = sectionOf(data, sectionId)
+  const standards = section.standards.map(code => standardOf(data, code))
+
+  const rows = tools.map(({ tool }): ToolRow => ({
+    tool,
+    excluded: tool.excluded_sections.includes(section.id),
+    score: scoreOf(tool, section.id),
+    marks: standards.map(standard => models.map((model): Mark => {
+      const found = verdictOf(tool, model, standard.code)
+      if (!found) return { kind: 'missing', model }
+      const { review, verdict } = found
+      return { kind: 'verdict', model, symbol: SYMBOLS[verdict.verdict], verdict: verdict.verdict, disputed: verdict.disputed, report: review.report }
+    })),
+    reasons: standards.map(standard => models.flatMap(model => {
+      const found = verdictOf(tool, model, standard.code)
+      return found
+        ? [{ model, verdict: found.verdict.verdict, disputed: found.verdict.disputed, reason: found.verdict.reason, report: found.review.report }]
+        : []
+    })),
+    defects: standards.map(standard => defects.filter(defect => defect.tool === tool && defect.standard === standard.code)),
+    features: section.features.map(feature => models.map(model => featureMark(model, reviewsOf(tool, model, section.id), feature.label)))
+  }))
+
+  return { chapter, section, models, standards, features: section.features.map(feature => featureColumn(feature.label, feature)), rows }
 }

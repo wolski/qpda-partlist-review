@@ -274,3 +274,23 @@ details.term dd { margin: 0; }
 .chapter-text { max-width: 60rem; line-height: 1.5; }
 .chapter-text pre { overflow-x: auto; padding: 0.6em; background: #f6f8fa; }
 .chapter-text .located { background: #fff3c4; outline: 2px solid #f0c000; scroll-margin-top: 1rem; }
+
+/* Comparison by section: tools as rows, a sticky tool column, wrapped column headings. */
+.tabs.subtabs.sections { flex-wrap: wrap; font-size: 13px; }
+table.matrix.transposed thead th { white-space: normal; vertical-align: bottom; min-width: 4.5rem; max-width: 9rem; }
+table.matrix.transposed thead th small { display: block; font-weight: normal; color: var(--muted); }
+table.matrix.transposed th.tool { position: sticky; left: 0; z-index: 1; box-sizing: border-box; width: 12rem; min-width: 12rem; max-width: 12rem; background: #ffffff; text-align: left; }
+table.matrix.transposed .pinned-score { position: sticky; left: 12rem; z-index: 1; background: #ffffff; }
+table.matrix.transposed thead .pinned-score { background: var(--panel); }
+table.matrix.transposed tr.chosen .pinned-score { background: var(--chosen); }
+table.matrix.transposed thead th.tool { background: var(--panel); }
+table.matrix.transposed tr.chosen th.tool { background: var(--chosen); }
+table.matrix.transposed tr.reasons-row td { white-space: normal; background: var(--panel); }
+table.matrix.transposed tr.reasons-row ul { margin: 0.2em 0; padding-left: 1.2em; }
+table.matrix.transposed tr.reasons-row p { margin: 0.2em 0; }
+table.matrix.transposed .reasons + .reasons { margin-top: 0.6em; border-top: 1px solid var(--line); padding-top: 0.4em; }
+table.matrix.transposed td.excluded > button > .mark { opacity: 0.5; }
+.cell-toggle { border: 1px solid transparent; background: none; padding: 1px 3px; cursor: pointer; font: inherit; }
+.cell-toggle:hover, .cell-toggle[aria-expanded="true"] { border-color: var(--line); background: #ffffff; }
+table.matrix.transposed.features thead th, table.matrix.transposed.features td { white-space: normal; min-width: 8rem; max-width: 14rem; }
+table.matrix.transposed.features td code { overflow-wrap: anywhere; }
