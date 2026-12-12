@@ -13,6 +13,18 @@ components:
     version: "ed8404d5cf2614ccb9f4c2f0d1e701ed0a8cc0f6"
     licence: MIT
     language: R
+  - name: prolfquabenchmark
+    repository: https://github.com/prolfqua/prolfquabenchmark
+    version: "38aa37f860ffd9a1a90eab3bfa37bd802abc144a"
+    licence: MIT
+    language: R
+    sections: [G1]
+  - name: prolfquarticle2023
+    repository: https://github.com/prolfqua/prolfquarticle2023
+    version: "b6ee67296afe075162e39cc52935d81bac2e03dc"
+    licence: NONE
+    language: R
+    sections: [G1]
 papers:
   - doi: 10.1021/acs.jproteome.2c00441
   - doi: 10.1021/acs.jproteome.4c00911
