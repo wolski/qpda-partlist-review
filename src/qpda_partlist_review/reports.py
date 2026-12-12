@@ -76,7 +76,7 @@ class Verdict:
 @dataclass(frozen=True)
 class Defect:
     """A defect the reviewer noticed: code or output contradicting the documented design, or
-    code outside the section's documented entry points that breaks a standard.
+    code that breaks a standard outside the documented entry points the standard concerns.
 
     Defects never change a verdict; they are reported to the tool's authors.
     """

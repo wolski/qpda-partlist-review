@@ -39,7 +39,7 @@ qpda:
       evidence: "<pinned URL of the implementing code, with #L anchors>"
       documentation: "<pinned URL of the tool's documentation of it, with #L anchors>"
   defects:
-    - summary: "<one line: what contradicts the documented design, or what breaks the standard outside the section's documented entry points>"
+    - summary: "<one line: what contradicts the documented design, or what breaks a standard outside the documented entry points it concerns>"
       evidence: "<pinned URL with #L anchors>"
       standard: "<code of the run's standard it breaks, e.g. G2.15; leave out when it breaks none>"
   not_run:
@@ -112,7 +112,7 @@ New features (no row yet):
 
 # Defects noticed
 
-- <code or a test that contradicts the documented design, or code outside the section's documented entry points that breaks a standard (name its code), with a pinned link; "none" if none were noticed>
+- <code or a test that contradicts the documented design, or code that breaks a standard outside the documented entry points it concerns (name its code), with a pinned link; "none" if none were noticed>
 
 # Not run
 

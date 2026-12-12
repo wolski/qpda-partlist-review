@@ -2,6 +2,11 @@
 
 The closest `AGENTS.md` wins. Explicit user instructions override this file.
 
+## Replies
+
+- Follow the output style [Answer-first](/Users/wolski/.claude/output-styles/answer-first.md)
+- One aspect per reply
+
 ## Verified commands
 
 | Task | Command |

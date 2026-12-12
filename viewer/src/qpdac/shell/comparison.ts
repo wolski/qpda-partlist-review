@@ -145,8 +145,8 @@ export function comparisonView (data: Export, chapterId: string, chosen: string 
         : nothing}
 
       <h3>Defects noticed</h3>
-      <p>Places where a tool's code contradicts its own documentation, or where code outside a section's documented entry
-        points breaks a standard. Reviews judge the documented design, so a defect never changes a verdict; one that names
+      <p>Places where a tool's code contradicts its own documentation, or where code outside the documented entry points a
+        standard concerns breaks it. Reviews judge the documented design, so a defect never changes a verdict; one that names
         a standard is also listed under that standard's reasons.</p>
       ${view.defects.length === 0
         ? html`<p>None noticed.</p>`

@@ -13,8 +13,8 @@ export function reviewsView (data: Export): TemplateResult {
         the column headings. <a href=${guidePage('running')}>How the reviews are run</a>.</p>
       <div class="table-host" data-host="reviews"></div>
       <h2>Defects noticed</h2>
-      <p>Places where a tool's code contradicts its own documentation, or where code outside a section's documented entry
-        points breaks a standard. Reviews judge the documented design, so a defect never changes a verdict; it is listed
+      <p>Places where a tool's code contradicts its own documentation, or where code outside the documented entry points a
+        standard concerns breaks it. Reviews judge the documented design, so a defect never changes a verdict; it is listed
         here for the tool's authors.</p>
       ${groups.length === 0
         ? html`<p>None noticed.</p>`

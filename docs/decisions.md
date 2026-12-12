@@ -52,7 +52,7 @@ No. A review shows what a tool offers and how its design is documented. How well
 
 In the first test runs, two models reviewed the same step of one of our own tools. One went beyond reading, wrote its own experiment, found a real defect and gave N. The other read the same code and gave Y. The verdict depended on how deeply the reviewer probed, and that is a property of the reviewer.
 
-Verdicts now judge the documented design: the documentation, the tests, and the code of the documented entry points. A defect that a reviewer notices in passing goes on a separate list for the tool's authors and never changes a verdict. That includes code outside a section's documented entry points that breaks a standard: the defect names the standard, and the verdict stays with the entry points. In the pilot of December 2026, one model often gave N for a single such breach where the others gave Y.
+Verdicts now judge the documented design: the documentation, the tests, and the code of the documented entry points. A defect that a reviewer notices in passing goes on a separate list for the tool's authors and never changes a verdict. That includes code that breaks a standard outside the documented entry points the standard concerns: the defect names the standard, and the verdict stays with the entry points. In the pilot of December 2026, one model often gave N for a single such breach where the others gave Y.
 
 ### Why do reviews never run the tool's code?
 

@@ -158,8 +158,8 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
             </div></details>`:$}
 
       <h3>Defects noticed</h3>
-      <p>Places where a tool's code contradicts its own documentation, or where code outside a section's documented entry
-        points breaks a standard. Reviews judge the documented design, so a defect never changes a verdict; one that names
+      <p>Places where a tool's code contradicts its own documentation, or where code outside the documented entry points a
+        standard concerns breaks it. Reviews judge the documented design, so a defect never changes a verdict; one that names
         a standard is also listed under that standard's reasons.</p>
       ${a.defects.length===0?Q`<p>None noticed.</p>`:Q`<ul class="defects">${a.defects.map(Rs)}</ul>`}
     </section>
@@ -235,8 +235,8 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
         the column headings. <a href=${a(`running`)}>How the reviews are run</a>.</p>
       <div class="table-host" data-host="reviews"></div>
       <h2>Defects noticed</h2>
-      <p>Places where a tool's code contradicts its own documentation, or where code outside a section's documented entry
-        points breaks a standard. Reviews judge the documented design, so a defect never changes a verdict; it is listed
+      <p>Places where a tool's code contradicts its own documentation, or where code outside the documented entry points a
+        standard concerns breaks it. Reviews judge the documented design, so a defect never changes a verdict; it is listed
         here for the tool's authors.</p>
       ${t.length===0?Q`<p>None noticed.</p>`:t.map(e=>Q`
           <h3>${e.tool.title}</h3>
