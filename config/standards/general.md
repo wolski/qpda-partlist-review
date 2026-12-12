@@ -111,6 +111,9 @@ This package is
 
 - [**G1.3**]{#G1_3} *All statistical terminology should be clarified and
   unambiguously defined.*
+  - Typical Y: The documentation defines each statistical term it uses or reports, such as p-value, adjusted p-value or FDR, fold change and null hypothesis, in a glossary, the function reference or a vignette, or links to a definition. Domain terms such as proteoform are outside this standard.
+  - Typical N: Results are labelled with terms such as FDR, moderated t-statistic or q-value that the documentation never defines or links.
+  - Typical NA: The tool reports no statistical quantities, for instance a file converter.
 
 Developers should not presume anywhere in the documentation of software that
 specific statistical terminology may be “generally understood”, and therefore
@@ -191,6 +194,9 @@ Given this, inputs expected to be univariate should:
       expectations on data types of all vector inputs.*
 - [**G2.2**]{#G2_2} *Appropriately prohibit or restrict submission of
   multivariate input to parameters expected to be univariate.*
+  - Typical Y: Parameters documented as one value (a threshold, a column name, a method) are checked at the documented entry points, and a vector or matrix is rejected with an error. A length check is enough.
+  - Typical N: A parameter documented as one value accepts a vector and silently uses its first element or recycles it.
+  - Typical NA: The tool has no parameters expected to be one value, for instance a GUI that offers only fixed choices.
 - [**G2.3**]{#G2_3} *For univariate character input:*
     - [**G2.3a**]{#G2_3a} *Check fixed-option arguments against their allowed
       values (a precondition check), so that only expected values are
@@ -202,10 +208,16 @@ Given this, inputs expected to be univariate should:
 - [**G2.4**]{#G2_4} *Provide appropriate mechanisms to convert between
   different data types, potentially including:*
     - [**G2.4a**]{#G2_4a} *explicit conversion to integer* ([original](../../standards/general.md#L199))
+      - Typical Y: An entry point that needs whole numbers (counts, sizes, indices) converts the input explicitly, for instance with as.integer() or astype(int), or rejects values that are not whole numbers. A separate public conversion function is not required.
+      - Typical N: Whole-number input is used as given and relies on implicit coercion, so 2.7 replicates or "3" pass unnoticed.
+      - Typical NA: No entry point takes whole-number input.
     - [**G2.4b**]{#G2_4b} *explicit conversion to continuous (floating point)
       type* ([original](../../standards/general.md#L200))
     - [**G2.4c**]{#G2_4c} *explicit conversion to character by a dedicated
       type conversion (and not by string concatenation or formatting)* ([original](../../standards/general.md#L202))
+      - Typical Y: Identifiers that may arrive as numbers, such as sample or protein IDs, are converted with a dedicated conversion, for instance as.character() or astype(str), before they are used as keys or labels. A separate public conversion function is not required.
+      - Typical N: Identifiers become text only through paste(), string formatting or f-strings, or stay numeric, so that 1 and "1" do not match.
+      - Typical NA: No entry point takes input that must become text.
     - [**G2.4d**]{#G2_4d} *explicit conversion to a categorical type* ([original](../../standards/general.md#L204))
     - [**G2.4e**]{#G2_4e} *explicit conversion from a categorical type to
       other types* ([original](../../standards/general.md#L205))
@@ -389,6 +401,9 @@ derived and otherwise compatible classes), and so do not apply to `matrix` or
   should never pass data with potential missing values to any library routines
   whose default is not to remove missing values (such as routines computing
   means, standard deviations or correlations).* ([original](../../standards/general.md#L385))
+  - Typical Y: At the documented entry points, summaries over values that can be missing handle them explicitly, for instance na.rm = TRUE, nanmean or use = "pairwise.complete.obs", or the input is checked for missing values first.
+  - Typical N: A documented entry point passes values that can be missing to mean, sd or cor with their defaults, so one missing value makes the result missing or raises an error.
+  - Typical NA: The data cannot hold missing values at that point, for instance because import already removes or imputes them all.
 - [**G2.16**]{#G2_16} *All functions should also provide options to handle
   undefined values (e.g., `NaN`, `Inf` and `-Inf`), including potentially
   ignoring or removing such values.*

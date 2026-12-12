@@ -49,7 +49,7 @@ The feature row labels of the run in `references/runs.md` are the exact strings 
    - **Each standard**: read its entry in its `<section>` element. A sub-item, such as G2.3a, is judged on its own, read in the context of its parent entry.
    - The verdict is per standard; sections and chapters only summarise the verdicts of their standards. Standards are "should, where applicable" recommendations: Y when the documented entry points the standard concerns meet it. Code elsewhere that breaks the standard goes into `defects:` with that `standard`, not into the verdict. The chapter intro says what the chapter covers; NA follows from that scope.
    - The standards apply in any language. Where an entry names a general check (for example a precondition check, or numeric tests with a stated tolerance), look for whatever the tool's language uses for it.
-   - Where an entry has **Typical Y** and **Typical N**, they mark the boundary; **Why** says what the standard is for.
+   - Where an entry has **Typical Y**, **Typical N** or **Typical NA**, they mark the boundary; **Why** says what the standard is for.
    - A standard on group labels used before the test: trace whether group labels (condition, group, contrast factor) enter this step before testing; read the signature and the body; if they do, check whether the tool accounts for it, and where.
    - A standard on what the output records: inspect what the output object or files actually contain, from the code that builds them, the tests, or a vignette.
    - Judge what the design provides and documents. If the code you read contradicts the documented design, keep the verdict on the design and list the contradiction under Defects noticed.

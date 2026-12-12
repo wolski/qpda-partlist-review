@@ -1,9 +1,9 @@
 id	chapter	title	location
 G1	general	Documentation	config/standards/general.md#L58
-G2	general	Input Structures	config/standards/general.md#L162
-G3	general	Algorithms	config/standards/general.md#L396
-G4	general	Output Structures	config/standards/general.md#L441
-G5	general	Testing	config/standards/general.md#L447
+G2	general	Input Structures	config/standards/general.md#L165
+G3	general	Algorithms	config/standards/general.md#L411
+G4	general	Output Structures	config/standards/general.md#L456
+G5	general	Testing	config/standards/general.md#L462
 EA1	eda	Documentation Standards	config/standards/eda.md#L74
 EA2	eda	Input Data	config/standards/eda.md#L98
 EA3	eda	Analytic Algorithms	config/standards/eda.md#L198
