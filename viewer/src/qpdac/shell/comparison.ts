@@ -51,7 +51,7 @@ function standardRows (data: Export, row: StandardRow, view: ChapterView, exclud
   const shown = open.has(standard.code)
   return html`
     <tr>
-      <th scope="row"><a href=${standardSource(data.repository, data.build.commit, standard)} target="_blank" rel="noopener"
+      <th scope="row"><a href=${standardSource(data.chapters, standard)}
         title="The standard's text">${standard.code}</a> ${standard.label}
         <button class="reasons-toggle" aria-expanded=${String(shown)} @click=${() => { toggle(standard.code) }}
           title="Show every tool's and model's reasons">reasons</button></th>
@@ -76,7 +76,7 @@ export function comparisonView (data: Export, chapterId: string, chosen: string 
   toggle: (standard: string) => void): TemplateResult {
   const view = chapterView(data, chapterId)
   const { chapter, tools, models } = view
-  const chapterText = standardSource(data.repository, data.build.commit, chapter)
+  const chapterText = standardSource(data.chapters, chapter)
   return html`
     <nav class="tabs subtabs" role="tablist" aria-label="Chapters">
       ${data.chapters.map(item => html`<a role="tab" href=${routeHash({ view: 'comparison', chapter: item.id, tool: chosen })}
@@ -86,8 +86,8 @@ export function comparisonView (data: Export, chapterId: string, chosen: string 
       <h2>${chapter.title}</h2>
       <p>${chapter.source === 'rOpenSci'
         ? html`Standards from <a href=${data.standards_source.url} target="_blank">rOpenSci's statistical software standards</a>,
-            in <a href=${chapterText} target="_blank" rel="noopener">our version</a>.`
-        : html`QPDA's own standards: <a href=${chapterText} target="_blank" rel="noopener">their text</a>.`}</p>
+            in <a href=${chapterText}>our version</a>.`
+        : html`QPDA's own standards: <a href=${chapterText}>their text</a>.`}</p>
       ${view.notReviewed.length > 0 ? html`<p class="out-of-scope-line">Not reviewed in this chapter · ${view.notReviewed.map(tool => tool.title).join(', ')}</p>` : nothing}
       <p class="model-order">Each cell gives one answer per model, in this order:
         ${models.map((model, index) => html`<span title=${model.name}>${index + 1}. ${model.short}</span>`)}</p>
@@ -119,7 +119,7 @@ export function comparisonView (data: Export, chapterId: string, chosen: string 
           ${view.sections.map(group => html`
             <tbody>
               <tr class="section-row">
-                <th scope="rowgroup"><a href=${standardSource(data.repository, data.build.commit, group.section)} target="_blank" rel="noopener"
+                <th scope="rowgroup"><a href=${standardSource(data.chapters, group.section)}
                   title="The section's text">${group.section.id}</a> ${group.section.title}</th>
                 ${tools.map((column, index) => html`<td class=${cellClass(column.tool.id === chosen, group.excluded[index] ?? false)}>${group.excluded[index]
                   ? html`<span class="excluded-label" title="${column.tool.title}'s entry leaves ${group.section.id} out of its scores">excluded</span>`

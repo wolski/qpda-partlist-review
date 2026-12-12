@@ -1,7 +1,8 @@
 import type { Route } from './types.js'
 
 // The address names the view and its selection, so any view, chapter or tool can be shared:
-// #/overview?model=<label>, #/comparison/<chapter>?tool=<tool>, #/reviews, #/disagreements,
+// #/overview?model=<label>, #/comparison/<chapter>?tool=<tool>, #/chapters/<chapter>?line=<n>,
+// #/reviews, #/disagreements,
 // #/tools/<tool>, #/catalog?view=terms&snapshot=<id>&term=<id>, #/tables/<table>.
 
 /** What an address falls back to: the first chapter, tool and table. */
@@ -14,6 +15,10 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
   const query = new URLSearchParams(search)
   switch (view) {
     case 'comparison': return { view, chapter: item || defaults.chapter, tool: query.get('tool') }
+    case 'chapters': {
+      const line = Number(query.get('line'))
+      return { view, chapter: item || defaults.chapter, line: Number.isInteger(line) && line > 0 ? line : null }
+    }
     case 'reviews': return { view }
     case 'disagreements': return { view }
     case 'tools': return { view, tool: item || defaults.tool }
@@ -40,6 +45,7 @@ export function routeHash (route: Route): string {
   switch (route.view) {
     case 'overview': return withQuery('#/overview', { model: route.model })
     case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, { tool: route.tool })
+    case 'chapters': return withQuery(`#/chapters/${encodeURIComponent(route.chapter)}`, { line: route.line === null ? null : String(route.line) })
     case 'reviews': return '#/reviews'
     case 'disagreements': return '#/disagreements'
     case 'tools': return `#/tools/${encodeURIComponent(route.tool)}`

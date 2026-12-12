@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["format", "title", "repository", "build", "standards_source", "chapters", "sections", "standards", "runs", "tables", "vocabularies", "models", "tools", "reviews", "scores"],
   "properties": {
-    "format": { "const": 6 },
+    "format": { "const": 7 },
     "title": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
     "build": {
@@ -58,14 +58,15 @@
     "chapter": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "short_title", "source", "location", "sections"],
+      "required": ["id", "title", "short_title", "source", "location", "sections", "text"],
       "properties": {
         "id": { "type": "string", "description": "e.g. general; rOpenSci's category name, or qp." },
         "title": { "type": "string" },
         "short_title": { "type": "string", "description": "For narrow headings." },
         "source": { "enum": ["rOpenSci", "QPDA"] },
         "location": { "type": "string", "description": "The chapter heading's line, e.g. config/standards/general.md#L4." },
-        "sections": { "type": "array", "items": { "type": "string" }, "description": "Section ids in document order." }
+        "sections": { "type": "array", "items": { "type": "string" }, "description": "Section ids in document order." },
+        "text": { "type": "string", "description": "The chapter document's Markdown, which the viewer renders." }
       }
     },
     "section": {

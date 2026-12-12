@@ -40,9 +40,16 @@ test('links lead to report pages, guides and standards', () => {
   assert.equal(repositoryUrl('https://github.com/x/y.git/'), 'https://github.com/x/y')
 })
 
-test('a standard or section links to its line in our version of its chapter', () => {
-  const g10 = { code: 'G1.0', section: 'G1', label: 'Primary reference', location: 'config/standards/general.md#L60' }
-  const qp3 = { id: 'QP3', chapter: 'qp', title: 'Normalisation', location: 'config/standards/qp.md#L32', standards: [], features: [] }
-  assert.equal(standardSource('https://github.com/x/y', 'abc123', g10), 'https://github.com/x/y/blob/abc123/config/standards/general.md#L60')
-  assert.equal(standardSource('https://github.com/x/y', null, qp3), 'https://github.com/x/y/blob/main/config/standards/qp.md#L32')
+test('a standard or section links to its line in the Chapters view', () => {
+  const chapters = [{ id: 'general', location: 'config/standards/general.md#L4' }, { id: 'qp', location: 'config/standards/qp.md#L1' }]
+  assert.equal(standardSource(chapters, { location: 'config/standards/general.md#L60' }), '#/chapters/general?line=60')
+  assert.equal(standardSource(chapters, { location: 'config/standards/qp.md#L32' }), '#/chapters/qp?line=32')
+  assert.throws(() => standardSource(chapters, { location: 'config/other.md#L1' }), /No chapter document config\/other\.md/)
+})
+
+test('a chapter address names its line', () => {
+  const defaults = { chapter: 'general', tool: 'alpha', table: 'chapters' }
+  assert.deepEqual(parseRoute('#/chapters/qp?line=32', defaults), { view: 'chapters', chapter: 'qp', line: 32 })
+  assert.deepEqual(parseRoute('#/chapters', defaults), { view: 'chapters', chapter: 'general', line: null })
+  assert.equal(routeHash({ view: 'chapters', chapter: 'qp', line: 32 }), '#/chapters/qp?line=32')
 })

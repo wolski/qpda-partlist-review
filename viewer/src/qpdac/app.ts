@@ -32,7 +32,7 @@ async function main (): Promise<void> {
       }
       if (route.view !== 'tables') return null
       const config = configTable(data, route.table)
-      return config ? { key: `table-${config.id}`, build: async host => await mountConfigTable(host, config) } : null
+      return config ? { key: `table-${config.id}`, build: async host => await mountConfigTable(host, config, data.chapters) } : null
     }
 
     const mount = async (): Promise<void> => {

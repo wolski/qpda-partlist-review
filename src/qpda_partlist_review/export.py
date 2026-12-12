@@ -29,7 +29,7 @@ from qpda_partlist_review.reports import VERDICTS
 from qpda_partlist_review.runner import repository_state
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 6
+EXPORT_FORMAT = 7
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -69,7 +69,7 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
             "repository": partlist.standards_source.repository,
             "commit": partlist.standards_source.commit,
         },
-        "chapters": [_chapter(chapter) for chapter in partlist.chapters],
+        "chapters": [_chapter(root, chapter) for chapter in partlist.chapters],
         "sections": [_section(section) for section in partlist.sections()],
         "standards": [_standard(standard) for standard in partlist.standards()],
         "runs": [_run_spec(run) for run in partlist.runs],
@@ -105,7 +105,8 @@ def write_export(root: Path, folder: Path) -> Path:
     return path
 
 
-def _chapter(chapter: Chapter) -> Json:
+def _chapter(root: Path, chapter: Chapter) -> Json:
+    path = chapter.location.split("#", 1)[0]
     return {
         "id": chapter.id,
         "title": chapter.title,
@@ -113,6 +114,7 @@ def _chapter(chapter: Chapter) -> Json:
         "source": chapter.source,
         "location": chapter.location,
         "sections": [section.id for section in chapter.sections],
+        "text": (root / path).read_text(encoding="utf-8"),
     }
 
 

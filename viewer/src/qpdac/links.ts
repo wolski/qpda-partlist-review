@@ -1,7 +1,8 @@
 // Where the viewer links to: the guides and report pages under docs/, the round zips under
 // rounds/, the standards' text, and files of this repository on GitHub.
 
-import type { Standard } from './types.js'
+import { routeHash } from './routes.js'
+import type { Chapter, Standard } from './types.js'
 
 /** Folder of the guides and report pages, relative to the viewer. */
 export const DOCS = 'docs/'
@@ -29,11 +30,13 @@ export function repositoryFile (repository: string, commit: string | null, path:
   return `${repository}/blob/${commit ?? 'main'}/${path}`
 }
 
-/** Where a standard's, section's or chapter's text is: its line in this repository, e.g.
- * `config/standards/general.md#L60`. */
-export function standardSource (repository: string, commit: string | null, item: Pick<Standard, 'location'>): string {
+/** Where a standard's, section's or chapter's text is: the Chapters view at its line, e.g.
+ * `config/standards/general.md#L60` → `#/chapters/general?line=60`. */
+export function standardSource (chapters: Array<Pick<Chapter, 'id' | 'location'>>, item: Pick<Standard, 'location'>): string {
   const [path = '', line = ''] = item.location.split('#')
-  return `${repositoryFile(repository, commit, path)}#${line}`
+  const chapter = chapters.find(candidate => candidate.location.split('#')[0] === path)
+  if (!chapter) throw new Error(`No chapter document ${path}`)
+  return routeHash({ view: 'chapters', chapter: chapter.id, line: Number(line.replace(/^L/, '')) })
 }
 
 /** A repository URL without a trailing slash or `.git`. */

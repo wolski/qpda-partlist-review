@@ -269,3 +269,8 @@ details.term dd { margin: 0; }
   .split { grid-template-columns: 1fr; }
   .item-list { flex-direction: row; flex-wrap: wrap; }
 }
+
+/* Chapters: one chapter document, rendered; the located line is marked. */
+.chapter-text { max-width: 60rem; line-height: 1.5; }
+.chapter-text pre { overflow-x: auto; padding: 0.6em; background: #f6f8fa; }
+.chapter-text .located { background: #fff3c4; outline: 2px solid #f0c000; scroll-margin-top: 1rem; }

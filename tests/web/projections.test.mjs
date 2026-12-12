@@ -102,7 +102,7 @@ test('disagreements list the standards where a tool\'s models differ or an adver
   assert.deepEqual(rows[0], {
     code: 'QP1.1',
     label: 'Retention of raw values',
-    source: 'https://github.com/wolski/qpda-partlist-review/blob/abcdef1234567/config/standards/qp.md#L12',
+    source: '#/chapters/qp?line=12',
     chapter: 'QP',
     chapterId: 'qp',
     section: 'QP1 · Normalisation',

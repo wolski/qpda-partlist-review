@@ -17,6 +17,8 @@ export interface Chapter {
   location: string
   /** Section ids in document order. */
   sections: string[]
+  /** The chapter document's Markdown. */
+  text: string
 }
 
 /** A numbered section of a chapter (e.g. G2, QP3): its standards and the feature rows reviews look for. */
@@ -210,12 +212,13 @@ export interface Export {
   scores: Score[]
 }
 
-export type ViewId = 'overview' | 'comparison' | 'reviews' | 'disagreements' | 'tools' | 'catalog' | 'tables'
+export type ViewId = 'overview' | 'comparison' | 'chapters' | 'reviews' | 'disagreements' | 'tools' | 'catalog' | 'tables'
 
 /** What the address names: a view and its selection. */
 export type Route =
   | { view: 'overview'; model: string | null }
   | { view: 'comparison'; chapter: string; tool: string | null }
+  | { view: 'chapters'; chapter: string; line: number | null }
   | { view: 'reviews' }
   | { view: 'disagreements' }
   | { view: 'tools'; tool: string }

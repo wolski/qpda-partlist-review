@@ -5,6 +5,7 @@ import { toolList } from '../projections/tools.js'
 import { routeHash } from '../routes.js'
 import type { Export, Route, ViewId } from '../types.js'
 import { catalogView, termAnchor } from './catalog.js'
+import { chaptersView } from './chapters.js'
 import { comparisonView } from './comparison.js'
 import { disagreementsView } from './disagreements.js'
 import { overviewView } from './overview.js'
@@ -18,6 +19,7 @@ interface Tab { id: ViewId; label: string; route: (data: Export) => Route }
 const TABS: Tab[] = [
   { id: 'overview', label: 'Overview', route: () => ({ view: 'overview', model: null }) },
   { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', chapter: data.chapters[0]?.id ?? '', tool: null }) },
+  { id: 'chapters', label: 'Chapters', route: data => ({ view: 'chapters', chapter: data.chapters[0]?.id ?? '', line: null }) },
   { id: 'reviews', label: 'Reviews', route: () => ({ view: 'reviews' }) },
   { id: 'disagreements', label: 'Disagreements', route: () => ({ view: 'disagreements' }) },
   { id: 'tools', label: 'Tool configurations', route: data => ({ view: 'tools', tool: toolList(data)[0]?.id ?? '' }) },
@@ -68,6 +70,12 @@ export class QpdacApp extends LitElement {
     if (route.view === 'catalog' && route.term) {
       document.getElementById(termAnchor(route.term.snapshot, route.term.id))?.scrollIntoView({ block: 'nearest' })
     }
+    if (route.view === 'chapters') {
+      for (const element of this.querySelectorAll('.chapter-text .located')) element.classList.remove('located')
+      const target = route.line === null ? null : this.querySelector<HTMLElement>(`.chapter-text [id="L${route.line}"]`)
+      target?.classList.add('located')
+      target?.scrollIntoView({ block: 'start' })
+    }
   }
 
   #toggle (standard: string): void {
@@ -87,6 +95,7 @@ export class QpdacApp extends LitElement {
     switch (route.view) {
       case 'overview': return overviewView(data, route.model)
       case 'comparison': return comparisonView(data, route.chapter, route.tool, this.open, standard => { this.#toggle(standard) })
+      case 'chapters': return chaptersView(data, route.chapter)
       case 'reviews': return reviewsView(data)
       case 'disagreements': return disagreementsView()
       case 'tools': return toolsView(data, route.tool)

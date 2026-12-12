@@ -1,11 +1,11 @@
 import type { CellComponent, ColumnDefinition, Options, Tabulator } from '../../shared/tabulator.js'
 import { TabulatorFull } from '../../shared/tabulator.js'
-import { reportPage } from '../links.js'
+import { reportPage, standardSource } from '../links.js'
 import type { DisagreementRow } from '../projections/disagreements.js'
 import type { ReviewRow } from '../projections/reviews.js'
 import { tableRows } from '../projections/tables.js'
 import { routeHash } from '../routes.js'
-import type { ConfigTable } from '../types.js'
+import type { Chapter, ConfigTable } from '../types.js'
 
 // The table boundary follows the apb-studio viewers: TabulatorFull is pinned behind one
 // module, construction waits for tableBuilt, and the caller owns the handle.
@@ -43,7 +43,7 @@ const DISAGREEMENT_COLUMNS: ColumnDefinition[] = [
     field: 'code',
     headerFilter: 'input',
     formatter: 'link',
-    formatterParams: { urlField: 'source', target: '_blank' },
+    formatterParams: { urlField: 'source' },
     headerTooltip: 'Opens the standard\'s text'
   },
   { title: 'Label', field: 'label', headerFilter: 'input', maxWidth: 360, tooltip: true },
@@ -78,13 +78,17 @@ export async function mountDisagreements (host: HTMLElement, rows: DisagreementR
   return await build(host, { data: rows, columns: DISAGREEMENT_COLUMNS, placeholder: 'No disagreements' })
 }
 
-/** Mount a table of config/ in `host`: its columns as in the file, each with a text filter. */
-export async function mountConfigTable (host: HTMLElement, table: ConfigTable): Promise<Tabulator> {
+/** Mount a table of config/ in `host`: its columns as in the file, each with a text filter; a
+ * `location` opens its line in the Chapters view. */
+export async function mountConfigTable (host: HTMLElement, table: ConfigTable, chapters: Chapter[]): Promise<Tabulator> {
   const columns: ColumnDefinition[] = table.columns.map(column => ({
     title: column,
     field: column,
     headerFilter: 'input',
-    ...(PROSE.has(column) ? { formatter: 'textarea', width: 420 } : { maxWidth: 320, tooltip: true })
+    ...(PROSE.has(column) ? { formatter: 'textarea', width: 420 } : { maxWidth: 320, tooltip: true }),
+    ...(column === 'location'
+      ? { formatter: 'link', formatterParams: { url: (cell: CellComponent) => standardSource(chapters, { location: String(cell.getValue()) }) } }
+      : {})
   }))
   return await build(host, { data: tableRows(table), columns, placeholder: 'No rows' })
 }

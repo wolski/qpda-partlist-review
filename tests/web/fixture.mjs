@@ -52,14 +52,14 @@ const section = (id, chapter, title, location, standards, features = []) => ({ i
 const standard = (code, section, label, location) => ({ code, section, label, location })
 
 export const DATA = {
-  format: 6,
+  format: 7,
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },
   standards_source: { url: 'https://stats-devguide.ropensci.org/standards.html', repository: 'r', commit: 'c' },
   chapters: [
-    { id: 'general', title: 'General standards', short_title: 'General', source: 'rOpenSci', location: 'config/standards/general.md#L1', sections: ['G1', 'G2'] },
-    { id: 'qp', title: 'QPDA standards', short_title: 'QP', source: 'QPDA', location: 'config/standards/qp.md#L1', sections: ['QP1', 'QP2'] }
+    { id: 'general', title: 'General standards', short_title: 'General', source: 'rOpenSci', location: 'config/standards/general.md#L1', sections: ['G1', 'G2'], text: '## General standards\n' },
+    { id: 'qp', title: 'QPDA standards', short_title: 'QP', source: 'QPDA', location: 'config/standards/qp.md#L1', sections: ['QP1', 'QP2'], text: '## QPDA standards\n' }
   ],
   sections: [
     section('G1', 'general', 'Documentation', 'config/standards/general.md#L5', ['G1.0', 'G1.1']),

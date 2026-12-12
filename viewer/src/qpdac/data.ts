@@ -3,7 +3,7 @@ import type { Export } from './types.js'
 // The export as `qpda export` writes it, read as one file beside the viewer.
 
 /** The structure version of the export this viewer reads. */
-export const EXPORT_FORMAT = 6
+export const EXPORT_FORMAT = 7
 
 /** The export: in `data/` beside the viewer, or the file `?data=` names. */
 export function exportUrl (): string {

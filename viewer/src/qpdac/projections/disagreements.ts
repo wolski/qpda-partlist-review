@@ -39,7 +39,7 @@ export function disagreementRows (data: Export): DisagreementRow[] {
     return [{
       code: standard.code,
       label: standard.label,
-      source: standardSource(data.repository, data.build.commit, standard),
+      source: standardSource(data.chapters, standard),
       chapter: chapter.short_title,
       chapterId: chapter.id,
       section: `${section.id} · ${section.title}`,
