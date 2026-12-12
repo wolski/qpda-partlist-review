@@ -25,6 +25,19 @@ READER_ONLY_LINE = re.compile(r"^\s*(?:- )?References:")
 ORIGINAL_LINK = re.compile(r" \(\[original\]\([^)]*\)\)")
 """The link from a reworded standard to its original wording; prompts leave it out."""
 
+ANCHORED_CODE = re.compile(r"\[\*\*([^*\]]+)\*\*\]\{#[^}]+\}")
+"""A standard's code with its bookdown anchor, e.g. ``[**G2.3a**]{#G2_3a}``; prompts keep the
+bold code."""
+
+LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
+"""A Markdown link; prompts keep its text."""
+
+HTML_TAG = re.compile(r"</?(?:a|b|br|details|p|summary)\b[^>]*>")
+"""The HTML tags of rOpenSci's collapsible notes; prompts keep their text."""
+
+SUBHEADING = re.compile(r"^#(#{2,} )", re.MULTILINE)
+"""A heading below a section's; prompts move it up one level, as their sections are ``##``."""
+
 
 @dataclass(frozen=True)
 class SectionText:
@@ -56,14 +69,14 @@ class ChapterText:
     entries: tuple[EntryText, ...]
 
     def intro(self) -> str:
-        """Return the chapter heading and intro, without reader-only lines."""
+        """Return the chapter's intro, without its heading, as a prompt gives it."""
         end = self.sections[0].line if self.sections else len(self.lines) + 1
-        return _prompt_text(self.lines[self.line - 1 : end - 1])
+        return _prompt_text(self.lines[self.line : end - 1])
 
     def section(self, index: int) -> str:
-        """Return section ``index``, heading included, without reader-only lines."""
+        """Return section ``index`` without its heading, as a prompt gives it."""
         section = self.sections[index]
-        return _prompt_text(self.lines[section.line - 1 : section.end - 1])
+        return _prompt_text(self.lines[section.line : section.end - 1])
 
 
 def read_chapter(root: Path, path: str) -> ChapterText:
@@ -114,5 +127,38 @@ def _outside_fences(lines: tuple[str, ...]) -> list[tuple[int, str]]:
 
 
 def _prompt_text(lines: tuple[str, ...]) -> str:
+    """Return ``lines`` as a prompt gives them: plain Markdown that needs nothing outside the
+    prompt. Reader-only lines, links to the original wording, anchors, link targets and HTML
+    tags go; subheadings move up one level. Code fences stay as they are."""
     kept = [ORIGINAL_LINK.sub("", line) for line in lines if not READER_ONLY_LINE.match(line)]
-    return "\n".join(kept).strip("\n")
+    out: list[str] = []
+    prose: list[str] = []
+    fence = False
+    for line in kept:
+        if fence or line.startswith("```"):
+            if not fence:
+                out += _plain(prose)
+                prose = []
+            out.append(line)
+            fence = fence != line.startswith("```")
+        else:
+            prose.append(line)
+    out += _plain(prose)
+    return "\n".join(out).strip("\n")
+
+
+def _plain(lines: list[str]) -> list[str]:
+    """Return prose lines without anchors, link targets and HTML tags, with subheadings one
+    level up and runs of blank lines cut to one. Links are replaced in the joined text, as their
+    text may wrap."""
+    if not lines:
+        return []
+    text = ANCHORED_CODE.sub(r"**\1**", "\n".join(lines))
+    text = SUBHEADING.sub(r"\1", HTML_TAG.sub("", LINK.sub(r"\1", text)))
+    kept: list[str] = []
+    for line in text.split("\n"):
+        if line.strip():
+            kept.append(line)
+        elif not kept or kept[-1]:
+            kept.append("")
+    return kept

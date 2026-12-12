@@ -1,5 +1,3 @@
-# Report template: `report.md`
-
 One file per tool × run. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>`), as plain Markdown. The qpda package reads the YAML block. Fill the required fields, follow the omission rules for optional fields, and keep the keys and verdict values exactly as below. Fill every Markdown section and write "none" for sections without entries.
 
 ## YAML header
@@ -27,7 +25,7 @@ qpda:
       verdict: "Y" | "N" | "NA"
       reason: "<one line>. See <N>."
   features:
-    - label: <feature row label of the run, copied exactly from references/runs.md>
+    - label: <feature row label of the run, copied exactly from the Feature rows part>
       status: "found" | "not found" | "unclear"
       implementation: "<function, option or GUI action that offers it; leave out when not found>"
       evidence: "<pinned URL of the implementing code with #L anchors. Omit if unavailable for unclear or not found.>"
@@ -47,7 +45,7 @@ qpda:
 ---
 ```
 
-`features` has one entry per feature row of the run, in the order of `references/runs.md`, and is an empty list (`features: []`) when the run's sections have no feature rows. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict or a score; they are reported to the tool's authors, under the standard they name.
+`features` has one entry per feature row of the run, in the order of the Feature rows part, and is an empty list (`features: []`) when the run's sections have no feature rows. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict or a score; they are reported to the tool's authors, under the standard they name.
 
 `verdicts` has one entry per standard of the run's sections, sub-items included, in chapter order, as rOpenSci's run-srr-compliance assesses every standard individually. Verdict values, exactly one of:
 
@@ -62,7 +60,7 @@ There is no "partial". If a standard is half met, give N and say in the reason w
 ```markdown
 # Prompt
 
-> <the task: the prompt up to the first <file> element, verbatim>
+> <the Task part of the prompt, without its heading, verbatim>
 
 # Skill
 

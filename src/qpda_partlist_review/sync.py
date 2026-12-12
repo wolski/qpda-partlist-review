@@ -149,11 +149,21 @@ def run_reference(run: Run) -> str:
         "",
         "### Feature rows",
         "",
+        feature_rows(run, "####"),
     ]
+    return "\n".join(lines)
+
+
+def feature_rows(run: Run, heading: str) -> str:
+    """Return the run's feature rows, under a ``heading`` heading per section that has any, with
+    their scope and PSI terms; "No feature rows." if its sections have none."""
+    if not run.features():
+        return "No feature rows."
+    lines: list[str] = []
     for section in run.sections:
         if not section.features:
             continue
-        lines += [f"#### {section.id} {section.title}", ""]
+        lines += [f"{heading} {section.id} {section.title}", ""]
         for feature in section.features:
             lines.append(f"- {feature.label}")
             if feature.description:
@@ -165,6 +175,4 @@ def run_reference(run: Run) -> str:
                 )
                 lines.append(f"    - PSI draft terms. {terms}")
         lines.append("")
-    if not run.features():
-        lines += ["No feature rows.", ""]
     return "\n".join(lines).rstrip("\n")

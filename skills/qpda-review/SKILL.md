@@ -3,9 +3,7 @@ name: qpda-review
 description: Review one run (a set of sections of one chapter of standards, for example G2–G4 of rOpenSci's general standards or QP5–QP7 of QPDA's own) of one quantitative proteomics downstream analysis (QPDA) tool at a pinned version, and write an evidence-backed report.md that gives a Y, N or NA verdict per standard of the run's sections, as rOpenSci's srr compliance assessment does, and fills the feature table of its sections (found or not found, linked to the code). Use when a prompt names a tool, its components with their commits in ./src/, and a run to review, and carries this skill with the run's chapter intro and sections.
 ---
 
-# QPDA review
-
-You review **one run of one tool** and write `report.md`. A run is a set of sections of one chapter of standards: you judge every standard of its sections and, where its sections have feature rows, fill their feature table (what the tool offers, linked to the code). The standards and the feature rows are fixed; you apply them. Only features may be added, as proposed new rows. They follow this skill in the prompt: `references/runs.md` holds the run with its chapter, its sections, their standards by code and their feature rows; the `<chapter>` element holds the chapter's intro, which sets its scope; each `<section>` element holds one section's full text, its intro, any subsections and its standards with their sub-items; `references/report-template.md` holds the report template. Paths such as `src/<name>` and `./report.md` are relative to the working directory.
+You review **one run of one tool** and write `report.md`. A run is a set of sections of one chapter of standards: you judge every standard of its sections and, where its sections have feature rows, fill their feature table (what the tool offers, linked to the code). The standards and the feature rows are fixed; you apply them. Only features may be added, as proposed new rows. The parts after these rules give them: Standards holds the chapter's intro, which sets its scope, then each of the run's sections in full, its intro, any subsections and its standards with their sub-items; Feature rows lists the feature rows of the run's sections; Report template gives the format of `report.md`. Paths such as `src/<name>` and `./report.md` are relative to the working directory.
 
 Adapted from the rOpenSci review skills (run-srr-compliance, run-package-review, package-review, run-test-audit, stats-standards), generalised beyond R. Verdicts follow run-srr-compliance: every standard is assessed individually, Y, N or NA.
 
@@ -28,15 +26,15 @@ Adapted from the rOpenSci review skills (run-srr-compliance, run-package-review,
 
 From the prompt: the tool id, the run id, and one or more components as `- <name>: <repository> at <version>, commit <SHA>, in ./src/<name>`, where version is a tag or a full commit SHA. Copy each component name exactly, including its capitalisation.
 
-The feature row labels of the run in `references/runs.md` are the exact strings to use as labels in `qpda.features`. Copy the entire string for each label, including any example or qualifier in parentheses.
+The labels in the Feature rows part are the exact strings to use as labels in `qpda.features`. Copy the entire string for each label, including any example or qualifier in parentheses.
 
 ## Steps
 
 1. **Find the code.** Each component is a read-only copy in `./src/<name>`, at the commit the prompt gives. Use that commit in the report and in every pinned link.
-2. **Load the run.** Its block in `references/runs.md` lists its sections, their standards and their feature rows with descriptions and PSI terms where supplied. Read the `<chapter>` intro for the chapter's scope, then each `<section>`: its intro, its subsections and its standards. Use the exact feature labels in the report.
+2. **Load the run.** Read the Standards part: the chapter's intro for its scope, then each section: its intro, its subsections and its standards. The Feature rows part lists the feature rows with their scope and PSI terms where supplied. Use the exact feature labels in the report.
 3. **Map the run's sections in the tool.** Search every component: the documentation (README, vignettes, `docs/`, `man/`, docstrings), the functions that implement what each section covers, and the tests that exercise them. Note the user-facing entry points (exported function, CLI option, GUI action).
 4. **Decide, per section, whether the tool does what it covers.** If neither documentation nor code does, the section's standards are `"NA"` and its feature rows `"not found"`; say where you looked.
-5. **Fill the feature table**, if the run's sections have feature rows (otherwise `features: []`). For each feature row, in the order of `references/runs.md`:
+5. **Fill the feature table**, if the run's sections have feature rows (otherwise `features: []`). For each feature row, in the order of the Feature rows part:
    - `"found"` when a documented entry point offers it. Give three things: the entry point (function, option, GUI action) as `implementation`; the code that implements it, at the commit the prompt gives, as `evidence`; and where the tool's own documentation in the repository describes it (README, vignette, man page, docstring) as `documentation`
    - `"not found"` when you searched documentation and code and neither offers it; leave out the other fields
    - `"unclear"` when you cannot decide: code exists but no documentation describes it, the documentation claims it but you found no code, or the code only partly matches the row. Include `evidence` and `documentation` only when you have their pinned URLs. Omit the missing fields and explain the gap in `note`
@@ -46,7 +44,7 @@ The feature row labels of the run in `references/runs.md` are the exact strings 
    - **`Y`**: the standard is met at the pinned version by the tool's documented design; the details give the evidence. (run-srr-compliance also counts a standard "achievable with reasonable additional engineering effort" as Y; here Y means met now, as an `@srrstats` tag does.)
    - **`N`**: the tool does what the standard concerns but its documented design does not meet it; name the specific gap.
    - **`NA`**: the standard does not apply, "because the relevant workflow stage is deliberately delegated elsewhere … or the underlying concept is entirely absent from the package's scope" (run-srr-compliance), for example marking imputed values when the tool never imputes. Justify it in one sentence. NA counts in the denominator of the score: "they are not failures, but they are not free passes either", so do not give NA generously.
-   - **Each standard**: read its entry in its `<section>` element. A sub-item, such as G2.3a, is judged on its own, read in the context of its parent entry.
+   - **Each standard**: read its entry in its section of the Standards part. A sub-item, such as G2.3a, is judged on its own, read in the context of its parent entry.
    - The verdict is per standard; sections and chapters only summarise the verdicts of their standards. Standards are "should, where applicable" recommendations: Y when the documented entry points the standard concerns meet it. Code elsewhere that breaks the standard goes into `defects:` with that `standard`, not into the verdict. The chapter intro says what the chapter covers; NA follows from that scope.
    - The standards apply in any language. Where an entry names a general check (for example a precondition check, or numeric tests with a stated tolerance), look for whatever the tool's language uses for it.
    - Where an entry has **Typical Y**, **Typical N** or **Typical NA**, they mark the boundary; **Why** says what the standard is for.
@@ -54,7 +52,7 @@ The feature row labels of the run in `references/runs.md` are the exact strings 
    - A standard on what the output records: inspect what the output object or files actually contain, from the code that builds them, the tests, or a vignette.
    - Judge what the design provides and documents. If the code you read contradicts the documented design, keep the verdict on the design and list the contradiction under Defects noticed.
    - No "partial": if half met, give N and say in the reason what is met and what is not.
-7. **Write `./report.md`** exactly per `references/report-template.md`. Quote the task, the prompt up to the first `<file>` element, verbatim. List noticed defects in the `defects:` list and the Defects noticed section, or write "none".
+7. **Write `./report.md`** exactly per the report template. Quote the Task part, without its heading, verbatim. List noticed defects in the `defects:` list and the Defects noticed section, or write "none".
 8. **Self-check before finishing:**
    - the YAML front matter parses
    - every feature row of the run has exactly one entry, with its label copied exactly; every `"found"` entry has implementation, evidence and documentation

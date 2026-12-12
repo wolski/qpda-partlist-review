@@ -1,5 +1,3 @@
-# Adversary review template: `adversary.md`
-
 One file per checked report. The YAML block is machine-read by the qpda package: keep the keys and values exactly as below.
 
 ## YAML header
@@ -44,13 +42,13 @@ Outcome values:
 ```markdown
 # Prompt
 
-> <the task: the prompt up to the first <file> element, verbatim>
+> <the Task part of the prompt, without its heading, verbatim>
 
 # Method
 
 - Components read: <name> at <commit>
 - Session read: <what the session digest shows was read or run, in one list>
-- Prompt check: <passed/failed, quoted from <prompt-check>>
+- Prompt check: <passed/failed, quoted from the Prompt check part>
 
 # Headline
 

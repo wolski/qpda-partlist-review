@@ -33,11 +33,11 @@ def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_render_prompt(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "render-prompt", "alpha", "normalisation"]) == 0
-    assert capsys.readouterr().out.startswith("Review one run of one tool")
+    assert capsys.readouterr().out.startswith("# Task\n\nReview one run of one tool")
     report = str(repo / ALPHA_RUN / "report.md")
     command = ["render-prompt", "--kind", "adversary", "--report", report, "alpha", "normalisation"]
     assert main(["--root", str(repo), *command]) == 0
-    assert capsys.readouterr().out.startswith("Check one review report")
+    assert capsys.readouterr().out.startswith("# Task\n\nCheck one review report")
 
 
 def test_prompts_are_written_for_every_tool_and_run(

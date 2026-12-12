@@ -1,14 +1,16 @@
-"""Rendering of a review's self-contained prompt: the task, then the skill inlined for one run.
+"""Rendering of a review's self-contained prompt, as plain Markdown in parts.
 
-The prompt holds everything the agent reads besides the code: the task from ``prompts/``, the
-skill's ``SKILL.md``, the run's block of the runs reference, the chapter's intro and the full
-text of each of the run's sections, and the report template. An adversary prompt adds the
-reviewed report, its prompt check, the scope to check and a digest of the reviewed session.
+The prompt holds everything the agent reads besides the code, each part under a ``#`` heading:
+the task from ``prompts/``, the rules from the skill's ``SKILL.md``, the standards (the chapter's
+intro and the full text of each of the run's sections, each a ``##`` heading), the run's feature
+rows and the report template. An adversary prompt adds the reviewed report, its prompt check,
+the scope to check and a digest of the reviewed session.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -19,7 +21,7 @@ from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import Run, load_partlist
 from qpda_partlist_review.reports import REPORT_FILE, load_review
 from qpda_partlist_review.sessions import tool_calls
-from qpda_partlist_review.sync import RUNS_REFERENCE, run_reference
+from qpda_partlist_review.sync import feature_rows
 from qpda_partlist_review.tools import load_tool, tool_ids
 
 type PromptKind = Literal["review", "adversary"]
@@ -43,11 +45,12 @@ TEMPLATE_FILES: dict[PromptKind, str] = {
 }
 """Report template per kind of run, relative to the skill folder."""
 
-RUNS_REFERENCE_PATH = f"references/{RUNS_REFERENCE}"
-"""The skill's list of runs, of which the prompt holds the reviewed run's block."""
+RULES = "# Rules"
+"""Heading of the part after the task: the skill's rules, then the run's standards."""
 
-SKILL_BLOCK = '<file path="SKILL.md">'
-"""Start of the block after the task: the skill, then the run's references and standards."""
+TASK_ENDS = (f"\n\n{RULES}\n", '\n\n<file path="SKILL.md">')
+"""Where a prompt's task ends: before its rules, or in the prompts of rounds before the parts,
+before the skill's ``SKILL.md`` as a ``<file>`` element."""
 
 
 def prompt_kind(value: str) -> PromptKind:
@@ -80,16 +83,16 @@ def components_block(clones: tuple[Clone, ...]) -> str:
 def split_prompt(text: str) -> tuple[str, str]:
     """Split a rendered prompt into its task and the rest, so that ``f"{task}\n\n{rest}"`` is it.
 
-    The task names the tool and its components; the rest, from the skill's ``SKILL.md`` on,
-    depends only on the run and on the repository's skill and standards.
+    The task names the tool and its components; the rest, from the rules on, depends only on
+    the run and on the repository's skill and standards.
 
     Raises:
-        QpdaError: If the prompt has no ``SKILL.md`` block after its task.
+        QpdaError: If the prompt has no rules after its task.
     """
-    task, separator, rest = text.partition(f"\n\n{SKILL_BLOCK}")
-    if not separator:
-        raise QpdaError(f"the prompt has no {SKILL_BLOCK} block after its task")
-    return task, SKILL_BLOCK + rest
+    ends = [index for end in TASK_ENDS if (index := text.find(end)) >= 0]
+    if not ends:
+        raise QpdaError(f"the prompt has no {RULES!r} part after its task")
+    return text[: min(ends)], text[min(ends) + 2 :]
 
 
 def render_prompt(
@@ -109,10 +112,8 @@ def render_prompt(
             ``prompt.md`` and ``session.jsonl``; None for a review.
 
     Returns:
-        The task, the skill's files as ``<file>`` elements, the chapter's intro as a
-        ``<chapter>`` element and each of the run's sections as a ``<section>`` element; for an
-        adversary review also the reviewed report, its prompt check, the scope and the session
-        digest.
+        The parts Task, Rules, Standards, Feature rows and Report template; for an adversary
+        review also Reviewed report, Prompt check, Scope and Session digest.
 
     Raises:
         QpdaError: If a template, the tool entry, a clone or the reviewed review is missing or
@@ -132,16 +133,16 @@ def render_prompt(
         .replace("{components}", components_block(clones))
     )
     skill = root / SKILLS_DIR / SKILL_NAMES[kind]
-    blocks = [
-        task.strip(),
-        _file("SKILL.md", _without_front_matter(_read(skill / "SKILL.md"))),
-        _file(RUNS_REFERENCE_PATH, run_reference(run_spec), f' run="{run}"'),
-        *_chapter_blocks(root, run_spec),
-        _file(TEMPLATE_FILES[kind], _read(skill / TEMPLATE_FILES[kind])),
+    parts = [
+        _part("# Task", task),
+        _part(RULES, _without_front_matter(_read(skill / "SKILL.md"))),
+        _standards(root, run_spec),
+        _part("# Feature rows", feature_rows(run_spec, "##")),
+        _part("# Report template", _read(skill / TEMPLATE_FILES[kind])),
     ]
     if reviewed is not None:
-        blocks += _reviewed_run(root, tool, run, reviewed)
-    return "\n\n".join(blocks) + "\n"
+        parts += _reviewed_run(root, tool, run, reviewed)
+    return "\n\n".join(parts) + "\n"
 
 
 def write_prompts(root: Path, folder: Path) -> list[Path]:
@@ -173,8 +174,15 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _file(path: str, content: str, attributes: str = "") -> str:
-    return f'<file path="{path}"{attributes}>\n{content.strip()}\n</file>'
+def _part(heading: str, content: str) -> str:
+    return f"{heading}\n\n{content.strip()}"
+
+
+def _fenced(content: str, language: str) -> str:
+    """Return ``content`` in a code fence longer than any run of backticks in it."""
+    longest = max((len(run) for run in re.findall(r"`+", content)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}{language}\n{content.strip()}\n{fence}"
 
 
 def _without_front_matter(content: str) -> str:
@@ -184,20 +192,14 @@ def _without_front_matter(content: str) -> str:
     return content[end + len("\n---\n") :]
 
 
-def _chapter_blocks(root: Path, run: Run) -> list[str]:
-    """Return the chapter's intro and the full text of each of the run's sections."""
+def _standards(root: Path, run: Run) -> str:
+    """Return the Standards part: the chapter's intro, then each of the run's sections in full."""
     text = read_chapter(root, run.chapter.path())
-    blocks = [
-        f'<chapter id="{run.chapter.id}" source="{run.chapter.location}">\n'
-        f"{text.intro()}\n</chapter>"
-    ]
+    blocks = [f"# Standards: {run.chapter.title}", text.intro()]
     for section in run.sections:
         index = next(i for i, found in enumerate(text.sections) if found.line == section.line())
-        blocks.append(
-            f'<section id="{section.id}" source="{section.location}">\n'
-            f"{text.section(index)}\n</section>"
-        )
-    return blocks
+        blocks += [f"## {section.id} {section.title}", text.section(index)]
+    return "\n\n".join(block for block in blocks if block)
 
 
 def _reviewed_run(root: Path, tool: str, run: str, reviewed: Path) -> list[str]:
@@ -212,8 +214,12 @@ def _reviewed_run(root: Path, tool: str, run: str, reviewed: Path) -> list[str]:
     }
     calls = tool_calls(reviewed / SESSION_FILE)
     return [
-        f"<reviewed-report>\n{report.read_text(encoding='utf-8').strip()}\n</reviewed-report>",
-        f"<prompt-check>\n{check_prompt(reviewed).summary().strip()}\n</prompt-check>",
-        f"<scope>\n{json.dumps(scope, ensure_ascii=False, indent=2)}\n</scope>",
-        f'<session-digest calls="{len(calls)}">\n' + "\n".join(calls) + "\n</session-digest>",
+        _part("# Reviewed report", _fenced(report.read_text(encoding="utf-8"), "markdown")),
+        _part("# Prompt check", _fenced(check_prompt(reviewed).summary(), "text")),
+        _part("# Scope", _fenced(json.dumps(scope, ensure_ascii=False, indent=2), "json")),
+        _part(
+            "# Session digest",
+            f"The review session's {len(calls)} tool calls, one per line.\n\n"
+            + _fenced("\n".join(calls), "text"),
+        ),
     ]

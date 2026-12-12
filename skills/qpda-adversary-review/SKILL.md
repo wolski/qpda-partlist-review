@@ -3,9 +3,7 @@ name: qpda-adversary-review
 description: Adversarially check one qpda-review report. Re-verify each verdict against the evidence at the pinned version, check what the review session actually read or ran, and check the features the report found for false claims. Writes adversary.md with a confirmed or disputed outcome per Y, N or NA verdict. Use when a prompt carries this skill with a review report, its prompt check, the scope to check and a digest of the review session.
 ---
 
-# QPDA adversary review
-
-You check **one review report** of one run of one tool and write `adversary.md`. You are not writing a new review: you try to refute the given one. Everything you check against follows this skill in the prompt: `references/runs.md` holds the run with its sections, standards and feature rows, the `<chapter>` element the chapter's intro, each `<section>` element one section's full text with its standards, `references/adversary-template.md` the template, then come the reviewed report, its prompt check, the scope and the session digest. Paths such as `src/<name>` and `./adversary.md` are relative to the working directory.
+You check **one review report** of one run of one tool and write `adversary.md`. You are not writing a new review: you try to refute the given one. Everything you check against is in the parts after these rules: Standards holds the chapter's intro and each of the run's sections in full with its standards, Feature rows the run's feature rows, Report template the format of `adversary.md`; then come Reviewed report, Prompt check, Scope and Session digest. Paths such as `src/<name>` and `./adversary.md` are relative to the working directory.
 
 ## Discipline: a verdict is a hypothesis
 
@@ -31,20 +29,20 @@ Adapted from verify-review-findings: confirm or refute each verdict against the 
 ## Inputs
 
 - The task gives the tool id, the run id and the components with versions and commits, each a read-only copy in `./src/<name>`
-- `<reviewed-report>`: the review to check
-- `<prompt-check>`: result of the mechanical check that the review session's first message equals the prompt the review recorded
-- `<scope>`: the exact `reviewed_report` fields and the complete list of standard codes and feature labels to check
-- `<session-digest>`: every tool call of the review session, one per line, the tool's name and its arguments; long arguments are cut
+- Reviewed report: the review to check
+- Prompt check: result of the mechanical check that the review session's first message equals the prompt the review recorded
+- Scope: the exact `reviewed_report` fields and the complete list of standard codes and feature labels to check
+- Session digest: every tool call of the review session, one per line, the tool's name and its arguments; long arguments are cut
 
 ## Steps
 
-1. **Prompt check.** Read `<prompt-check>` and record `"passed"` or `"failed"`. A failed check is reported in the headline; continue with the other checks.
+1. **Prompt check.** Read the Prompt check part and record `"passed"` or `"failed"`. A failed check is reported in the headline; continue with the other checks.
 2. **Find the code.** Each component is a read-only copy in `./src/<name>`, at the commit the task gives.
 3. **Read the session digest.** List the files the reviewer opened and the commands it ran. Note anything the report claims to have run that the session does not show.
-4. **Check each verdict** in the report's `qpda.verdicts`. Look up each standard in its `<section>` element and read its entry with its sub-items, and Why, Typical Y and Typical N where present; the chapter intro sets the scope an NA depends on. Open every evidence link in `./src/` and apply the discipline above. Outcome: `"confirmed"` or `"disputed"`, with a one-line reason and details.
-5. **Check the features found.** In the report's `qpda.features`, take every entry with status `"found"`, and every entry of `qpda.new_features`. For each, verify that the `implementation` exists at the pinned version, that the `evidence` lines show it, that the `documentation` link describes it, and that it does what the label says. Outcome: `"confirmed"`, `"false claim"`, or `"not checked"` with a reason. For a new feature, check that the label is neutral and compare it with the run's feature rows in `references/runs.md`. If one covers it, use `"duplicate"` and name that row in the reason. Entries `"not found"` and `"unclear"` are not checked.
-6. **Write `./adversary.md`** exactly per `references/adversary-template.md`. Quote the task, the prompt up to the first `<file>` element, verbatim.
-7. **Self-check against `<scope>` before finishing:**
+4. **Check each verdict** in the report's `qpda.verdicts`. Look up each standard in its section of the Standards part and read its entry with its sub-items, and Why, Typical Y and Typical N where present; the chapter intro sets the scope an NA depends on. Open every evidence link in `./src/` and apply the discipline above. Outcome: `"confirmed"` or `"disputed"`, with a one-line reason and details.
+5. **Check the features found.** In the report's `qpda.features`, take every entry with status `"found"`, and every entry of `qpda.new_features`. For each, verify that the `implementation` exists at the pinned version, that the `evidence` lines show it, that the `documentation` link describes it, and that it does what the label says. Outcome: `"confirmed"`, `"false claim"`, or `"not checked"` with a reason. For a new feature, check that the label is neutral and compare it with the Feature rows part. If one covers it, use `"duplicate"` and name that row in the reason. Entries `"not found"` and `"unclear"` are not checked.
+6. **Write `./adversary.md`** exactly per the report template. Quote the Task part, without its heading, verbatim.
+7. **Self-check against the Scope part before finishing:**
    - the YAML parses
    - `reviewed_report` copies the two strings in the scope verbatim, even when the session gives more detailed model metadata
    - `verdict_checks` and `feature_checks` each contain one entry per listed code or label and no extra entries

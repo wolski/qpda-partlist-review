@@ -19,6 +19,8 @@ from qpda_partlist_review.prompts import (
 from support import ALPHA_RUN, BETA_RUN, REPO_ROOT, replace_in
 
 ALPHA_TASK = """\
+# Task
+
 Review one run of one tool with the qpda-review skill, which follows.
 
 Tool: alpha
@@ -34,31 +36,34 @@ Write the report to ./report.md in the current directory.
 """
 
 
-def test_review_prompt_holds_the_task_the_skill_and_the_run(repo: Path) -> None:
+def test_review_prompt_holds_the_task_the_rules_and_the_run(repo: Path) -> None:
     prompt = render_prompt(repo, "review", "alpha", "normalisation")
     assert prompt.startswith(ALPHA_TASK)
-    assert '<file path="SKILL.md">\nFixture.\n</file>' in prompt
-    assert '<file path="references/runs.md" run="normalisation">\n## Normalisation\n' in prompt
-    assert "- median centring\n</file>" in prompt
-    assert "## UI" not in prompt
+    assert [line for line in prompt.splitlines() if line.startswith("#")] == [
+        "# Task",
+        "# Rules",
+        "# Standards: QPDA standards (synthetic)",
+        "## QP1 Normalisation",
+        "# Feature rows",
+        "## QP1 Normalisation",
+        "# Report template",
+    ]
+    assert "# Rules\n\nFixture.\n\n# Standards: QPDA standards (synthetic)\n\n" in prompt
     assert (
-        '<chapter id="qp" source="config/standards/qp.md#L1">\n'
-        "## QPDA standards (synthetic)\n\nSynthetic chapter intro.\n</chapter>"
-    ) in prompt
-    assert (
-        '<section id="QP1" source="config/standards/qp.md#L7">\n### Normalisation\n\n'
-        "Making intensities comparable across samples.\n\n"
-        "- [**QP1.0**]{#QP1_0} *The normalisation method has a primary reference.*\n"
+        "# Standards: QPDA standards (synthetic)\n\nSynthetic chapter intro.\n\n"
+        "## QP1 Normalisation\n\nMaking intensities comparable across samples.\n\n"
+        "- **QP1.0** *The normalisation method has a primary reference.*\n"
     ) in prompt
     assert (
         "  - Typical Y: The raw values next to the normalised ones.\n"
         "  - Typical N: The input matrix overwritten.\n"
     ) in prompt
+    assert "# Feature rows\n\n## QP1 Normalisation\n\n- choice among" in prompt
     assert "References:" not in prompt
-    assert '<section id="QP2"' not in prompt
-    assert prompt.endswith(
-        '<file path="references/report-template.md">\nFixture report-template.\n</file>\n'
-    )
+    assert "UI" not in prompt
+    assert "config/standards" not in prompt
+    assert "<" not in prompt.removeprefix(ALPHA_TASK)
+    assert prompt.endswith("# Report template\n\nFixture report-template.\n")
 
 
 def test_a_run_quotes_every_section_with_its_sub_items(repo: Path) -> None:
@@ -74,23 +79,41 @@ def test_a_run_quotes_every_section_with_its_sub_items(repo: Path) -> None:
         table.write("G1.2a\tG1\tFirst\tconfig/standards/general.md#L9\n")
     prompt = render_prompt(repo, "review", "alpha", "general")
     assert (
-        '<section id="G1" source="config/standards/general.md#L5">\n### Documentation\n\n'
-        "- [**G1.0**]{#G1_0} Statistical software should list at least one primary reference.\n"
-        "- [**G1.2**]{#G1_2} Parent item:\n"
-        "    - [**G1.2a**]{#G1_2a} first\n"
-        "- [**G1.3**]{#G1_3} All statistical terminology"
+        "## G1 Documentation\n\n"
+        "- **G1.0** Statistical software should list at least one primary reference.\n"
+        "- **G1.2** Parent item:\n"
+        "    - **G1.2a** first\n"
+        "- **G1.3** All statistical terminology"
     ) in prompt
     assert "original" not in prompt
+    assert "# Feature rows\n\nNo feature rows.\n\n# Report template" in prompt
+
+
+def test_standards_keep_their_text_without_links_html_or_anchors(repo: Path) -> None:
+    with (repo / "config/standards/general.md").open("a", encoding="utf-8") as chapter:
+        chapter.write(
+            "\nSee the [`srr`\npackage](https://example.org/srr).\n\n"
+            "<details>\n<summary>\nNotes on <b>types</b>.\n</summary>\n<p>\n\n\n"
+            "#### Types\n\n```r\n## a comment, [not](a link)\n```\n\n</p>\n</details><br>\n"
+        )
+    prompt = render_prompt(repo, "review", "alpha", "general")
+    assert (
+        "unambiguously defined.\n\nSee the `srr`\npackage.\n\nNotes on types.\n\n"
+        "### Types\n\n```r\n## a comment, [not](a link)\n```\n\n# Feature rows\n"
+    ) in prompt
 
 
 def test_adversary_prompt_adds_the_reviewed_run(repo: Path) -> None:
     prompt = render_prompt(repo, "adversary", "alpha", "normalisation", repo / ALPHA_RUN)
-    assert prompt.startswith("Check one review report with the qpda-adversary-review skill")
-    assert '<file path="references/adversary-template.md">' in prompt
+    assert prompt.startswith("# Task\n\nCheck one review report with the qpda-adversary-review")
+    assert "# Report template\n\nFixture adversary-template.\n\n# Reviewed report\n" in prompt
     report = (repo / ALPHA_RUN / "report.md").read_text(encoding="utf-8").strip()
-    assert f"<reviewed-report>\n{report}\n</reviewed-report>" in prompt
-    assert "<prompt-check>\npassed: the session's first user message equals prompt.md\n" in prompt
-    scope = json.loads(prompt.split("<scope>\n")[1].split("\n</scope>")[0])
+    assert f"# Reviewed report\n\n```markdown\n{report}\n```\n\n# Prompt check\n" in prompt
+    assert (
+        "# Prompt check\n\n```text\n"
+        "passed: the session's first user message equals prompt.md\n```\n\n# Scope\n"
+    ) in prompt
+    scope = json.loads(prompt.split("# Scope\n\n```json\n")[1].split("\n```\n")[0])
     assert scope == {
         "reviewed_report": {"harness": "claude-code 2.1.309", "model": "claude-opus-4-1"},
         "standard_codes": ["QP1.0", "QP1.1", "QP1.2", "QP1.3"],
@@ -101,9 +124,18 @@ def test_adversary_prompt_adds_the_reviewed_run(repo: Path) -> None:
         ],
     }
     assert prompt.endswith(
-        '<session-digest calls="1">\nBash {"command": "git clone --depth 1 --branch v1.2.0 '
-        'https://example.org/alpha/alphalib src/alphalib"}\n</session-digest>\n'
+        "# Session digest\n\nThe review session's 1 tool calls, one per line.\n\n```text\n"
+        'Bash {"command": "git clone --depth 1 --branch v1.2.0 '
+        'https://example.org/alpha/alphalib src/alphalib"}\n```\n'
     )
+
+
+def test_a_reviewed_report_with_code_fences_gets_a_longer_fence(repo: Path) -> None:
+    with (repo / ALPHA_RUN / "report.md").open("a", encoding="utf-8") as report:
+        report.write("\n```r\nx <- 1\n```\n")
+    prompt = render_prompt(repo, "adversary", "alpha", "normalisation", repo / ALPHA_RUN)
+    assert "# Reviewed report\n\n````markdown\n---\n" in prompt
+    assert "x <- 1\n```\n````\n\n# Prompt check" in prompt
 
 
 def test_adversary_prompt_needs_a_matching_reviewed_run(repo: Path) -> None:
@@ -178,12 +210,18 @@ def test_prompt_kind() -> None:
         prompt_kind("audit")
 
 
-def test_a_prompt_splits_into_its_task_and_the_rest_from_the_skill_on(repo: Path) -> None:
+def test_a_prompt_splits_into_its_task_and_the_rest_from_the_rules_on(repo: Path) -> None:
     prompt = render_prompt(repo, "review", "alpha", "normalisation")
     task, rest = split_prompt(prompt)
     assert f"{task}\n\n{rest}" == prompt
-    assert "Tool: alpha" in task
-    assert '<file path="SKILL.md">' not in task
-    assert rest.startswith('<file path="SKILL.md">')
-    with pytest.raises(QpdaError, match=r'no <file path="SKILL\.md"> block'):
+    assert task == ALPHA_TASK.rstrip("\n")
+    assert rest.startswith("# Rules\n")
+    with pytest.raises(QpdaError, match="no '# Rules' part after its task"):
         split_prompt(task)
+
+
+def test_a_prompt_of_an_earlier_round_splits_before_its_skill_file(repo: Path) -> None:
+    prompt = (repo / ALPHA_RUN / "prompt.md").read_text(encoding="utf-8")
+    task, rest = split_prompt(prompt)
+    assert f"{task}\n\n{rest}" == prompt
+    assert rest.startswith('<file path="SKILL.md">')

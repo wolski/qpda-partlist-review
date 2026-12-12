@@ -125,7 +125,7 @@ An adversary review tries to refute one report. Its prompt adds the report, the 
 - `qpda clone` checks out each component of a [tool entry](tool-entry.md) at its pinned version into `clones/<tool>/<component>/` (git-ignored) and records the resolved commits in `clones/<tool>/clones.json`
 - A clone is kept until its pin changes. `qpda run` clones what is missing, under a lock, so a grid needs no separate setup
 - Each run gets a read-only copy of the working trees, without `.git`, in `./src/<component>`
-- The prompt of a tool and run is the same for every model: the task, the review skill's `SKILL.md`, the run's block of `references/runs.md`, the chapter's intro and the full text of the run's sections without their references, and the report template. The skill in `skills/` stays the source
+- The prompt of a tool and run is the same for every model, plain Markdown in five parts: Task; Rules, the review skill's `SKILL.md`; Standards, the chapter's intro and the full text of the run's sections without their references, links or anchors; Feature rows; and Report template. It needs nothing outside itself and the code. The skill in `skills/` stays the source
 - `qpda check-prompt <run dir>` compares the session's first user message with `prompt.md`; `qpda run` does this itself and writes the result to `run.json`
 
 ## Redaction and export
