@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { loadCatalog, selectedSet, viewerSource } from '../../viewer/src/qpdac/directory.ts'
+import { loadCatalog, presentation, selectedSet, viewerSource } from '../../viewer/src/qpdac/directory.ts'
 import { downloadGroups, reportPage, selectLinks } from '../../viewer/src/qpdac/links.ts'
 import { loadExport } from '../../viewer/src/qpdac/data.ts'
-import { comparisonTabs } from '../../viewer/src/qpdac/projections/navigation.ts'
+import { comparisonTabs, homeTopics } from '../../viewer/src/qpdac/projections/navigation.ts'
 
 const generation = '@' + 'a'.repeat(32)
 const qpda = { id: 'qpda', title: 'Proteomics', folder: `results/${generation}-qpda/`, format: 10 }
@@ -70,4 +70,18 @@ test('a damaged comparison does not prevent loading another published export', a
   await assert.rejects(loadExport('other', { ...qpda, sha256 }), /Missing comparison/)
   await assert.rejects(loadExport('old', { ...next, format: 999, sha256 }), /incompatible/)
   assert.equal((await loadExport('ok', { ...next, sha256 })).sets[0].id, next.id)
+})
+
+test('Home gives each set a banner; a set without presentation copy still gets one, without a flow', () => {
+  const [known, unknown] = homeTopics({ sets: [qpda, next], comparison: qpda })
+  const [tab] = comparisonTabs({ sets: [qpda], comparison: qpda }, { view: 'home' })
+  assert.equal(known.label, tab.label)
+  assert.equal(known.title, 'Proteomics')
+  assert.equal(known.description, presentation.get('qpda').description)
+  assert.deepEqual(known.flow,
+    { from: 'Quantification tables', tools: 'Downstream analysis tools', to: 'Differential expression' })
+  assert.equal(known.href, tab.href)
+  assert.deepEqual(unknown,
+    { id: 'future', label: 'New comparison', title: 'New comparison', description: 'Open comparison', flow: null, href: '#/overview?set=future' })
+  assert.equal(homeTopics({ sets: [{ ...next, question: 'What next?' }], comparison: qpda })[0].description, 'What next?')
 })
