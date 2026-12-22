@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- A compact MethodMark header groups the viewer version and export details.
+
 - Open downloaded ZIPs on the same MethodMark Home as the website. Each comparison has one card for its newest loaded release. Older versions remain available under **Local releases**.
 
 - Feature scans, chapter reviews and adversary checks now ask the agent to run `qpdac check-draft` and repair its report before submitting. The offline check reports bad citations against the local sources and checks the required rows for that run.
