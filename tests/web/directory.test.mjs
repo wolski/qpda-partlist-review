@@ -5,6 +5,7 @@ import { loadCatalog, selectedSet, viewerSource } from '../../viewer/src/qpdac/d
 import { downloadGroups, reportPage, selectLinks } from '../../viewer/src/qpdac/links.ts'
 import { loadExport } from '../../viewer/src/qpdac/data.ts'
 import { comparisonTabs } from '../../viewer/src/qpdac/projections/navigation.ts'
+import { homeView } from '../../viewer/src/qpdac/shell/home.ts'
 
 const generation = '@' + 'a'.repeat(32)
 const qpda = { id: 'qpda', title: 'Proteomics', folder: `results/${generation}-qpda/`, format: 10 }
@@ -46,6 +47,23 @@ test('Home and navigation use the published roster independently of the default 
   assert.deepEqual(downloadGroups(directory).map(s => s.folder),
     [next.folder + 'rounds/', qpda.folder + 'rounds/'])
   selectLinks([])
+})
+
+test('Home explains the review once before the cards, regardless of which sets are loaded', () => {
+  const imports = { id: 'data_import', title: 'Scientific data import' }
+  const stats = { id: 'ropensci_stats', title: 'rOpenSci statistical software' }
+  for (const sets of [[imports], [qpda, imports, stats]]) {
+    const home = homeView({ sets, comparison: imports })
+    const markup = home.strings.join('')
+    assert.equal(markup.match(/<ol\b/g)?.length, 1)
+    assert.match(markup, /<ol\b.*published standards.*AI models.*compare tools.*cited code.*<\/ol>.*<ul\b/is)
+    const cards = home.values.find(Array.isArray)
+    assert.equal(cards.length, sets.length)
+    for (const [index, set] of sets.entries()) {
+      assert.ok(cards[index].values.includes(`#/overview?set=${set.id}`))
+      assert.ok(cards[index].values.includes(set === qpda ? 'QPDAC' : set.title))
+    }
+  }
 })
 
 test('untrusted paths, unsupported catalogs and duplicate IDs never direct requests', async t => {

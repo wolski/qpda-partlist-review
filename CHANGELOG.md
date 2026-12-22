@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- MethodMark Home illustrates how AI models review source code against published standards and how to trace a verdict back to the code.
+
 - A compact MethodMark header groups the viewer version and export details.
 
 - Open downloaded ZIPs on the same MethodMark Home as the website. Each comparison has one card for its newest loaded release. Older versions remain available under **Local releases**.
