@@ -196,7 +196,7 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
 `).replace(/\n{3,}/g,`
 
 `).trim()}function Qf(e,t){let{chapter:n,line:r}=b(e,t);return Zf(n.text,r)}function $f(e,t,n){let r=e.replace(/\[\*\*([^*\]]+)\*\*\]\{#[^}]+\}/g,`**$1**`).replace(/\]\(\.\.\/\.\.\/([^)]+)\)/g,(e,r)=>`](${v(t,n,r)})`);return Yf.render(r)}function ep(e,t){let n=e.chapters.find(e=>e.id===t);return V`
-    <nav class="tabs subtabs" role="tablist" aria-label="Chapters">
+    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Chapters">
       ${e.chapters.map(e=>V`<a role="tab" href=${s({view:`chapters`,chapter:e.id,line:null})}
         aria-selected=${String(e.id===t)}>${e.short_title}</a>`)}
     </nav>
@@ -286,11 +286,11 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
             </table>
           </div>`:U}
   `}function bp(e,t,n,r,i,a){let o=op(e,t),{chapter:c}=o,l=y(e.chapters,c),u=n!==null&&c.sections.includes(n)?n:null;return V`
-    <nav class="tabs subtabs" role="tablist" aria-label="Chapters">
+    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Chapters">
       ${e.chapters.map(e=>V`<a role="tab" href=${s({view:`comparison`,chapter:e.id,section:null,tool:r})}
         aria-selected=${String(e.id===c.id)} title=${e.title}>${e.short_title}</a>`)}
     </nav>
-    <nav class="tabs subtabs sections" role="tablist" aria-label="Sections">
+    <nav class="tabs subtabs sections" data-level="4" role="tablist" aria-label="Sections">
       <a role="tab" href=${s({view:`comparison`,chapter:c.id,section:null,tool:r})}
         aria-selected=${String(u===null)}>All sections</a>
       ${o.sections.map(({section:e})=>V`<a role="tab"
@@ -517,7 +517,7 @@ uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>
       </details>
     </section>
   `}function Pp(e,t,n,r){let i=e.runs.find(e=>e.id===t);if(!i)throw Error(`No run ${t}`);let a=e.reviews.filter(e=>e.run===i.id),o=e.prompts.filter(e=>e.run===i.id),s=e=>{let t=o.findIndex(t=>t.id===e.prompt),n=o[t];if(!n)throw Error(`No prompt ${e.prompt}`);return{review:e,prompt:n,version:t+1}},c=e.models.filter(e=>a.some(t=>t.label===e.label)),l=be(e).filter(e=>a.some(t=>t.tool===e.id)).map(e=>({tool:e,cells:c.map(t=>{let n=a.find(n=>n.tool===e.id&&n.label===t.label);return n?s(n):null})})),u=l.flatMap(e=>c.flatMap((t,n)=>{let r=e.cells[n];return r?[{tool:e.tool,model:t,cell:r}]:[]})),d=u.find(e=>e.tool.id===n&&e.model.label===r)??u[0];return{run:i,versions:o,models:c,rows:l,chosen:d?{review:d.cell.review,tool:d.tool,model:d.model,version:d.cell.version,text:`${d.cell.review.task}\n\n${d.cell.prompt.text}`}:null}}function Fp(e,t,n,r){let i=Pp(e,t,n,r),{run:a,chosen:o}=i;return V`
-    <nav class="tabs subtabs" role="tablist" aria-label="Runs">
+    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Runs">
       ${e.runs.map(e=>V`<a role="tab" href=${s({view:`prompts`,run:e.id,tool:n,model:r})}
         aria-selected=${String(e.id===a.id)} title=${e.sections.join(`, `)}>${e.title}</a>`)}
     </nav>
@@ -620,7 +620,7 @@ uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>
             ${e.standard?`${e.standard} `:``}${e.summary} ${/^https?:\/\/\S+$/.test(e.evidence)?V`(<a href=${e.evidence} target="_blank">evidence</a>)`:V`(evidence: ${e.evidence})`}</li>`)}</ul>`)}
     </section>
   `}function Hp(e,t){let n=re(e,t);return V`
-    <nav class="tabs subtabs" role="tablist" aria-label="Tables">
+    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Tables">
       ${e.tables.map(e=>V`<a role="tab" href=${s({view:`tables`,table:e.id})}
         aria-selected=${String(e.id===t)}>${ae(e)}</a>`)}
     </nav>
@@ -639,7 +639,7 @@ uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>
             <span class="status ${this.error?`error`:``}">${this.error||(e?this.#t(e):`loading…`)}</span>`}
         </div>
       </header>
-      ${t?V`<nav class="tabs" aria-label="Site navigation">
+      ${t?V`<nav class="tabs" data-level="1" aria-label="Site navigation">
         ${o({label:`Home`,route:{view:`home`}})}
         ${oc(t,this.route).map(e=>V`
           <a href=${e.href} aria-current=${String(e.current)}>${e.label}</a>`)}
@@ -651,7 +651,7 @@ uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>
           <a href=${e?.repository??`https://github.com/wolski/qpda-partlist-review`} target="_blank">GitHub</a>
         </span>
       </nav>`:U}
-      ${a?V`<nav class="tabs subtabs" aria-label="Views">${a.primary.map(o)}</nav>`:U}
+      ${a?V`<nav class="tabs subtabs" data-level="2" aria-label="Views">${a.primary.map(o)}</nav>`:U}
       ${a?.configuration.length?V`<nav class="segments" aria-label="Configuration">${a.configuration.map(o)}</nav>`:U}
       <main>${i&&t?Dp(t):e?this.#n(e):U}</main>
     `}};customElements.define(`qpdac-app`,Up);var Wp=new URL(`eth-zurich-Bffx5XhS.svg`,import.meta.url).href,Gp=new URL(`fgcz-CLtXORVV.png`,import.meta.url).href,Kp=new URL(`pyopensci-B3-v0GWT.png`,import.meta.url).href,qp=new URL(`ropensci-P3aPwR6p.svg`,import.meta.url).href,Jp=new URL(`sib-C9fh9mgb.png`,import.meta.url).href,Yp=new URL(`university-of-zurich-GDDd4sIr.svg`,import.meta.url).href,Xp=class extends Rs{static{this.styles=Lo`
