@@ -19,6 +19,19 @@ function score (cell: Cell, href: string, coverage?: Coverage, total = false): T
   }
 }
 
+// Keep existing releases readable without changing the exported data or other views.
+const chapterNames = new Map<string, [string, string]>([
+  ['eda', ['EDA', 'Exploratory Data Analysis']],
+  ['unsupervised', ['Unsupervised', 'Unsupervised Learning']],
+  ['qp', ['QP', 'Quantitative Proteomics']],
+  ['sp', ['SP', 'Software Packaging']]
+])
+
+function heading (id: string, label: string): string {
+  const names = chapterNames.get(id)
+  return names && label === names[0] ? names[1] : label
+}
+
 function standardCount (count: number): string {
   return `${count.toLocaleString('en')} ${count === 1 ? 'standard' : 'standards'}`
 }
@@ -79,12 +92,10 @@ export function overviewView (data: ScopedExport, model: string | null, member?:
             <tr>
               <th scope="col">Tool</th>
               <th scope="col"><span class="chapter-label">Overall</span>
-                <span class="chapter-title">${map.columns.length === 1 ? 'One chapter' : `All ${map.columns.length} chapters`}</span>
-                <small>${standardCount(map.standards)}</small></th>
+                <small>Across applicable chapters</small></th>
               ${map.columns.map(column => html`<th scope="col">
                 <a class="chapter-label" href=${routeHash({ view: 'comparison', chapter: column.chapter, section: null, tool: null })}
-                  title=${`Sections: ${column.sections.join(' · ')}`}>${column.label}</a>
-                <span class="chapter-title">${column.title}</span>
+                  title=${`Sections: ${column.sections.join(' · ')}`}>${heading(column.chapter, column.label)}</a>
                 <small>${column.source} · ${standardCount(column.standards)}</small></th>`)}
               ${model === null ? html`<th scope="col">Cited by</th>` : nothing}
             </tr>
@@ -118,9 +129,8 @@ export function overviewView (data: ScopedExport, model: string | null, member?:
           example, Y Y N for one standard gives 2/3; NA counts in the denominator. The counts under each share are
           Y · N · NA. <em>All models</em> pools the verdicts of every model; a single model ranks tools by its own
           share.</p>
-        <p>Tools reviewed by more models have more verdicts, so compare shares, not counts. Each column heading
-          gives the chapter's full title, the source of its standards and how many it has; hover a chapter's name to
-          see its sections.</p>
+        <p>Tools reviewed by more models have more verdicts, so compare shares, not counts. Each chapter heading shows the source and number of standards.
+          Select a chapter to see its sections.</p>
         <p>Verdicts on the sections a tool's entry excludes are left out of its scores; the Comparison still shows them,
           marked as excluded. Chapters a tool is not reviewed in are out of scope and skipped reviews contribute no
           votes. Disputed Y verdicts still count. An em dash (—) marks missing data. Citation counts come from

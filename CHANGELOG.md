@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Overview gives each chapter a readable name and shows its source and standard count, including for existing ZIPs. The Overall heading now makes clear that each tool's score covers its applicable chapters.
+
 - MethodMark Home illustrates how AI models review source code against published standards and how to trace a verdict back to the code.
 
 - A compact MethodMark header groups the viewer version and export details.
