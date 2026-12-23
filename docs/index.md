@@ -4,7 +4,7 @@ title: Guides
 
 # MethodMark guides
 
-MethodMark reviews scientific software against published standards and links verdicts to the reviewed code. <a href="../index.html">Open MethodMark</a> to explore QPDAC, the comparison of tools for proteomics downstream analysis, and the other comparison sets.
+MethodMark reviews scientific software against published standards and links verdicts to the reviewed code. <a href="../index.html">Open MethodMark</a> to explore **Quantitative proteomics**, **Scientific data import** and **rOpenSci statistical software**.
 
 | Guide | Question |
 | --- | --- |

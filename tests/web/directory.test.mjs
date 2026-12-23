@@ -40,7 +40,7 @@ test('Home and navigation use the published roster independently of the default 
   assert.equal(selectedSet(catalog, '#/reviews?set=../bad').id, 'qpda')
   const directory = { sets: catalog.sets, comparison: selected }
   const cards = comparisonTabs(directory, { view: 'home' })
-  assert.deepEqual(cards.map(c => c.label), ['QPDAC', 'New comparison'])
+  assert.deepEqual(cards.map(c => c.label), ['Quantitative proteomics', 'New comparison'])
   assert.deepEqual(seen, ['sets/current/catalog.json'])
   selectLinks(catalog.sets, qpda)
   assert.equal(reportPage('reviews/report.md'), qpda.folder + 'docs/reviews/report/')
@@ -61,7 +61,7 @@ test('Home explains the review once before the cards, regardless of which sets a
     assert.equal(cards.length, sets.length)
     for (const [index, set] of sets.entries()) {
       assert.ok(cards[index].values.includes(`#/overview?set=${set.id}`))
-      assert.ok(cards[index].values.includes(set === qpda ? 'QPDAC' : set.title))
+      assert.ok(cards[index].values.includes(set === qpda ? 'Quantitative proteomics' : set.title))
     }
   }
 })

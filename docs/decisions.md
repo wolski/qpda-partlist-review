@@ -18,7 +18,7 @@
 
 ## Comparison sets
 
-Choose a comparison on **Home**. The comparison tabs change the question, tools and chapters displayed across the site. **QPDAC** includes General, EDA, Regression, Unsupervised and QP. **Scientific data import** includes Software Packaging and Usability (SP), followed by General. Each set stores its own two General reports per reviewer for ProteoBridge. Per model, the suite has 77 counted standards in proteomics (68 General and nine QP) and 89 in scientific data import (68 General and 21 SP).
+Choose a comparison on **Home**. The comparison tabs change the question, tools and chapters displayed across the site. **Quantitative proteomics** includes General, EDA, Regression, Unsupervised and QP. **Scientific data import** includes Software Packaging and Usability (SP), followed by General. Each set stores its own two General reports per reviewer for ProteoBridge. Per model, the suite has 77 counted standards in proteomics (68 General and nine QP) and 89 in scientific data import (68 General and 21 SP).
 
 Coverage shows how many required primary reports passed validation out of the number of runs expected across the selected reviewers. The site counts adversary checks separately. Missing or stale reports contribute no votes. A high score based on a single run can therefore have low coverage.
 
@@ -26,7 +26,7 @@ In the importer set, select APB2 or ProteoBridge under **Potential improvements*
 
 ## Scope
 
-QPDAC compares open-source tools that turn proteomics quantification tables into processed matrices or differential-expression results. A review needs public source code and tests at a reproducible version. Measuring performance on data with known truth requires a separate benchmark.
+**Quantitative proteomics** compares open-source tools that turn proteomics quantification tables into processed matrices or differential-expression results. A review needs public source code and tests at a reproducible version. Measuring performance on data with known truth requires a separate benchmark.
 
 A <a href="tool-entry/index.html">tool entry</a> selects the chapters that fit the tool. For example, the regression chapter covers models users specify through a formula, design matrix or covariates. A fixed two-group test can fit a linear model internally without giving users that choice.
 

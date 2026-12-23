@@ -48,8 +48,8 @@ export function selectedSet (catalog: Catalog, hash: string): PublishedSet {
 interface Copy { label?: string; description: string; question?: string }
 export const presentation = new Map<string, Copy>([
   ['qpda', {
-    label: 'QPDAC',
-    description: 'Quantitative Proteomics Downstream Analysis Comparison. Compare tools for processing proteomics quantification tables and testing for differential expression.'
+    label: 'Quantitative proteomics',
+    description: 'Compare tools for processing proteomics quantification tables and testing for differential expression.'
   }],
   ['data_import', {
     description: 'Compare tools for reading scientific files and bringing the data into analysis workflows.',

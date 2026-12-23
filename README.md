@@ -2,7 +2,7 @@
 
 MethodMark reviews scientific software against published standards and links verdicts to the reviewed code. [Open MethodMark](https://apps-dev.bfabric.org/qpdac/).
 
-Choose **QPDAC** on **Home** to open the Quantitative Proteomics Downstream Analysis Comparison. It compares tools that turn precursor, peptide or protein quantification tables into processed matrices or differential-expression results. The other two comparisons are [Scientific data import](https://apps-dev.bfabric.org/qpdac/#/overview?set=data_import) and [rOpenSci statistical software](https://apps-dev.bfabric.org/qpdac/#/overview?set=ropensci_stats).
+Choose [Quantitative proteomics](https://apps-dev.bfabric.org/qpdac/#/overview?set=qpda) on **Home** to compare tools that turn precursor, peptide or protein quantification tables into processed matrices or differential-expression results. The other two comparisons are [Scientific data import](https://apps-dev.bfabric.org/qpdac/#/overview?set=data_import) and [rOpenSci statistical software](https://apps-dev.bfabric.org/qpdac/#/overview?set=ropensci_stats).
 
 Scientific data import compares standalone APB2 and the ProteoBridge suite with lightr, treeio and plater. Each comparison tab has a shareable address.
 

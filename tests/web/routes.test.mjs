@@ -77,18 +77,18 @@ test('a chapter address names its line', () => {
   assert.equal(routeHash({ view: 'chapters', chapter: 'qp', line: 32 }), '#/chapters/qp?line=32')
 })
 
-test('comparison tabs name QPDAC and link to the same view in each set', () => {
+test('comparison tabs name the topic and link to the same view in each set', () => {
   const proteomics = { id: 'qpda', title: 'Proteomics downstream analysis' }
   const imports = { id: 'data_import', title: 'Scientific data import' }
   const stats = { id: 'ropensci_stats', title: 'rOpenSci statistical software' }
   const data = { sets: [proteomics, imports, stats], comparison: imports }
   assert.deepEqual(comparisonTabs(data, { view: 'reviews' }), [
-    { set: proteomics, label: 'QPDAC', href: '#/reviews?set=qpda', current: false },
+    { set: proteomics, label: 'Quantitative proteomics', href: '#/reviews?set=qpda', current: false },
     { set: imports, label: imports.title, href: '#/reviews?set=data_import', current: true },
     { set: stats, label: stats.title, href: '#/reviews?set=ropensci_stats', current: false }
   ])
   assert.deepEqual(comparisonTabs(data, { view: 'home' }), [
-    { set: proteomics, label: 'QPDAC', href: '#/overview?set=qpda', current: false },
+    { set: proteomics, label: 'Quantitative proteomics', href: '#/overview?set=qpda', current: false },
     { set: imports, label: imports.title, href: '#/overview?set=data_import', current: false },
     { set: stats, label: stats.title, href: '#/overview?set=ropensci_stats', current: false }
   ])
