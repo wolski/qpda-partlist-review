@@ -6,14 +6,30 @@ export interface Build { commit: string | null; dirty: boolean | null; generated
 /** The pinned rOpenSci statistical software standards; our copy is in standards/ of this repository. */
 export interface StandardsSource { url: string; repository: string; commit: string }
 
-/** A chapter of standards from rOpenSci or QPDA. Use `source` for citation and `location`
- * for the heading in our version, e.g. `config/standards/general.md#L4`. */
+/** A citation resolved locally from release tables or a verified historical chapter. */
+export interface ChapterBook {
+  id: string
+  title: string
+  authors: string
+  url: string
+  revision: string
+  licence: string
+  citation: string
+  relationship: 'original' | 'adapted'
+  attribution: string
+  note: string
+  chapterUrl: string
+  suppliedByViewer: boolean
+}
+
+/** The chapter location points to the reviewed document. Keep source as the legacy label. */
 export interface Chapter {
   id: string
   title: string
   /** For narrow headings. */
   short_title: string
   source: 'rOpenSci' | 'QPDA'
+  book?: ChapterBook
   location: string
   /** Section ids in document order. */
   sections: string[]
@@ -213,11 +229,13 @@ export interface Coverage {
   checks: number
 }
 
+export interface ChapterScope { id: string; excluded_sections: string[] }
+
 export interface Member {
   tool: string
   role: 'member' | 'reference'
   review_url: string | null
-  chapters: string[]
+  chapters: Array<string | ChapterScope>
   runs: string[]
 }
 
@@ -255,7 +273,10 @@ export interface ComparisonSet {
   coverage: Coverage[]
 }
 
-export interface ScopedExport extends Export { comparison: ComparisonSet }
+/** Formats 10 and 11 carry scope on tools. Format 12 carries it on each membership. */
+export type PublishedTool = Omit<Tool, 'chapters' | 'excluded_sections'> & { chapters?: string[]; excluded_sections?: string[] }
+export type FullExport = Omit<Export, 'tools'> & { tools: PublishedTool[] }
+export interface ScopedExport extends Export { comparison: ComparisonSet; full: FullExport }
 
 export interface Export {
   feature_scans?: FeatureScan[]
@@ -287,6 +308,7 @@ export type ViewId = Route['view']
 /** What the address names: a view and its selection. */
 export type Route =
   | { view: 'home' }
+  | { view: 'editor'; section?: string }
   | { view: 'overview'; model: string | null; member?: string }
   | { view: 'repositories' }
   | { view: 'comparison'; chapter: string; section: string | null; tool: string | null; standard?: string }

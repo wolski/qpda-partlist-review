@@ -62,15 +62,19 @@ small { color: var(--muted); }
 .masthead h1 { margin: 0; font-size: 22px; line-height: 1.6; }
 .masthead .meta {
   display: grid;
-  text-align: right;
+  margin-right: auto;
   overflow-wrap: anywhere;
   font-size: 12px;
   color: #b5cce3;
 }
 .masthead .error { color: #ffb4b4; }
+.masthead .external { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.masthead .external a { color: #e1eefb; font-size: 13px; padding-block: 5px; text-decoration: none; }
+.masthead .external a:hover { text-decoration: underline; }
+.masthead .external a:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 @media (max-width: 42rem) {
   .masthead { padding-inline: 12px; }
-  .masthead .meta { text-align: left; }
+  .masthead .external { gap: 2px 12px; }
 }
 .heatmap .coverage { display: block; font-size: 11px; font-variant-numeric: tabular-nums; }
 .benchmark { margin: 12px 0; padding: 10px 14px; background: var(--panel); }
@@ -78,11 +82,10 @@ small { color: var(--muted); }
 .benchmark details { padding-block: 4px; }
 .benchmark summary { cursor: pointer; }
 
-/* Tab rows step down in bands, darkest at the site level and lighter with each level below. The active
- * tab takes the colour of the band beneath it, with a coloured top edge, so it opens into the next level. */
+/* Blue groups the comparison sets and their results. The active tab opens onto the next band. */
 .tabs {
-  --tab-band: #c9d6e4;
-  --tab-open: #dde6ef;
+  --tab-band: #e3e8ee;
+  --tab-open: #edf1f5;
   --tab-edge: #0f2236;
   display: flex;
   flex-wrap: wrap;
@@ -93,15 +96,13 @@ small { color: var(--muted); }
   background: var(--tab-band);
 }
 .tabs[data-level="1"] { margin-top: 8px; border-radius: 6px 6px 0 0; }
-.tabs[data-level="2"] { --tab-band: #dde6ef; --tab-open: #edf2f7; --tab-edge: var(--accent); }
-.tabs[data-level="3"] { --tab-band: #edf2f7; --tab-open: #f8fafc; --tab-edge: var(--level-3); font-size: 13.5px; }
-.tabs[data-level="4"] { --tab-band: #f8fafc; --tab-edge: var(--level-2); }
+.tabs[data-level="2"] { --tab-band: #edf1f5; --tab-open: #f4f7fa; --tab-edge: var(--accent); }
+.tabs[data-level="3"] { --tab-band: #f4f7fa; --tab-open: #f8fafc; --tab-edge: var(--accent); font-size: 13.5px; }
+.tabs[data-level="4"] { --tab-band: #f8fafc; --tab-edge: var(--accent); }
+.tabs .tab-label { padding: 6px 13px; color: var(--muted); font-weight: 600; }
 
-/* The lowest row of a stack opens onto the page itself. */
-.tabs[data-level="4"],
-.tabs[data-level="3"]:not(:has(+ .tabs)),
-.tabs[data-level="2"]:not(:has(~ main > .tabs:first-child)),
-.tabs[data-level="1"]:not(:has(+ .tabs)) {
+/* The next band can be a sibling or the first row of the active view. */
+.tabs:not(:has(+ .tabs, + main > .tabs:first-child)) {
   --tab-open: var(--paper);
   margin-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -113,8 +114,12 @@ small { color: var(--muted); }
   border-radius: 5px 5px 0 0;
   color: #3d4650;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
+.tabs a.set { background: #c3dbf3; color: #163958; }
+.tabs a.result { background: #d9eafb; color: #183f65; }
 .tabs a:hover { color: var(--ink); text-decoration: underline; }
+.tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .tabs a[aria-current="true"], .tabs a[aria-selected="true"] {
   border-top-color: var(--tab-edge);
@@ -125,8 +130,26 @@ small { color: var(--muted); }
   text-decoration: none;
 }
 
-.tabs .external { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; align-self: center; }
-.tabs .external a { color: var(--accent); }
+@media (max-width: 46rem) {
+  .tabs a, .tabs .tab-label { padding-inline: 8px; }
+}
+
+/* Pair the long set names on phones and keep the three results together. */
+@media (max-width: 33rem) {
+  .tabs[data-level="1"], .tabs:has(> .result) { align-items: stretch; }
+  .tabs[data-level="1"] a, .tabs:has(> .result) a {
+    display: flex;
+    flex: 1 1 28%;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    text-align: center;
+    padding-inline: 4px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .tabs[data-level="1"] a:first-child, .tabs[data-level="1"] a.set { flex-basis: calc(50% - 2px); }
+}
 
 /* Home */
 
@@ -551,11 +574,50 @@ details.term dd { margin: 0; }
 }
 
 /* Chapters: one chapter document, rendered; the located line is marked. */
-.chapter-text { max-width: 60rem; line-height: 1.5; }
+.chapter-text { max-width: 60rem; line-height: 1.5; overflow-wrap: anywhere; }
+.book-link { display: block; font-size: 11px; text-decoration: underline dotted; text-underline-offset: 2px; }
+.book-link:hover, .book-link:focus-visible { text-decoration-style: solid; }
+.book-origin { color: var(--muted); font-size: 13px; margin: 8px 0; }
+.chapter-book {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 5px;
+  padding: 14px 18px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.book-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--accent); font-size: 13px; font-weight: 600; }
+.book-title { display: block; font-size: 17px; margin: 3px 0 1px; }
+.book-title a { color: var(--masthead); text-decoration-color: #afbfce; text-underline-offset: 3px; }
+.book-authors, .book-reference { font-size: 13px; color: var(--muted); }
+.book-reference { border-top: 1px solid var(--line); padding-top: 9px; }
+.book-reference > div + div { margin-top: 3px; }
+.book-reference b { margin-right: 5px; color: var(--ink); }
+.book-reference code { font-size: 12px; }
+.book-reference a { display: inline-block; margin-left: 6px; }
+.chapter-book p { margin: 9px 0; }
 .chapter-text pre { overflow-x: auto; padding: 0.6em; background: #f6f8fa; }
 .chapter-text .located { background: #fff3c4; outline: 2px solid #f0c000; scroll-margin-top: 1rem; }
 
 /* Comparison by section: tools as rows, a sticky tool column, wrapped column headings. */
+.tabs.chapter-groups { flex-wrap: nowrap; overflow-x: auto; gap: 18px; scroll-padding-inline: 8px; }
+.chapter-group { flex: none; }
+.chapter-group h3 {
+  margin: 3px 0 4px;
+  padding: 0 10px 4px;
+  border-bottom: 1px solid #b4c9dd;
+  color: #395a78;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* Keep a book title with its chapters when the single row scrolls on a phone. */
+.chapter-group h3 span { position: sticky; left: 8px; display: inline-block; }
+@media (max-width: 50rem) {
+  .chapter-group h3 span { max-width: 9.5rem; line-height: 1.25; text-wrap: balance; vertical-align: bottom; }
+}
+.chapter-links { display: flex; gap: 4px; }
+.chapter-links a { flex: auto; text-align: center; white-space: nowrap; }
 .tabs.subtabs.sections { flex-wrap: wrap; font-size: 13px; }
 table.matrix.transposed thead th { white-space: normal; vertical-align: bottom; min-width: 4.5rem; max-width: 9rem; }
 table.matrix.transposed thead th small { display: block; font-weight: normal; color: var(--muted); }
@@ -579,7 +641,7 @@ table.matrix.transposed.features td code { overflow-wrap: anywhere; }
 .downloads { max-width: 1160px; }
 .downloads section { margin: 22px 0; }
 .downloads h2 { margin-bottom: 10px; }
-.downloads h2 code { margin-left: 8px; font: 13px monospace; color: var(--muted); }
+.downloads > ul li { margin-block: 8px; }
 .downloads table { width: 100%; white-space: nowrap; }
 .downloads table th, .downloads table td { padding: 10px 12px; vertical-align: middle; }
 .downloads table th[scope="row"] { min-width: 142px; }

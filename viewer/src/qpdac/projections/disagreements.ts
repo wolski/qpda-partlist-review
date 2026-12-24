@@ -1,6 +1,7 @@
 import { standardSource } from '../links.js'
 import { routeHash } from '../routes.js'
 import type { Export } from '../types.js'
+import { chapterLabel } from './chapters.js'
 
 // The standards the reviewers disagree on: for a tool, its models give different verdicts on the
 // standard, or an adversary review disputed a verdict on it.
@@ -10,7 +11,7 @@ export interface DisagreementRow {
   label: string
   /** Where the standard's text is. */
   source: string
-  /** The chapter's short title, and its id for the link to its comparison. */
+  /** The chapter's display label, and its id for the link to its comparison. */
   chapter: string
   chapterId: string
   /** The section's id and title, e.g. `QP1 · Normalisation`, and its id for the link to its comparison. */
@@ -43,7 +44,7 @@ export function disagreementRows (data: Export): DisagreementRow[] {
       code: standard.code,
       label: standard.label,
       source: standardSource(data.chapters, standard),
-      chapter: chapter.short_title,
+      chapter: chapterLabel(chapter),
       chapterId: chapter.id,
       section: `${section.id} · ${section.title}`,
       sectionId: section.id,

@@ -309,7 +309,11 @@ def test_review_run_with_fake_claude(
 def test_run_produces_report_for_an_excluded_section(
     repo: Path, tmp_path: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP1]\npapers:")
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "proteomics_downstream_analysis: {}",
+        "proteomics_downstream_analysis: {excluded_sections: [QP1]}",
+    )
     report = repo / ALPHA_RUN / "report.md"
     _fake_report(tmp_path, report, monkeypatch)
     report.unlink()

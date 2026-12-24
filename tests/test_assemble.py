@@ -35,13 +35,40 @@ def test_repository_without_reviews(repo: Path) -> None:
     assert load_comparison(repo).runs == ()
 
 
+@pytest.mark.parametrize(
+    ("file", "old", "new", "reason"),
+    [
+        ("tools/alpha.yaml", "v1.2.0", "v1.3.0", "Missing or changed round pins"),
+        (
+            ALPHA_RUN / "prompt.md",
+            "Tool: alpha",
+            "Tool: other",
+            "Saved prompt or first message differs",
+        ),
+    ],
+)
+def test_attribution_never_overrides_evidence_checks(
+    repo: Path, file: Path | str, old: str, new: str, reason: str
+) -> None:
+    replace_in(repo / "config/books.tsv", "Example citation", "Revised citation")
+    assert not load_comparison(repo).issues
+    replace_in(repo / file, old, new)
+    comparison = load_comparison(repo)
+    assert ALPHA_RUN not in {run.path.parent for run in comparison.runs}
+    assert any(reason in issue.reason for issue in comparison.issues)
+
+
 def test_chapters_a_tool_leaves_out_leave_their_reviews_out(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "chapters: [general, qp]", "chapters: [general]")
+    replace_in(repo / "tools/alpha.yaml", ", proteomics_downstream_analysis: {}", "")
     assert [run.path.parent for run in load_comparison(repo).runs] == [BETA_RUN]
 
 
 def test_excluded_sections_keep_their_reviews(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP1]\npapers:")
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "proteomics_downstream_analysis: {}",
+        "proteomics_downstream_analysis: {excluded_sections: [QP1]}",
+    )
     assert len(load_comparison(repo).runs) == 3
 
 
@@ -49,7 +76,6 @@ def test_archived_tools_are_excluded_from_the_comparison(repo: Path) -> None:
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
-    replace_in(repo / "config/set_tools.tsv", "qpda\tbeta\tmember\t\n", "")
     comparison = load_comparison(repo)
     assert [entry.tool for entry in comparison.entries] == ["alpha"]
     assert all(run.review.tool == "alpha" for run in comparison.runs)

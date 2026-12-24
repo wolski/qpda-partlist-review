@@ -1,0 +1,3 @@
+chapter	book_id	relationship	attribution	note	chapter_url
+general	ropensci	adapted	Adapted from the example	Adapted for all languages.	https://example.org/book/general
+qp	methodmark	original	Original chapter	Written locally.	https://example.org/local/qp

@@ -22,10 +22,10 @@ test('Overall explains per-tool scope and keeps counts and section links on the 
   assert.doesNotMatch(header, /All .*chapters|One chapter/)
   const [general, qp] = headings(view)
   assert.deepEqual(general.values, [
-    '#/comparison/general', 'Sections: Documentation · Input structures', 'General', 'rOpenSci', '3 standards'
+    '#/comparison/general', 'Sections: Documentation · Input structures', 'General', 'rOpenSci · ', '3 standards'
   ])
   assert.deepEqual(qp.values, [
-    '#/comparison/qp', 'Sections: Normalisation · UI', 'Quantitative Proteomics', 'QPDA', '3 standards'
+    '#/comparison/qp', 'Sections: Normalisation · UI', 'Quantitative Proteomics', 'QPDA · ', '3 standards'
   ])
 })
 

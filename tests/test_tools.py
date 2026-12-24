@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 from typing import TYPE_CHECKING
 
+import jsonschema
 import pytest
+import yaml
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import load_partlist
@@ -15,26 +18,25 @@ from support import REPO_ROOT, replace_in
 if TYPE_CHECKING:
     from pathlib import Path
 
-ENTRIES = sorted([*REPO_ROOT.glob("tools/*.yaml"), *REPO_ROOT.glob("tools/archived/*.yaml")])
-"""The repository's tool entries, active and archived."""
+ENTRIES = sorted(REPO_ROOT.glob("tools/*.yaml"))
+"""The repository's tool entries, active."""
 
 
 @pytest.mark.parametrize("entry", ENTRIES, ids=lambda path: path.relative_to(REPO_ROOT).as_posix())
 def test_repository_tool_entries_load(tmp_path: Path, entry: Path) -> None:
-    """An archived entry must load too, so that moving it back to ``tools/`` just works."""
+    """Validate every active entry against both the language server schema and the runner."""
     shutil.copytree(REPO_ROOT / "config", tmp_path / "config")
     (tmp_path / "tools").mkdir()
     shutil.copy(entry, tmp_path / "tools" / entry.name)
     assert load_tool(tmp_path, entry.stem).tool == entry.stem
+    _validate_schema(entry)
 
 
-def test_every_active_tool_includes_software_packaging() -> None:
-    partlist = load_partlist(REPO_ROOT)
-    run = partlist.run("sp")
-    for tool in tool_ids(REPO_ROOT):
-        entry = load_tool(REPO_ROOT, tool)
-        assert run in entry.runs(partlist), tool
-        assert set(run.section_ids()).isdisjoint(entry.excluded_sections), tool
+def _validate_schema(path: Path) -> None:
+    schema = json.loads((REPO_ROOT / "schema/tool.schema.json").read_text())
+    jsonschema.validate(
+        yaml.safe_load(path.read_text()), schema, cls=jsonschema.Draft202012Validator
+    )
 
 
 def test_tool_entry_guide_example_covers_every_run(tmp_path: Path) -> None:
@@ -47,7 +49,7 @@ def test_tool_entry_guide_example_covers_every_run(tmp_path: Path) -> None:
     entry = load_tool(tmp_path, "alphapepttools")
     partlist = load_partlist(tmp_path)
     runs = entry.runs(partlist)
-    assert runs == partlist.runs
+    assert runs == tuple(run for run in partlist.runs if run.id != "sp")
     for run in runs:
         expected = ["alphapepttools"]
         if run.id == "data_preparation":
@@ -61,12 +63,13 @@ def test_load_tool_reads_components_and_papers(repo: Path) -> None:
     assert [component.name for component in entry.components] == ["alphalib", "alphaapp"]
     assert entry.components[1].version == "0123456789abcdef0123456789abcdef01234567"
     assert entry.papers == ("10.1234/alpha.2024.1",)
-    assert (entry.chapters, entry.excluded_sections) == (("general", "qp"), ())
+    assert entry.chapters == ("general", "qp")
+    assert all(not c.excluded_sections for c in entry.sets[0].chapters)
     assert [run.id for run in entry.runs(load_partlist(repo))] == ["general", "normalisation", "ui"]
 
 
 def test_a_tool_runs_only_its_chapters(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "chapters: [general, qp]", "chapters: [general]")
+    replace_in(repo / "tools/alpha.yaml", ", proteomics_downstream_analysis: {}", "")
     assert [run.id for run in load_tool(repo, "alpha").runs(load_partlist(repo))] == ["general"]
 
 
@@ -95,26 +98,27 @@ def test_tool_ids_lists_entries(repo: Path) -> None:
     ("old", "new", "message"),
     [
         ("tool: alpha", "tool: gamma", "tool is 'gamma', but the file name says 'alpha'"),
-        ("schema: 2", "schema: 1", "unsupported schema 1"),
+        ("schema: 3", "schema: 1", "unsupported schema 1"),
         ("version: v1.2.0", "version: 1.10", "expected a string, got 1.1; quote it in YAML"),
         ("  - name: alphaapp", "  - name: alphalib", "duplicate component 'alphalib'"),
         ("papers:", "    sections: [QP9]\npapers:", 'sections: "QP9" is not one of'),
         ("papers:", "    sections: []\npapers:", "expected at least one section id"),
         ("papers:", "    sections: [QP2, QP2]\npapers:", "duplicate section 'QP2'"),
-        ("papers:", "excluded_sections: [QP9]\npapers:", 'excluded_sections: "QP9"'),
-        ("papers:", "excluded_sections: [QP2, QP2]\npapers:", "duplicate section 'QP2'"),
-        ("chapters: [general, qp]", "chapters: [qp]", "chapters: must include 'general'"),
+        ("papers:", "excluded_sections: [QP9]\npapers:", "unknown field"),
+        ("general: {}, ", "", "must include 'general'"),
+        ("general: {}", "general: {}, general: {}", "duplicate key"),
         (
-            "chapters: [general, qp]",
-            "chapters: [general, bayes]",
-            'chapters: "bayes" is not one of',
+            "general: {}",
+            "general: {excluded_sections: [QP2]}",
+            "belongs to proteomics_downstream_analysis",
         ),
-        ("chapters: [general, qp]", "chapters: [general, qp, qp]", "duplicate chapter 'qp'"),
-        (
-            "chapters: [general, qp]",
-            "chapters: [general]\nexcluded_sections: [QP2]",
-            'excluded_sections: "QP2" is not one of',
-        ),
+        ("general: {}", "general: {excluded_sections: []}", "expected at least one section"),
+        ("general: {}", "general: {excluded_sections: [G1, G1]}", "duplicate section"),
+        ("general: {}", "general: {excluded_sections: [G9]}", 'excluded_sections: "G9"'),
+        ("title: Alpha suite", "title: ''", "must not be blank"),
+        ("tool: alpha", "tool: Alpha!", "lowercase identifier"),
+        ("chapters:", "review_url: http://example.org\n    chapters:", "expected an HTTPS"),
+        ("general: {}, proteomics_downstream_analysis: {}", "", "choose at least one chapter"),
     ],
 )
 def test_invalid_tool_entry_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
@@ -134,13 +138,18 @@ def test_tool_needs_a_component(repo: Path) -> None:
         load_tool(repo, "alpha")
 
 
-@pytest.mark.parametrize("exclusion", ["", "excluded_sections: [QP1]\n"])
+@pytest.mark.parametrize("exclusion", ["{}", "{excluded_sections: [QP1]}"])
 def test_tool_must_cover_every_run(repo: Path, exclusion: str) -> None:
     path = repo / "tools/alpha.yaml"
     entry = path.read_text(encoding="utf-8").replace(
         "    language: R", "    language: R\n    sections: [QP2]"
     )
-    path.write_text(entry.replace("papers:", f"{exclusion}papers:"), encoding="utf-8")
+    path.write_text(
+        entry.replace(
+            "proteomics_downstream_analysis: {}", "proteomics_downstream_analysis: " + exclusion
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(QpdaError, match="no component configured for general, normalisation"):
         load_tool(repo, "alpha")
 
@@ -148,3 +157,23 @@ def test_tool_must_cover_every_run(repo: Path, exclusion: str) -> None:
 def test_missing_tool_entry(repo: Path) -> None:
     with pytest.raises(QpdaError, match=r"gamma\.yaml: file not found"):
         load_tool(repo, "gamma")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("general: {}", "general: {excluded_sections: [QP3]}"),
+        ("quantitative_proteomics:", "unknown:"),
+        ("general: {}", "software_packaging: {}"),
+        ("general: {}, proteomics_downstream_analysis: {}", ""),
+        ("chapters:", "chapter:"),
+        ("chapters:", "excluded_sections: [QP3]\n    chapters:"),
+    ],
+)
+def test_bad_tool_schema(repo: Path, old: str, new: str) -> None:
+    path = repo / "tools/alpha.yaml"
+    replace_in(path, old, new)
+    with pytest.raises(jsonschema.ValidationError):
+        _validate_schema(path)
+    with pytest.raises(QpdaError):
+        load_tool(repo, "alpha")

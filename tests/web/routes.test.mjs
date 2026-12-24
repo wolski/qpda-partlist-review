@@ -71,6 +71,7 @@ test('a standard or section links to its line in the Chapters view', () => {
 })
 
 test('a chapter address names its line', () => {
+  assert.equal(routeHash({ view: 'chapters', chapter: '', line: null }, 'qpda'), '#/chapters?set=qpda')
   const defaults = DEFAULTS
   assert.deepEqual(parseRoute('#/chapters/qp?line=32', defaults), { view: 'chapters', chapter: 'qp', line: 32 })
   assert.deepEqual(parseRoute('#/chapters', defaults), { view: 'chapters', chapter: 'general', line: null })
@@ -92,6 +93,11 @@ test('comparison tabs name the topic and link to the same view in each set', () 
     { set: imports, label: imports.title, href: '#/overview?set=data_import', current: false },
     { set: stats, label: stats.title, href: '#/overview?set=ropensci_stats', current: false }
   ])
+  for (const route of [{ view: 'editor' }, { view: 'downloads' }, { view: 'chapters', chapter: 'sp', line: 11 }]) {
+    assert.deepEqual(comparisonTabs(data, route), comparisonTabs(data, { view: 'home' }))
+  }
+  assert.deepEqual(comparisonTabs(data, { view: 'repositories' }).map(tab => tab.href),
+    data.sets.map(set => '#/repositories?set=' + set.id))
 })
 
 test('Downloads lists every published set with the selected set first and independent archive paths', () => {

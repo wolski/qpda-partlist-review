@@ -4,7 +4,10 @@ import { guidePage } from '../links.js'
 import { toolList, toolPage } from '../projections/tools.js'
 import type { Link } from '../projections/tools.js'
 import { routeHash } from '../routes.js'
-import type { Export } from '../types.js'
+import type { ScopedExport } from '../types.js'
+import { chapterScopes } from '../projections/sets.js'
+import { chapterLabel } from '../projections/chapters.js'
+import { presentation } from '../directory.js'
 
 /** A statistics cell: its text, linked where it has a page. */
 export function link (item: Link): TemplateResult {
@@ -12,7 +15,7 @@ export function link (item: Link): TemplateResult {
 }
 
 /** Offer the entry's YAML as a file, built in the browser from the source the export holds. */
-function download (name: string, text: string): void {
+export function download (name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
   const anchor = document.createElement('a')
   anchor.href = url
@@ -22,8 +25,8 @@ function download (name: string, text: string): void {
 }
 
 /** The tool list, and the chosen tool's configuration, statistics and YAML. */
-export function toolsView (data: Export, toolId: string): TemplateResult {
-  const page = toolPage(data, toolId)
+export function toolsView (data: ScopedExport, toolId: string): TemplateResult {
+  const page = toolPage(data, toolId, data.full.sections)
   const { tool } = page
   const name = page.yamlFile.split('/').at(-1) ?? page.yamlFile
   return html`
@@ -35,10 +38,18 @@ export function toolsView (data: Export, toolId: string): TemplateResult {
         <h2>${tool.title}</h2>
         <p>Configured inputs for new reviews. Each report records the commits it used.
           <a href=${guidePage('tool-entry')}>How a tool entry is written</a>.</p>
-        <p>Reviewed in · ${page.chapters.join(', ')}</p>
-        ${page.excluded.length > 0
-          ? html`<p class="out-of-scope-line">Sections left out of its scores, still reviewed: ${page.excluded.join(', ')}</p>`
-          : nothing}
+        ${data.full.sets.map(group => {
+          const member = group.members.find(m => m.tool === tool.id)
+          if (!member) return nothing
+          return html`<h3>${presentation.get(group.id)?.label ?? group.title} · ${member.role}</h3>
+            <ul>${chapterScopes(data.full, tool, member).map(scope => {
+              const chapter = data.full.chapters.find(c => c.id === scope.id)!
+              return html`<li>${chapterLabel(chapter)}
+                ${scope.excluded_sections.length ? html`<ul class="out-of-scope-line">
+                  ${scope.excluded_sections.map(id => html`<li>${id} ${data.full.sections.find(s => s.id === id)?.title} · Reviewed, excluded from scoring</li>`)}
+                </ul>` : nothing}</li>`
+            })}</ul>`
+        })}
         <div class="table-scroll">
           <table class="plain">
             <thead><tr><th scope="col">Repository</th><th scope="col">Version pin</th><th scope="col">Sections</th><th scope="col">Licence</th><th scope="col">Language</th></tr></thead>
@@ -69,6 +80,8 @@ export function toolsView (data: Export, toolId: string): TemplateResult {
         <h3>Tool entry</h3>
         <p class="file-actions"><code>${page.yamlFile}</code>
           <button type="button" @click=${() => { download(name, tool.yaml) }}>Download</button>
+          <button type="button" @click=${(event: Event) => event.target?.dispatchEvent(
+            new CustomEvent('edit-tool', { bubbles: true, detail: tool.id }))}>Edit a copy</button>
           <a href=${page.yamlUrl} target="_blank">On GitHub</a></p>
         <yaml-block .source=${tool.yaml}></yaml-block>
       </section>

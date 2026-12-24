@@ -17,6 +17,10 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
   const query = new URLSearchParams(search)
   switch (view) {
     case 'home': return { view }
+    case 'editor':
+      // Earlier bookmarks point to sections of the same form.
+      return ['tool', 'repositories', 'sets', 'papers', 'yaml', 'preview'].includes(item)
+        ? { view, section: item } : { view }
     case 'comparison': {
       const standard = query.get('standard')
       return { view, chapter: item || defaults.chapter, section: query.get('section'), tool: query.get('tool'), ...(standard ? { standard } : {}) }
@@ -61,17 +65,18 @@ export function setFromHash (hash: string): string | null {
 /** Comparison views inherit the current set unless they name a set. */
 export function routeHash (route: Route, set = setFromHash(globalThis.location?.hash ?? '')): string {
   const path = routePath(route)
-  return set && route.view !== 'home' ? `${path}${path.includes('?') ? '&' : '?'}set=${encodeURIComponent(set)}` : path
+  return set && route.view !== 'home' && route.view !== 'editor' ? `${path}${path.includes('?') ? '&' : '?'}set=${encodeURIComponent(set)}` : path
 }
 
 function routePath (route: Route): string {
   switch (route.view) {
     case 'home': return '#/home'
+    case 'editor': return '#/editor'
     case 'overview': return withQuery('#/overview', { model: route.model, member: route.member ?? null })
     case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, {
       section: route.section, tool: route.tool, standard: route.standard ?? null
     })
-    case 'chapters': return withQuery(`#/chapters/${encodeURIComponent(route.chapter)}`, { line: route.line === null ? null : String(route.line) })
+    case 'chapters': return withQuery(route.chapter ? `#/chapters/${encodeURIComponent(route.chapter)}` : '#/chapters', { line: route.line === null ? null : String(route.line) })
     case 'prompts': return withQuery(`#/prompts/${encodeURIComponent(route.run)}`, { tool: route.tool, model: route.model })
     case 'repositories': return '#/repositories'
     case 'reviews': return '#/reviews'

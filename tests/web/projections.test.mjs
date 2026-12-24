@@ -28,7 +28,7 @@ test('the heatmap has one column per chapter, orders tools by overall share and 
   const map = heatmap(DATA, null)
   assert.deepEqual(map.columns, [
     { chapter: 'general', label: 'General', title: 'General standards', source: 'rOpenSci', standards: 3, sections: ['Documentation', 'Input structures'] },
-    { chapter: 'qp', label: 'QP', title: 'QPDA standards', source: 'QPDA', standards: 3, sections: ['Normalisation', 'UI'] }
+    { chapter: 'qp', label: 'Quantitative Proteomics', title: 'QPDA standards', source: 'QPDA', standards: 3, sections: ['Normalisation', 'UI'] }
   ])
   assert.equal(map.standards, 6)
   assert.deepEqual(map.rows.map(row => row.tool.id), ['alpha', 'beta', 'gamma'])
@@ -112,19 +112,32 @@ test('a section lists its features per tool; the chapter its proposed features a
     [['alpha', 'Normalisation', null, 'Docs say mean.'], ['alpha', 'Normalisation', 'QP1.1', 'Drops NA silently.']])
 })
 
-test('Downloads is a main tab and Configuration groups the review settings and disagreements', () => {
-  const overview = navigation(DATA, { view: 'overview', model: null })
+test('Overview groups Summary and Repositories and only the three results views get a tint', () => {
+  const filtered = { view: 'overview', model: 'pi-qwen', member: 'alpha' }
+  const overview = navigation(DATA, filtered)
   assert.deepEqual(overview.primary.map(tab => tab.label),
-    ['Overview', 'Repositories', 'Comparison', 'Features', 'Reviews', 'Downloads', 'Configuration'])
-  assert.deepEqual(overview.primary[5].route, { view: 'downloads' })
-  assert.deepEqual(navigation(DATA, { view: 'downloads' }).configuration, [])
-  assert.equal(overview.primary[3].route.mode, 'matrix')
-  assert.deepEqual(overview.configuration, [])
-  const config = navigation(DATA, overview.primary.at(-1).route)
-  assert.deepEqual(config.configuration.map(tab => tab.route.view), ['chapters', 'tools', 'prompts', 'tables', 'disagreements'])
-  for (const { route } of config.configuration) {
+    ['Overview', 'Comparison', 'Features', 'Reviews', 'Configuration'])
+  assert.deepEqual(overview.primary.filter(tab => tab.result).map(tab => tab.label), ['Overview', 'Comparison', 'Features'])
+  assert.equal(overview.primary[2].route.mode, 'matrix')
+  assert.deepEqual(overview.subnav, { label: 'Overview', tabs: [
+    { label: 'Summary', route: filtered }, { label: 'Repositories', route: { view: 'repositories' } }
+  ] })
+  const repositories = navigation(DATA, { view: 'repositories' })
+  assert.equal(repositories.primary[0].current, true)
+  assert.equal(repositories.subnav.label, 'Overview')
+  assert.deepEqual(repositories.primary[0].route, { view: 'overview', model: null })
+  for (const tab of overview.primary.slice(1, 4)) assert.equal(navigation(DATA, tab.route).subnav, null)
+})
+
+test('Configuration opens on tool configurations and keeps the selected settings view', () => {
+  const configuration = navigation(DATA, { view: 'reviews' }).primary.at(-1)
+  assert.equal(configuration.route.view, 'tools')
+  const config = navigation(DATA, configuration.route).subnav
+  assert.equal(config.label, 'Configuration')
+  assert.deepEqual(config.tabs.map(tab => tab.route.view), ['tools', 'prompts', 'tables', 'disagreements'])
+  for (const { route } of config.tabs) {
     const tabs = navigation(DATA, route)
-    assert.deepEqual(tabs.configuration, config.configuration)
+    assert.deepEqual(tabs.subnav, config)
     assert.deepEqual(tabs.primary.filter(tab => tab.route.view === route.view).map(tab => tab.label), ['Configuration'])
   }
 })
@@ -136,7 +149,7 @@ test('disagreements list the standards where a tool\'s models differ or an adver
     code: 'QP1.1',
     label: 'Retention of raw values',
     source: '#/chapters/qp?line=12',
-    chapter: 'QP',
+    chapter: 'Quantitative Proteomics',
     chapterId: 'qp',
     section: 'QP1 · Normalisation',
     sectionId: 'QP1',

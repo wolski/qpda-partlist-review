@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import type { Directory } from '../directory.js'
 import { DOCS, ROUNDS } from '../links.js'
-import { comparisonTabs, navigation } from '../projections/navigation.js'
+import { comparisonTabs, isSiteView, navigation } from '../projections/navigation.js'
 import type { Tab } from '../projections/navigation.js'
 import { routeHash } from '../routes.js'
 import type { Export, ScopedExport, Route } from '../types.js'
@@ -35,6 +35,7 @@ export class QpdacApp extends LitElement {
   directory: Directory | null = null
   data: ScopedExport | null = null
   route: Route = { view: 'home' }
+  editor: HTMLElement | null = null
   error = ''
   /** Tool and standard pairs whose reasons the Comparison shows (`openKey`). */
   open: ReadonlySet<string> = new Set()
@@ -71,6 +72,12 @@ export class QpdacApp extends LitElement {
   updated (changed: Map<PropertyKey, unknown>): void {
     if (!changed.has('route')) return
     const route = this.route
+    if (route.view === 'comparison') {
+      const strip = this.querySelector<HTMLElement>('.chapter-groups')
+      if (strip && strip.scrollWidth > strip.clientWidth) {
+        strip.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    }
     if (route.view === 'comparison' && route.tool && route.standard) {
       const key = openKey(route.tool, route.standard)
       this.querySelector(`[data-reasons="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' })
@@ -96,22 +103,25 @@ export class QpdacApp extends LitElement {
 
   #status (data: Export): string {
     const commit = data.build.commit ? ` · commit ${data.build.commit.slice(0, 7)}${data.build.dirty ? ' with local changes' : ''}` : ''
-    return `Exported ${data.build.generated.slice(0, 10)}${commit} · ${data.reviews.length.toLocaleString('en')} reviews`
+    const exported = `Exported ${data.build.generated.slice(0, 10)}${commit}`
+    return this.route.view === 'chapters' ? exported : `${exported} · ${data.reviews.length.toLocaleString('en')} reviews`
   }
 
-  #view (data: ScopedExport): TemplateResult {
+  #view (directory: Directory | null): TemplateResult | typeof nothing {
     const route = this.route
+    if (route.view === 'editor') return html`${this.editor}`
+    if (!directory) return nothing
+    if (route.view === 'home') return homeView(directory)
+    if (route.view === 'downloads') return downloadsView(directory, this.hasAttribute('data-local'))
+    const data = this.data
+    if (!data) return nothing
     switch (route.view) {
-      case 'home': return homeView(data)
       case 'overview': return overviewView(data, route.model, route.member)
       case 'repositories': return repositoriesView(data)
       case 'comparison': return comparisonView(data, route.chapter, route.section, route.tool, this.open, (tool, standard) => { this.#toggle(tool, standard) })
       case 'chapters': return chaptersView(data, route.chapter)
       case 'prompts': return promptsView(data, route.run, route.tool, route.model)
       case 'reviews': return reviewsView(data)
-      case 'downloads': return this.hasAttribute('data-local')
-        ? html`<p><a href="/releases/">Choose a local release</a></p>`
-        : downloadsView(data)
       case 'disagreements': return disagreementsView()
       case 'tools': return toolsView(data, route.tool)
       case 'tables': return tablesView(data, route.table)
@@ -129,39 +139,45 @@ export class QpdacApp extends LitElement {
     const directory = this.directory ?? data
     const revision = this.dataset.viewer
     const local = this.hasAttribute('data-local')
-    const isHome = this.route.view === 'home'
-    const tabs = data && !isHome ? navigation(data, this.route) : null
+    const global = isSiteView(this.route)
+    const tabs = data && !global ? navigation(data, this.route) : null
+    const books: Route = this.route.view === 'chapters' ? this.route : { view: 'chapters', chapter: '', line: null }
     const link = (tab: Tab) => {
       // Leave a pinned local release when returning to the newest comparisons on Home.
       const base = local && tab.route.view === 'home' ? '/' : ''
-      return html`<a href=${base + routeHash(tab.route)} aria-current=${String(tab.route.view === this.route.view)}>${tab.label}</a>`
+      const current = tab.current ?? tab.route.view === this.route.view
+      return html`<a href=${base + routeHash(tab.route)} aria-current=${String(current)}
+        class=${tab.result ? 'result' : nothing}>${tab.label}</a>`
     }
     return html`
       <header class="masthead">
         <h1>MethodMark</h1>
         <div class="meta">
           ${revision ? html`<span class="status" title=${revision}>Viewer ${revision.slice(0, 7)}</span>` : nothing}
-          ${(isHome || this.route.view === 'downloads') && directory && !this.error ? nothing : html`
+          ${global && this.route.view !== 'chapters' && directory && !this.error ? nothing : html`
             <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>`}
         </div>
+        ${directory ? html`<nav class="external" aria-label="Resources">
+          ${local ? html`<a href="/releases/">Local releases</a>` : nothing}
+          ${local && !global ? html`<a href=${DOCS + '../reports/'}>All reports</a>` : nothing}
+          <a href=${DOCS}>Documentation</a>
+          ${global || local ? nothing : html`<a href=${ROUNDS}>Review rounds</a>`}
+          <a href=${data?.repository ?? 'https://github.com/wolski/qpda-partlist-review'} target="_blank" rel="noopener">GitHub</a>
+        </nav>` : nothing}
       </header>
       ${directory ? html`<nav class="tabs" data-level="1" aria-label="Site navigation">
         ${link({ label: 'Home', route: { view: 'home' } })}
         ${comparisonTabs(directory, this.route).map(tab => html`
-          <a href=${tab.href} aria-current=${String(tab.current)}>${tab.label}</a>`)}
-        <span class="external">
-          ${local ? html`<a href="/releases/">Local releases</a>` : nothing}
-          ${local && !isHome ? html`<a href=${DOCS + '../reports/'}>All reports</a>` : nothing}
-          <a href=${DOCS}>Documentation</a>
-          ${isHome || local ? nothing : html`<a href=${ROUNDS}>Review rounds</a>`}
-          <a href=${data?.repository ?? 'https://github.com/wolski/qpda-partlist-review'} target="_blank">GitHub</a>
-        </span>
+          <a class="set" href=${tab.href} aria-current=${String(tab.current)}>${tab.label}</a>`)}
+        ${link({ label: 'Books', route: books })}
+        ${link({ label: 'Downloads', route: { view: 'downloads' } })}
+        ${link({ label: 'Tool editor', route: { view: 'editor' } })}
       </nav>` : nothing}
       ${tabs ? html`<nav class="tabs subtabs" data-level="2" aria-label="Views">${tabs.primary.map(link)}</nav>` : nothing}
-      ${tabs?.configuration.length
-        ? html`<nav class="segments" aria-label="Configuration">${tabs.configuration.map(link)}</nav>`
+      ${tabs?.subnav
+        ? html`<nav class="tabs subtabs" data-level="3" aria-label=${tabs.subnav.label}>${tabs.subnav.tabs.map(link)}</nav>`
         : nothing}
-      <main>${isHome && directory ? homeView(directory) : data ? this.#view(data) : nothing}</main>
+      <main>${this.#view(directory)}</main>
     `
   }
 }

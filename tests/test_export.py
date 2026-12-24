@@ -128,21 +128,28 @@ def test_models_are_listed_once_in_label_order(repo: Path) -> None:
 
 
 def test_excluded_sections_stay_in_the_reviews_but_leave_the_scores(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP1]\npapers:")
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "proteomics_downstream_analysis: {}",
+        "proteomics_downstream_analysis: {excluded_sections: [QP1]}",
+    )
     data = _export(repo)
     alpha = next(tool for tool in data["tools"] if tool["id"] == "alpha")
-    assert (alpha["chapters"], alpha["excluded_sections"]) == (["general", "qp"], ["QP1"])
+    assert "excluded_sections" not in alpha
+    assert data["sets"][0]["members"][0]["chapters"] == [
+        {"id": "general", "excluded_sections": []},
+        {"id": "qp", "excluded_sections": ["QP1"]},
+    ]
     assert len([r for r in data["reviews"] if r["tool"] == "alpha"]) == 2
     assert [s for s in data["scores"] if s["tool"] == "alpha"] == []
     assert _score(data, None, "beta", "qp")["votes"] == 4
 
 
 def test_archived_tools_and_chapters_a_tool_leaves_out_are_dropped(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "chapters: [general, qp]", "chapters: [general]")
+    replace_in(repo / "tools/alpha.yaml", ", proteomics_downstream_analysis: {}", "")
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
-    replace_in(repo / "config/set_tools.tsv", "qpda\tbeta\tmember\t\n", "")
     data = _export(repo)
     assert [tool["id"] for tool in data["tools"]] == ["alpha"]
     assert data["reviews"] == []
@@ -237,9 +244,10 @@ def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
         "features",
         "feature_terms",
         "sets",
-        "set_tools",
         "set_chapters",
         "set_features",
+        "books",
+        "chapter_books",
     ]
     standards = tables["standards"]
     assert standards["path"] == "config/standards.tsv"
@@ -249,10 +257,22 @@ def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
     assert tables["feature_terms"]["rows"] == []
 
 
+def test_citation_edit_only_changes_the_book_table(repo: Path) -> None:
+    before = _export(repo)
+    replace_in(repo / "config/books.tsv", "Example citation", "Updated citation")
+    after = _export(repo)
+    for data in (before, after):
+        data.pop("build")
+    assert before["tables"] != after["tables"]
+    for data in (before, after):
+        data["tables"] = [t for t in data["tables"] if t["id"] != "books"]
+    assert before == after
+
+
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 11
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 12
 
 
 def test_chapters_carry_their_document(repo: Path) -> None:

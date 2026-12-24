@@ -1,7 +1,15 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: quadratik
 title: QuadratiK
-chapters: [general, unsupervised, sp]
+sets:
+  ropensci_statistical_software:
+    role: reference
+    review_url: https://github.com/ropensci/software-review/issues/632
+    chapters:
+      general: {}
+      unsupervised_learning: {}
+      software_packaging: {}
 components:
   - name: quadratik
     repository: https://github.com/ropensci/QuadratiK

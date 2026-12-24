@@ -1,0 +1,751 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MethodMark tool entry",
+  "$defs": {
+    "general": {
+      "title": "General",
+      "description": "General Standards for Statistical Software",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "excluded_sections": {
+          "description": "Review these sections but omit their scores.",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "const": "G1",
+                "title": "G1 Documentation"
+              },
+              {
+                "const": "G2",
+                "title": "G2 Input Structures"
+              },
+              {
+                "const": "G3",
+                "title": "G3 Algorithms"
+              },
+              {
+                "const": "G4",
+                "title": "G4 Output Structures"
+              },
+              {
+                "const": "G5",
+                "title": "G5 Testing"
+              }
+            ]
+          }
+        }
+      },
+      "required": []
+    },
+    "exploratory_data_analysis": {
+      "title": "Exploratory data analysis",
+      "description": "Exploratory Data Analysis and Summary Statistics",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "excluded_sections": {
+          "description": "Review these sections but omit their scores.",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "const": "EA1",
+                "title": "EA1 Documentation Standards"
+              },
+              {
+                "const": "EA2",
+                "title": "EA2 Input Data"
+              },
+              {
+                "const": "EA3",
+                "title": "EA3 Analytic Algorithms"
+              },
+              {
+                "const": "EA4",
+                "title": "EA4 Return Results / Output Data"
+              },
+              {
+                "const": "EA5",
+                "title": "EA5 Visualization and Summary Output"
+              },
+              {
+                "const": "EA6",
+                "title": "EA6 Testing"
+              }
+            ]
+          }
+        }
+      },
+      "required": []
+    },
+    "regression": {
+      "title": "Regression",
+      "description": "Regression and Supervised Learning",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "excluded_sections": {
+          "description": "Review these sections but omit their scores.",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "const": "RE1",
+                "title": "RE1 Input data structures and validation"
+              },
+              {
+                "const": "RE2",
+                "title": "RE2 Pre-processing and Variable Transformation"
+              },
+              {
+                "const": "RE3",
+                "title": "RE3 Algorithms"
+              },
+              {
+                "const": "RE4",
+                "title": "RE4 Return Results"
+              },
+              {
+                "const": "RE5",
+                "title": "RE5 Documentation"
+              },
+              {
+                "const": "RE6",
+                "title": "RE6 Visualization"
+              },
+              {
+                "const": "RE7",
+                "title": "RE7 Testing"
+              }
+            ]
+          }
+        }
+      },
+      "required": []
+    },
+    "unsupervised_learning": {
+      "title": "Unsupervised learning",
+      "description": "Dimensionality Reduction, Clustering, and Unsupervised Learning",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "excluded_sections": {
+          "description": "Review these sections but omit their scores.",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "const": "UL1",
+                "title": "UL1 Input Data Structures and Validation"
+              },
+              {
+                "const": "UL2",
+                "title": "UL2 Pre-processing and Variable Transformation"
+              },
+              {
+                "const": "UL3",
+                "title": "UL3 Algorithms"
+              },
+              {
+                "const": "UL4",
+                "title": "UL4 Return Results"
+              },
+              {
+                "const": "UL5",
+                "title": "UL5 Documentation"
+              },
+              {
+                "const": "UL6",
+                "title": "UL6 Visualization"
+              },
+              {
+                "const": "UL7",
+                "title": "UL7 Testing"
+              }
+            ]
+          }
+        }
+      },
+      "required": []
+    },
+    "proteomics_downstream_analysis": {
+      "title": "Proteomics downstream analysis",
+      "description": "QPDA Standards for Quantitative Proteomics Downstream Analysis",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "excluded_sections": {
+          "description": "Review these sections but omit their scores.",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "const": "QP1",
+                "title": "QP1 IO"
+              },
+              {
+                "const": "QP2",
+                "title": "QP2 Filtering"
+              },
+              {
+                "const": "QP3",
+                "title": "QP3 Normalisation"
+              },
+              {
+                "const": "QP4",
+                "title": "QP4 Summarisation"
+              },
+              {
+                "const": "QP5",
+                "title": "QP5 Missing values"
+              },
+              {
+                "const": "QP6",
+                "title": "QP6 Technical effects"
+              },
+              {
+                "const": "QP7",
+                "title": "QP7 Differential expression"
+              },
+              {
+                "const": "QP8",
+                "title": "QP8 Transparency"
+              },
+              {
+                "const": "QP9",
+                "title": "QP9 Workflow"
+              },
+              {
+                "const": "QP10",
+                "title": "QP10 UI"
+              }
+            ]
+          }
+        }
+      },
+      "required": []
+    },
+    "software_packaging": {
+      "title": "Software packaging",
+      "description": "Software Packaging and Usability",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "excluded_sections": {
+          "description": "Review these sections but omit their scores.",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "const": "SP1",
+                "title": "SP1 Purpose and scope"
+              },
+              {
+                "const": "SP2",
+                "title": "SP2 Installation and dependencies"
+              },
+              {
+                "const": "SP3",
+                "title": "SP3 Getting started"
+              },
+              {
+                "const": "SP4",
+                "title": "SP4 Interface and usability"
+              },
+              {
+                "const": "SP5",
+                "title": "SP5 Automated quality assurance"
+              },
+              {
+                "const": "SP6",
+                "title": "SP6 Community and contribution"
+              },
+              {
+                "const": "SP7",
+                "title": "SP7 Metadata and citation"
+              }
+            ]
+          }
+        }
+      },
+      "required": []
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": 3
+    },
+    "tool": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "description": "File name under tools/ without the .yaml suffix."
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Tool name shown in MethodMark."
+    },
+    "sets": {
+      "description": "Select General in at least one set.",
+      "minProperties": 1,
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "quantitative_proteomics"
+          ],
+          "properties": {
+            "quantitative_proteomics": {
+              "type": "object",
+              "properties": {
+                "chapters": {
+                  "type": "object",
+                  "required": [
+                    "general"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "data_import"
+          ],
+          "properties": {
+            "data_import": {
+              "type": "object",
+              "properties": {
+                "chapters": {
+                  "type": "object",
+                  "required": [
+                    "general"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "ropensci_statistical_software"
+          ],
+          "properties": {
+            "ropensci_statistical_software": {
+              "type": "object",
+              "properties": {
+                "chapters": {
+                  "type": "object",
+                  "required": [
+                    "general"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quantitative_proteomics": {
+          "title": "Quantitative proteomics",
+          "description": "Review this tool in Proteomics downstream analysis.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "enum": [
+                "member",
+                "reference"
+              ],
+              "default": "member",
+              "description": "Use reference for a comparison baseline."
+            },
+            "review_url": {
+              "type": "string",
+              "pattern": "^https://[^/\\s]+(?:/\\S*)?$",
+              "description": "Public HTTPS link to the peer review."
+            },
+            "chapters": {
+              "minProperties": 1,
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "general": {
+                  "$ref": "#/$defs/general"
+                },
+                "exploratory_data_analysis": {
+                  "$ref": "#/$defs/exploratory_data_analysis"
+                },
+                "regression": {
+                  "$ref": "#/$defs/regression"
+                },
+                "unsupervised_learning": {
+                  "$ref": "#/$defs/unsupervised_learning"
+                },
+                "proteomics_downstream_analysis": {
+                  "$ref": "#/$defs/proteomics_downstream_analysis"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "chapters"
+          ]
+        },
+        "data_import": {
+          "title": "Scientific data import",
+          "description": "Review this tool in Scientific data import.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "enum": [
+                "member",
+                "reference"
+              ],
+              "default": "member",
+              "description": "Use reference for a comparison baseline."
+            },
+            "review_url": {
+              "type": "string",
+              "pattern": "^https://[^/\\s]+(?:/\\S*)?$",
+              "description": "Public HTTPS link to the peer review."
+            },
+            "chapters": {
+              "minProperties": 1,
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "software_packaging": {
+                  "$ref": "#/$defs/software_packaging"
+                },
+                "general": {
+                  "$ref": "#/$defs/general"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "chapters"
+          ]
+        },
+        "ropensci_statistical_software": {
+          "title": "rOpenSci statistical software",
+          "description": "Review this tool in rOpenSci statistical software.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "enum": [
+                "member",
+                "reference"
+              ],
+              "default": "member",
+              "description": "Use reference for a comparison baseline."
+            },
+            "review_url": {
+              "type": "string",
+              "pattern": "^https://[^/\\s]+(?:/\\S*)?$",
+              "description": "Public HTTPS link to the peer review."
+            },
+            "chapters": {
+              "minProperties": 1,
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "general": {
+                  "$ref": "#/$defs/general"
+                },
+                "exploratory_data_analysis": {
+                  "$ref": "#/$defs/exploratory_data_analysis"
+                },
+                "regression": {
+                  "$ref": "#/$defs/regression"
+                },
+                "unsupervised_learning": {
+                  "$ref": "#/$defs/unsupervised_learning"
+                },
+                "software_packaging": {
+                  "$ref": "#/$defs/software_packaging"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "chapters"
+          ]
+        }
+      },
+      "required": []
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Unique component name."
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Repository URL."
+          },
+          "version": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Pinned tag or full commit. Quote numeric versions."
+          },
+          "licence": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Software licence."
+          },
+          "language": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Main programming language."
+          },
+          "sections": {
+            "description": "Only read this repository for runs covering one of these sections.",
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "const": "G1",
+                  "title": "G1 Documentation"
+                },
+                {
+                  "const": "G2",
+                  "title": "G2 Input Structures"
+                },
+                {
+                  "const": "G3",
+                  "title": "G3 Algorithms"
+                },
+                {
+                  "const": "G4",
+                  "title": "G4 Output Structures"
+                },
+                {
+                  "const": "G5",
+                  "title": "G5 Testing"
+                },
+                {
+                  "const": "EA1",
+                  "title": "EA1 Documentation Standards"
+                },
+                {
+                  "const": "EA2",
+                  "title": "EA2 Input Data"
+                },
+                {
+                  "const": "EA3",
+                  "title": "EA3 Analytic Algorithms"
+                },
+                {
+                  "const": "EA4",
+                  "title": "EA4 Return Results / Output Data"
+                },
+                {
+                  "const": "EA5",
+                  "title": "EA5 Visualization and Summary Output"
+                },
+                {
+                  "const": "EA6",
+                  "title": "EA6 Testing"
+                },
+                {
+                  "const": "RE1",
+                  "title": "RE1 Input data structures and validation"
+                },
+                {
+                  "const": "RE2",
+                  "title": "RE2 Pre-processing and Variable Transformation"
+                },
+                {
+                  "const": "RE3",
+                  "title": "RE3 Algorithms"
+                },
+                {
+                  "const": "RE4",
+                  "title": "RE4 Return Results"
+                },
+                {
+                  "const": "RE5",
+                  "title": "RE5 Documentation"
+                },
+                {
+                  "const": "RE6",
+                  "title": "RE6 Visualization"
+                },
+                {
+                  "const": "RE7",
+                  "title": "RE7 Testing"
+                },
+                {
+                  "const": "UL1",
+                  "title": "UL1 Input Data Structures and Validation"
+                },
+                {
+                  "const": "UL2",
+                  "title": "UL2 Pre-processing and Variable Transformation"
+                },
+                {
+                  "const": "UL3",
+                  "title": "UL3 Algorithms"
+                },
+                {
+                  "const": "UL4",
+                  "title": "UL4 Return Results"
+                },
+                {
+                  "const": "UL5",
+                  "title": "UL5 Documentation"
+                },
+                {
+                  "const": "UL6",
+                  "title": "UL6 Visualization"
+                },
+                {
+                  "const": "UL7",
+                  "title": "UL7 Testing"
+                },
+                {
+                  "const": "QP1",
+                  "title": "QP1 IO"
+                },
+                {
+                  "const": "QP2",
+                  "title": "QP2 Filtering"
+                },
+                {
+                  "const": "QP3",
+                  "title": "QP3 Normalisation"
+                },
+                {
+                  "const": "QP4",
+                  "title": "QP4 Summarisation"
+                },
+                {
+                  "const": "QP5",
+                  "title": "QP5 Missing values"
+                },
+                {
+                  "const": "QP6",
+                  "title": "QP6 Technical effects"
+                },
+                {
+                  "const": "QP7",
+                  "title": "QP7 Differential expression"
+                },
+                {
+                  "const": "QP8",
+                  "title": "QP8 Transparency"
+                },
+                {
+                  "const": "QP9",
+                  "title": "QP9 Workflow"
+                },
+                {
+                  "const": "QP10",
+                  "title": "QP10 UI"
+                },
+                {
+                  "const": "SP1",
+                  "title": "SP1 Purpose and scope"
+                },
+                {
+                  "const": "SP2",
+                  "title": "SP2 Installation and dependencies"
+                },
+                {
+                  "const": "SP3",
+                  "title": "SP3 Getting started"
+                },
+                {
+                  "const": "SP4",
+                  "title": "SP4 Interface and usability"
+                },
+                {
+                  "const": "SP5",
+                  "title": "SP5 Automated quality assurance"
+                },
+                {
+                  "const": "SP6",
+                  "title": "SP6 Community and contribution"
+                },
+                {
+                  "const": "SP7",
+                  "title": "SP7 Metadata and citation"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "name",
+          "repository",
+          "version",
+          "licence",
+          "language"
+        ]
+      }
+    },
+    "papers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "doi": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Paper DOI."
+          }
+        },
+        "required": [
+          "doi"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "tool",
+    "title",
+    "sets",
+    "components"
+  ]
+}

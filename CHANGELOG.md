@@ -2,6 +2,14 @@
 
 ## 0.1.0
 
+- **Books** and **Downloads** are available from the top row. Blue tabs group the comparison sets and their results. Each set opens on **Overview → Summary**, with **Repositories** alongside Summary. Existing links still open the same pages.
+
+- **Comparison** groups each set's chapters by book. The top-level **Books** tab lists every book in the release and shows which sets use each chapter. Overview and Comparison link to each chapter's citation and adaptation notes. Tool editor shows the same details inline. Older ZIPs retain their source labels when the viewer cannot verify a matching chapter. Book metadata leaves prompts, run selection and scores unchanged.
+
+- Tool editor brings repositories, sets, chapters and papers together in one form. Edit the form or YAML to see validation results and review totals for each set, online or offline.
+
+- Each schema 3 tool file declares its sets, chapters and chapter-specific scoring exclusions. Export format 12 records exclusions per membership. Formats 10 and 11 remain readable and original downloads stay intact.
+
 - Overview gives each chapter a readable name and shows its source and standard count, including for existing ZIPs. The Overall heading now makes clear that each tool's score covers its applicable chapters.
 
 - MethodMark Home illustrates how AI models review source code against published standards and how to trace a verdict back to the code.

@@ -1,6 +1,8 @@
 import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { reportPage, standardSource } from '../links.js'
+import { booksForChapters } from '../projections/books.js'
+import { chapterLabel } from '../projections/chapters.js'
 import { chapterView, sectionView, SYMBOLS } from '../projections/comparison.js'
 import type { ChapterDefect, ChapterView, FeatureMark, Mark, SectionView, ToolRow } from '../projections/comparison.js'
 import type { Cell } from '../projections/overview.js'
@@ -57,7 +59,7 @@ function allSections (data: Export, view: ChapterView, chosen: string | null): T
       <table class="matrix transposed">
         <thead><tr>
           <th scope="col" class="tool">Tool</th>
-          <th scope="col" class="pinned-score">${chapter.short_title}</th>
+          <th scope="col" class="pinned-score">${chapterLabel(chapter)}</th>
           ${view.sections.map(summary => html`<th scope="col" title=${sourceText(data.chapters, summary.section)}>
             <a href=${routeHash({ view: 'comparison', chapter: chapter.id, section: summary.section.id, tool: chosen })}>${summary.section.id}</a>
             <small>${summary.section.title} · ${summary.standards}</small></th>`)}
@@ -176,23 +178,32 @@ export function comparisonView (data: Export, chapterId: string, sectionId: stri
   const { chapter } = view
   const chapterText = standardSource(data.chapters, chapter)
   const section = sectionId !== null && chapter.sections.includes(sectionId) ? sectionId : null
+  const link = (id: string) => routeHash({ view: 'comparison', chapter: id, section: null, tool: chosen })
   return html`
-    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Chapters">
-      ${data.chapters.map(item => html`<a role="tab" href=${routeHash({ view: 'comparison', chapter: item.id, section: null, tool: chosen })}
-        aria-selected=${String(item.id === chapter.id)} title=${item.title}>${item.short_title}</a>`)}
+    <nav class="tabs subtabs chapter-groups" data-level="3" role="tablist" aria-label="Chapters">
+      ${booksForChapters(data.chapters, chapter.id).map((book, index) => html`
+        <div class="chapter-group">
+          <h3 id=${'comparison-book-' + index}><span>${book.title}</span></h3>
+          <div class="chapter-links">
+            ${book.chapters.map(item => html`<a role="tab" href=${link(item.id)} aria-selected=${String(item.id === chapter.id)}
+              aria-describedby=${'comparison-book-' + index} title=${item.title}>${chapterLabel(item)}</a>`)}
+          </div>
+        </div>`)}
     </nav>
     <nav class="tabs subtabs sections" data-level="4" role="tablist" aria-label="Sections">
-      <a role="tab" href=${routeHash({ view: 'comparison', chapter: chapter.id, section: null, tool: chosen })}
+      <a role="tab" href=${link(chapter.id)}
         aria-selected=${String(section === null)}>All sections</a>
       ${view.sections.map(({ section: item }) => html`<a role="tab"
         href=${routeHash({ view: 'comparison', chapter: chapter.id, section: item.id, tool: chosen })}
         aria-selected=${String(item.id === section)} title=${item.title}>${item.id} ${item.title}</a>`)}
     </nav>
     <section class="chapter">
-      <p>${chapter.source === 'rOpenSci'
-        ? html`Standards from <a href=${data.standards_source.url} target="_blank">rOpenSci's statistical software standards</a>,
-            in <a href=${chapterText}>our version</a>.`
-        : html`QPDA's own standards: <a href=${chapterText}>their text</a>.`}</p>
+      <p>${chapter.book
+        ? html`<a href=${routeHash({ view: 'chapters', chapter: chapter.id, line: null })}>${chapter.book.attribution}</a>`
+        : chapter.source === 'rOpenSci'
+          ? html`<a href=${data.standards_source.url} target="_blank" rel="noopener">rOpenSci's statistical software standards</a>`
+          : chapter.source}
+        · <a href=${chapterText}>Chapter text</a></p>
       ${view.notReviewed.length > 0 ? html`<p class="out-of-scope-line">Not reviewed in this chapter · ${view.notReviewed.map(tool => tool.title).join(', ')}</p>` : nothing}
       <details class="note">
         <summary>How to read the tables</summary>

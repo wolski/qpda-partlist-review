@@ -18,6 +18,7 @@ from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.feature_checks import feature_check
 from qpda_partlist_review.features import scan_tasks
 from qpda_partlist_review.fields import integer, mapping, read_yaml, text
+from qpda_partlist_review.profile import load_profile, profile_path
 from qpda_partlist_review.rounds import ROUND, Identity, read_round
 from qpda_partlist_review.runinfo import model_slug
 from qpda_partlist_review.sets import load_registry
@@ -172,6 +173,29 @@ def adversary_of(config: dict[str, Any], label: str) -> Reviewer:
 def tool_ids(root: Path, config: dict[str, Any]) -> list[str]:
     """Select each tool once for profiling."""
     return list(dict.fromkeys(tool for tool, _ in tool_runs(root, config)))
+
+
+def pending_profiles(root: Path, config: dict[str, Any]) -> list[str]:
+    """Reuse measurements when only set membership or review scope changed."""
+    registry = load_registry(root)
+    selected = {entry.tool for entry, _ in registry.select(config.get("comparison_set"))}
+    if config["tools"] != "all":
+        selected.intersection_update(config["tools"])
+    pending: list[str] = []
+    profiler = root / "src/qpda_partlist_review/profile.py"
+    for entry in registry.entries:
+        if entry.tool not in selected:
+            continue
+        profile = load_profile(root, entry.tool)
+        if profile and (
+            [(c.name, c.repository, c.version) for c in entry.components]
+            == [(c.name, c.repository, c.version) for c in profile.components]
+            and entry.papers == tuple(p.doi for p in profile.papers)
+            and profile_path(root, entry.tool).stat().st_mtime_ns >= profiler.stat().st_mtime_ns
+        ):
+            continue
+        pending.append(entry.tool)
+    return pending
 
 
 def tool_runs(root: Path, config: dict[str, Any]) -> list[tuple[str, str]]:

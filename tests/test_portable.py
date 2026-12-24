@@ -159,7 +159,7 @@ def test_home_catalog_lists_only_loaded_sets_in_registry_order(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, count: int
 ) -> None:
     paths = [
-        _archive(tmp_path / "stats.zip", 11, "gamma"),
+        _archive(tmp_path / "stats.zip", 12, "gamma"),
         _archive(tmp_path / "imports.zip", 10),
         _archive(tmp_path / "qpda.zip", 11, "alpha"),
     ][:count]

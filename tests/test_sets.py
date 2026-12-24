@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -12,7 +13,7 @@ from qpda_partlist_review.assemble import load_comparison
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import export_data
 from qpda_partlist_review.prompts import render_prompt
-from qpda_partlist_review.sets import load_registry
+from qpda_partlist_review.sets import Registry, load_registry
 from qpda_partlist_review.workflow import adversary_targets, review_targets, tool_ids, tool_runs
 from support import ALPHA_RUN, CODEX_RUN, REPO_ROOT, replace_in
 
@@ -26,15 +27,84 @@ def _add(repo: Path, table: str, row: str) -> None:
 
 
 def _overlap(repo: Path) -> None:
-    _add(repo, "sets", "second\tSecond\tAnother question?\t0")
+    _add(repo, "sets", "second\tSecond\tAnother question?\t0\tsecond")
     _add(repo, "set_chapters", "second\tqp")
-    _add(repo, "set_tools", "second\talpha\tmember\t")
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "sets:\n",
+        "sets:\n  second: {chapters: {proteomics_downstream_analysis: {}}}\n",
+    )
 
 
-def test_registered_comparisons() -> None:
+@pytest.fixture(scope="module")
+def migrated() -> Registry:
+    """Check the exact schema 2 cohort without constraining future contributions."""
+    original = {
+        "alphapepttools",
+        "aorsf",
+        "apb2",
+        "canaper",
+        "coevolve",
+        "concstats",
+        "dapar",
+        "deprot",
+        "dfms",
+        "distionary",
+        "dynamite",
+        "ednajoint",
+        "epistraindynamics",
+        "ernest",
+        "galamm",
+        "gigs",
+        "glmmcosinor",
+        "hdcuremodels",
+        "lightr",
+        "melt",
+        "msmu",
+        "partialling_out",
+        "pimms",
+        "plater",
+        "predictnmb",
+        "priorsense",
+        "prolfqua",
+        "prolfqua_r",
+        "proteobridge",
+        "proteopy",
+        "pvebayes",
+        "quadratik",
+        "rangr",
+        "rcrisp",
+        "reviser",
+        "stochlab",
+        "treeio",
+        "tsbox",
+        "waywiser",
+    }
     registry = load_registry(REPO_ROOT)
+    return replace(
+        registry,
+        entries=tuple(e for e in registry.entries if e.tool in original),
+        sets=tuple(
+            replace(g, members=tuple(m for m in g.members if m.tool in original))
+            for g in registry.sets
+            if g.id in {"qpda", "data_import", "ropensci_stats"}
+        ),
+    )
+
+
+def test_registered_comparisons(migrated: Registry) -> None:
+    registry = migrated
     assert len(registry.entries) == 39
-    assert sum(len(g.members) for g in registry.sets) == 40
+    members = [m for g in registry.sets for m in g.members]
+    assert len(members) == 40
+    assert sum(m.role == "reference" for m in members) == 29
+    assert sum(bool(m.review_url) for m in members) == 30
+    assert sum(len(c.excluded_sections) for m in members for c in m.scopes) == 10
+    for group in registry.sets:
+        for member in group.members:
+            packaging = [c for c in member.scopes if c.id == "sp"]
+            assert bool(packaging) == (group.id in {"data_import", "ropensci_stats"})
+            assert all(not c.excluded_sections for c in packaging)
     names = (None, "data_import", "ropensci_stats", "all")
     assert [len(registry.select(s)) for s in names] == [58, 15, 97, 168]
     qpda, imports, _ = registry.sets
@@ -58,13 +128,20 @@ def test_registered_comparisons() -> None:
             for tool, run in registry.select(name)
             if tool.tool == "proteobridge"
             for section in run.sections
-            if section.id not in tool.excluded_sections
+            if not any(
+                section.id in c.excluded_sections
+                for g in tool.sets
+                if g.id == name
+                for c in g.chapters
+            )
         )
         assert total == count
 
 
-def test_ropensci_stats_compares_standalone_prolfqua_with_approved_packages() -> None:
-    registry = load_registry(REPO_ROOT)
+def test_ropensci_stats_compares_standalone_prolfqua_with_approved_packages(
+    migrated: Registry,
+) -> None:
+    registry = migrated
     stats = next(s for s in registry.sets if s.id == "ropensci_stats")
     entries = {e.tool: e for e in registry.entries}
     assert entries["prolfqua_r"].components == entries["prolfqua"].components[:1]
@@ -102,13 +179,18 @@ def test_ropensci_stats_compares_standalone_prolfqua_with_approved_packages() ->
 def test_suite_gains_three_runs_when_added_to_the_downstream_comparison(tmp_path: Path) -> None:
     for directory in ("config", "tools"):
         shutil.copytree(REPO_ROOT / directory, tmp_path / directory)
-    roster = tmp_path / "config/set_tools.tsv"
-    replace_in(roster, "qpda\tproteobridge\tmember\t\n", "")
+    path = tmp_path / "tools/proteobridge.yaml"
+    full = path.read_text()
+    path.write_text(
+        full[: full.index("  quantitative_proteomics:")] + full[full.index("  data_import:") :]
+    )
     before = load_registry(tmp_path)
-    _add(tmp_path, "set_tools", "qpda\tproteobridge\tmember\t")
+    path.write_text(full)
     after = load_registry(tmp_path)
-    added = set(after.select("all")) - set(before.select("all"))
-    assert {(entry.tool, run.id) for entry, run in added} == {
+    added = {(e.tool, r.id) for e, r in after.select("all")} - {
+        (e.tool, r.id) for e, r in before.select("all")
+    }
+    assert added == {
         ("proteobridge", name)
         for name in ("data_preparation", "statistical_model", "use_and_tracing")
     }
@@ -124,13 +206,17 @@ def test_changing_membership_reuses_the_intersection(repo: Path) -> None:
     other = {**config, "comparison_set": "second"}
     assert tool_runs(repo, other) == [("alpha", "normalisation"), ("alpha", "ui")]
     assert tool_ids(repo, {**other, "tools": ["beta"]}) == []
-    replace_in(repo / "config/set_tools.tsv", "second\talpha\tmember", "second\talpha\treference")
+    path = repo / "tools/alpha.yaml"
+    replace_in(path, "second: {chapters", "second: {role: reference, chapters")
     assert render_prompt(repo, "review", "alpha", "normalisation") == prompt
-    replace_in(repo / "config/set_tools.tsv", "qpda\talpha\tmember\t\n", "")
-    assert set(before) - set(tool_runs(repo, config)) == {("alpha", "general")}
-    assert tool_ids(repo, {"tools": "all"}) == ["beta"]
-    _add(repo, "set_tools", "qpda\talpha\tmember\t")
+    replace_in(path, "general: {}, proteomics_downstream_analysis: {}", "general: {}")
     assert tool_runs(repo, config) == before
+    assert tool_runs(repo, {"tools": "all"}) == [
+        ("alpha", "general"),
+        ("beta", "general"),
+        ("beta", "normalisation"),
+        ("beta", "ui"),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -140,43 +226,65 @@ def test_changing_membership_reuses_the_intersection(repo: Path) -> None:
         "archived",
         "orphan",
         "empty",
-        "no-chapter",
         "no-default",
         "all",
         "duplicate",
         "bad-role",
         "bad-chapter",
         "bad-default",
+        "bad-feature",
     ],
 )
 def test_invalid_registry(repo: Path, case: str) -> None:
-    roster = repo / "config/set_tools.tsv"
+    path = repo / "tools/alpha.yaml"
     if case == "unknown":
-        _add(repo, "set_tools", "qpda\tghost\tmember\t")
+        replace_in(path, "quantitative_proteomics:", "ghost:")
     elif case == "archived":
+        _add(repo, "set_features", "qpda\talpha\tmedian_centring")
         (repo / "tools/archived").mkdir()
-        (repo / "tools/alpha.yaml").rename(repo / "tools/archived/alpha.yaml")
+        path.rename(repo / "tools/archived/alpha.yaml")
     elif case == "orphan":
-        replace_in(roster, "qpda\talpha\tmember\t\n", "")
-    elif case == "empty":
-        _add(repo, "sets", "empty\tEmpty\tNobody?\t0")
-    elif case == "no-chapter":
-        _overlap(repo)
-        replace_in(repo / "tools/alpha.yaml", "[general, qp]", "[general]")
+        path.write_text(
+            path.read_text().split("sets:")[0]
+            + "sets: {}\ncomponents:"
+            + path.read_text().split("components:")[1]
+        )
     elif case == "no-default":
-        replace_in(repo / "config/sets.tsv", "\t1\n", "\t0\n")
+        replace_in(repo / "config/sets.tsv", "\t1\t", "\t0\t")
     elif case == "bad-role":
-        replace_in(roster, "member", "guest")
+        replace_in(path, "chapters:", "role: guest\n    chapters:")
     else:
         table, row = {
-            "all": ("sets", "all\tReserved\tWhy?\t0"),
-            "duplicate": ("set_tools", "qpda\talpha\tmember\t"),
+            "empty": ("sets", "empty\tEmpty\tNobody?\t0\tempty"),
+            "all": ("sets", "all\tReserved\tWhy?\t0\tall"),
+            "duplicate": ("sets", "dup\tDuplicate\tWhy?\t0\tquantitative_proteomics"),
             "bad-chapter": ("set_chapters", "qpda\tmissing"),
-            "bad-default": ("sets", "second\tSecond\tAnother question?\t1"),
+            "bad-default": ("sets", "second\tSecond\tAnother question?\t1\tsecond"),
+            "bad-feature": ("set_features", "qpda\tghost\tmedian_centring"),
         }[case]
         _add(repo, table, row)
-    with pytest.raises(QpdaError):
+    with pytest.raises(
+        QpdaError, match=r"set_features.tsv:4" if case in {"archived", "bad-feature"} else None
+    ):
         load_registry(repo)
+
+
+@pytest.mark.usefixtures("verified")
+def test_scoring_exclusion_belongs_to_one_membership(repo: Path) -> None:
+    _overlap(repo)
+    prompt = render_prompt(repo, "review", "alpha", "normalisation")
+    original = json.loads(json.dumps(export_data(repo)))
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "second: {chapters: {proteomics_downstream_analysis: {}}}",
+        "second: {chapters: {proteomics_downstream_analysis: {excluded_sections: [QP1]}}}",
+    )
+    changed = json.loads(json.dumps(export_data(repo)))
+    assert original["reviews"] == changed["reviews"]
+    assert prompt == render_prompt(repo, "review", "alpha", "normalisation")
+    assert [g["coverage"] for g in original["sets"]] == [g["coverage"] for g in changed["sets"]]
+    assert any(s["set_id"] == "second" for s in original["scores"])
+    assert [s for s in original["scores"] if s["set_id"] != "second"] == changed["scores"]
 
 
 def test_unknown_selection(repo: Path) -> None:

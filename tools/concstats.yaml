@@ -1,7 +1,15 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: concstats
 title: concstats
-chapters: [general, eda, sp]
+sets:
+  ropensci_statistical_software:
+    role: reference
+    review_url: https://github.com/ropensci/software-review/issues/559
+    chapters:
+      general: {}
+      exploratory_data_analysis: {}
+      software_packaging: {}
 components:
   - name: concstats
     repository: https://github.com/ropensci/concstats

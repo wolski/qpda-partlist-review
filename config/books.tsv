@@ -1,0 +1,4 @@
+id	title	authors	url	revision	licence	citation
+ropensci	rOpenSci Statistical Software Peer Review	Mark Padgham, Noam Ross and contributors	https://stats-devguide.ropensci.org/	13acd72dde7d7c020c8f8e40f4f58b51c410405d	CC0-1.0	Padgham, M., Ross, N. et al. rOpenSci Statistical Software Peer Review, v0.3. DOI 10.5281/zenodo.5556755.
+pyopensci	pyOpenSci Software Peer Review Guidebook	pyOpenSci contributors	https://www.pyopensci.org/software-peer-review/	abfe04e52af18e14dc2ad518727ee239942535c8	CC BY-SA 4.0	pyOpenSci. Software Peer Review Guidebook. Author and reviewer guides, peer review template and editor checks.
+methodmark	MethodMark Standards	QPDA contributors	https://github.com/wolski/qpda-partlist-review/tree/8bf156376768736e4199596e525fd0bd82924341/config/standards	8bf156376768736e4199596e525fd0bd82924341	Unrecorded	QPDA contributors. Standards for Quantitative Proteomics Downstream Analysis. MethodMark Standards.

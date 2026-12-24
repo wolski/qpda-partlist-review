@@ -174,7 +174,7 @@ Does DAPAR + ProStaR keep the original intensities after normalisation? Standard
 1. **Prepare the prompt.** `qpdac run` checks out both repositories from the [tool entry](tool-entry.md) in `clones/dapar/DAPAR/` and `clones/dapar/Prostar/`. It combines the instructions, required IDs, standards and report template. The optional preview writes `build/prompts/dapar/data_preparation.md`.
 2. **Review the code.** Each model answers Y, N or NA for QP3.0. QPDAC verifies the prompt and checks the report for missing answers and mismatched source commits.
 3. **Check the evidence.** As soon as Qwen’s report and session are ready, DeepSeek can verify Qwen’s answer against the code. This *adversary review* can start while other models are still writing.
-4. **Score the chapter.** `qpdac build-site` calculates **Y / (Y + N + NA)** from the original verdicts in included sections. The site shows disputes separately. Features are unscored. `qpdac export` writes the comparison to `build/data/qpdac.json`.
+4. **Score the chapter.** `qpdac build-site` calculates **Y / (Y + N + NA)** from the original verdicts in included sections. A chapter exclusion affects the section, chapter and overall scores only for that tool in that set. Reviewers still assess the section and the verdicts remain visible. The site shows disputes separately. Features are unscored. `qpdac export` writes the comparison to `build/data/qpdac.json`.
 
 `config/review-grid.yaml` pairs each reviewer with the model that checks its report.
 

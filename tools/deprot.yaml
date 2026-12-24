@@ -1,8 +1,15 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: deprot
 title: DEprot
-chapters: [general, eda, unsupervised, qp, sp]
-excluded_sections: [QP10]
+sets:
+  quantitative_proteomics:
+    chapters:
+      general: {}
+      exploratory_data_analysis: {}
+      unsupervised_learning: {}
+      proteomics_downstream_analysis:
+        excluded_sections: [QP10]
 components:
   - name: DEprot
     repository: https://github.com/sebastian-gregoricchio/DEprot

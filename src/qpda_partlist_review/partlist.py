@@ -9,6 +9,7 @@ foreign keys and allowed values are checked where they are declared.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -106,7 +107,7 @@ class Section:
 
 @dataclass(frozen=True)
 class Chapter:
-    """One chapter of standards from rOpenSci or QPDA."""
+    """One standards document. Book attribution lives in separate configuration tables."""
 
     id: str
     title: str
@@ -114,7 +115,7 @@ class Chapter:
     prefix: str
     """The letters that start the chapter's section ids and standard codes, e.g. ``G``."""
     source: str
-    """``rOpenSci`` or ``QPDA``, for citation."""
+    """Historical label for exports predating chapter_books."""
     location: str
     """The line of the chapter's ``##`` heading in its document."""
     sections: tuple[Section, ...]
@@ -258,6 +259,7 @@ def load_partlist(root: Path) -> Partlist:
     )
     tables = load_tables(root)
     rows = {table.name: _records(table) for table in tables}
+    _check_books(rows, standards_source)
     vocabularies = load_vocabularies(data, manifest)
     features = _features(rows, vocabularies)
     standards: dict[str, list[Standard]] = {}
@@ -297,6 +299,30 @@ def load_partlist(root: Path) -> Partlist:
         vocabularies=tuple(vocabularies.values()),
         catalogue=tuple(f for group in features.values() for f in group),
     )
+
+
+def _check_books(
+    rows: dict[str, list[tuple[dict[str, str], str]]], source: StandardsSource
+) -> None:
+    """Check chapter coverage and source links without changing any review inputs."""
+    linked = {link["chapter"] for link, _ in rows["chapter_books"]}
+    for chapter, where in rows["chapters"]:
+        if chapter["id"] not in linked:
+            msg = f"{where}: chapter {chapter['id']!r} has no entry in config/chapter_books.tsv"
+            raise QpdaError(msg)
+    for book, where in rows["books"]:
+        if book["id"] == "ropensci" and (book["revision"], book["licence"]) != (
+            source.commit,
+            source.licence,
+        ):
+            msg = f"{where}: rOpenSci revision and licence must match {SOURCES_FILE}"
+            raise QpdaError(msg)
+    for table, column in (("books", "url"), ("chapter_books", "chapter_url")):
+        for row, where in rows[table]:
+            url = row[column]
+            if url and not re.fullmatch(r"https://[A-Za-z0-9.-]+(?:/[^\s\\]*)?", url):
+                msg = f"{where}: {column} must be an HTTPS URL"
+                raise QpdaError(msg)
 
 
 def _runs(

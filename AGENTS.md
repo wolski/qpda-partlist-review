@@ -74,7 +74,7 @@ rOpenSci's terms, with the same rules for every chapter; there are no "parts" an
 - Standard: a numbered entry of a section, sub-items included (G2.3a), judged Y, N or NA; a chapter's score is Y / (Y + N + NA)
 - Run: the sections of one chapter that one agent session reviews (`config/runs.tsv`); review: one tool × run × model session; adversary review: its check by the next model
 - Feature: a row of what a tool offers, listed under a section; found or not found, never scored
-- A tool entry's `chapters` decide which runs it gets; its `excluded_sections` only leave sections out of its scores, and agents never see them
+- A schema 3 tool entry declares its own `sets`. Each set's `chapters` select runs. Each chapter's `excluded_sections` affect that set's scores only and stay out of prompts. Regenerate the schema and editor inventory with `uv run --frozen python scripts/tool_schema.py` after registry changes.
 
 ## Planning
 

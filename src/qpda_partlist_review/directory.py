@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from qpda_partlist_review.export import Json
 
 CATALOG_FORMAT = 1
-WEB_FORMATS = (10, 11)
+WEB_FORMATS = (10, 11, 12)
 CATALOG = "sets/current/catalog.json"
 
 

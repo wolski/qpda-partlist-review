@@ -1,0 +1,357 @@
+{
+  "revision": "5ffe106bde3f",
+  "sets": {
+    "quantitative_proteomics": "qpda",
+    "data_import": "data_import",
+    "ropensci_statistical_software": "ropensci_stats"
+  },
+  "chapters": {
+    "general": {
+      "id": "general",
+      "sections": [
+        {
+          "id": "G1",
+          "title": "Documentation",
+          "standards": 8
+        },
+        {
+          "id": "G2",
+          "title": "Input Structures",
+          "standards": 29
+        },
+        {
+          "id": "G3",
+          "title": "Algorithms",
+          "standards": 3
+        },
+        {
+          "id": "G4",
+          "title": "Output Structures",
+          "standards": 1
+        },
+        {
+          "id": "G5",
+          "title": "Testing",
+          "standards": 27
+        }
+      ]
+    },
+    "exploratory_data_analysis": {
+      "id": "eda",
+      "sections": [
+        {
+          "id": "EA1",
+          "title": "Documentation Standards",
+          "standards": 4
+        },
+        {
+          "id": "EA2",
+          "title": "Input Data",
+          "standards": 9
+        },
+        {
+          "id": "EA3",
+          "title": "Analytic Algorithms",
+          "standards": 2
+        },
+        {
+          "id": "EA4",
+          "title": "Return Results / Output Data",
+          "standards": 3
+        },
+        {
+          "id": "EA5",
+          "title": "Visualization and Summary Output",
+          "standards": 9
+        },
+        {
+          "id": "EA6",
+          "title": "Testing",
+          "standards": 7
+        }
+      ]
+    },
+    "regression": {
+      "id": "regression",
+      "sections": [
+        {
+          "id": "RE1",
+          "title": "Input data structures and validation",
+          "standards": 6
+        },
+        {
+          "id": "RE2",
+          "title": "Pre-processing and Variable Transformation",
+          "standards": 7
+        },
+        {
+          "id": "RE3",
+          "title": "Algorithms",
+          "standards": 4
+        },
+        {
+          "id": "RE4",
+          "title": "Return Results",
+          "standards": 19
+        },
+        {
+          "id": "RE5",
+          "title": "Documentation",
+          "standards": 1
+        },
+        {
+          "id": "RE6",
+          "title": "Visualization",
+          "standards": 4
+        },
+        {
+          "id": "RE7",
+          "title": "Testing",
+          "standards": 7
+        }
+      ]
+    },
+    "unsupervised_learning": {
+      "id": "unsupervised",
+      "sections": [
+        {
+          "id": "UL1",
+          "title": "Input Data Structures and Validation",
+          "standards": 8
+        },
+        {
+          "id": "UL2",
+          "title": "Pre-processing and Variable Transformation",
+          "standards": 4
+        },
+        {
+          "id": "UL3",
+          "title": "Algorithms",
+          "standards": 5
+        },
+        {
+          "id": "UL4",
+          "title": "Return Results",
+          "standards": 6
+        },
+        {
+          "id": "UL5",
+          "title": "Documentation",
+          "standards": 0
+        },
+        {
+          "id": "UL6",
+          "title": "Visualization",
+          "standards": 3
+        },
+        {
+          "id": "UL7",
+          "title": "Testing",
+          "standards": 7
+        }
+      ]
+    },
+    "proteomics_downstream_analysis": {
+      "id": "qp",
+      "sections": [
+        {
+          "id": "QP1",
+          "title": "IO",
+          "standards": 1
+        },
+        {
+          "id": "QP2",
+          "title": "Filtering",
+          "standards": 2
+        },
+        {
+          "id": "QP3",
+          "title": "Normalisation",
+          "standards": 1
+        },
+        {
+          "id": "QP4",
+          "title": "Summarisation",
+          "standards": 1
+        },
+        {
+          "id": "QP5",
+          "title": "Missing values",
+          "standards": 2
+        },
+        {
+          "id": "QP6",
+          "title": "Technical effects",
+          "standards": 2
+        },
+        {
+          "id": "QP7",
+          "title": "Differential expression",
+          "standards": 3
+        },
+        {
+          "id": "QP8",
+          "title": "Transparency",
+          "standards": 2
+        },
+        {
+          "id": "QP9",
+          "title": "Workflow",
+          "standards": 1
+        },
+        {
+          "id": "QP10",
+          "title": "UI",
+          "standards": 1
+        }
+      ]
+    },
+    "software_packaging": {
+      "id": "sp",
+      "sections": [
+        {
+          "id": "SP1",
+          "title": "Purpose and scope",
+          "standards": 3
+        },
+        {
+          "id": "SP2",
+          "title": "Installation and dependencies",
+          "standards": 3
+        },
+        {
+          "id": "SP3",
+          "title": "Getting started",
+          "standards": 3
+        },
+        {
+          "id": "SP4",
+          "title": "Interface and usability",
+          "standards": 3
+        },
+        {
+          "id": "SP5",
+          "title": "Automated quality assurance",
+          "standards": 3
+        },
+        {
+          "id": "SP6",
+          "title": "Community and contribution",
+          "standards": 3
+        },
+        {
+          "id": "SP7",
+          "title": "Metadata and citation",
+          "standards": 3
+        }
+      ]
+    }
+  },
+  "runs": [
+    {
+      "id": "general_docs_tests",
+      "title": "G docs & tests",
+      "chapter": "general",
+      "sections": [
+        "G1",
+        "G5"
+      ]
+    },
+    {
+      "id": "general_code",
+      "title": "G code",
+      "chapter": "general",
+      "sections": [
+        "G2",
+        "G3",
+        "G4"
+      ]
+    },
+    {
+      "id": "eda",
+      "title": "EDA",
+      "chapter": "exploratory_data_analysis",
+      "sections": [
+        "EA1",
+        "EA2",
+        "EA3",
+        "EA4",
+        "EA5",
+        "EA6"
+      ]
+    },
+    {
+      "id": "regression",
+      "title": "Regression",
+      "chapter": "regression",
+      "sections": [
+        "RE1",
+        "RE2",
+        "RE3",
+        "RE4",
+        "RE5",
+        "RE6",
+        "RE7"
+      ]
+    },
+    {
+      "id": "unsupervised",
+      "title": "UL",
+      "chapter": "unsupervised_learning",
+      "sections": [
+        "UL1",
+        "UL2",
+        "UL3",
+        "UL4",
+        "UL5",
+        "UL6",
+        "UL7"
+      ]
+    },
+    {
+      "id": "data_preparation",
+      "title": "Data preparation",
+      "chapter": "proteomics_downstream_analysis",
+      "sections": [
+        "QP1",
+        "QP2",
+        "QP3",
+        "QP4"
+      ]
+    },
+    {
+      "id": "statistical_model",
+      "title": "Statistical model",
+      "chapter": "proteomics_downstream_analysis",
+      "sections": [
+        "QP5",
+        "QP6",
+        "QP7"
+      ]
+    },
+    {
+      "id": "use_and_tracing",
+      "title": "Use and tracing",
+      "chapter": "proteomics_downstream_analysis",
+      "sections": [
+        "QP8",
+        "QP9",
+        "QP10"
+      ]
+    },
+    {
+      "id": "sp",
+      "title": "Software packaging and usability",
+      "chapter": "software_packaging",
+      "sections": [
+        "SP1",
+        "SP2",
+        "SP3",
+        "SP4",
+        "SP5",
+        "SP6",
+        "SP7"
+      ]
+    }
+  ]
+}

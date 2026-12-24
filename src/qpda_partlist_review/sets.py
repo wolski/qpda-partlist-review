@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import Partlist, Run, load_partlist
-from qpda_partlist_review.tools import ToolEntry, load_tool, tool_ids
+from qpda_partlist_review.tools import ChapterScope, ToolEntry, load_tool, tool_ids
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -20,8 +20,13 @@ class Member:
     tool: str
     role: str
     review_url: str | None
-    chapters: tuple[str, ...]
+    scopes: tuple[ChapterScope, ...]
     runs: tuple[str, ...]
+
+    @property
+    def chapters(self) -> tuple[str, ...]:
+        """Return the member's chapter IDs in set order."""
+        return tuple(c.id for c in self.scopes)
 
 
 @dataclass(frozen=True)
@@ -65,43 +70,29 @@ class Registry:
         )
 
 
-def _member(
-    entry: ToolEntry, role: str, url: str, chapters: tuple[str, ...], book: Partlist
-) -> Member:
-    chosen = tuple(c for c in chapters if c in entry.chapters)
-    if not chosen:
-        msg = f"config/set_tools.tsv: {entry.tool} has no applicable chapter in {chapters}"
-        raise QpdaError(msg)
-    return Member(
-        entry.tool,
-        role,
-        url or None,
-        chosen,
-        tuple(r.id for r in book.runs if r.chapter.id in chosen),
-    )
-
-
 def load_registry(root: Path) -> Registry:
-    """Validate membership against the active YAML entries and resolve the chapter intersections."""
+    """Resolve memberships from active tools and check every tool-specific feature assignment."""
     book = load_partlist(root)
-    entries = {tool: load_tool(root, tool, book=book) for tool in tool_ids(root)}
+    entries = tuple(load_tool(root, tool, book=book) for tool in tool_ids(root))
     tables = {t.name: t.rows for t in book.tables}
-    roster = tables["set_tools"]
-    listed = {row[1] for row in roster}
-    if listed != entries.keys():
-        msg = (
-            f"config/set_tools.tsv: unknown or archived tools {sorted(listed - entries.keys())}, "
-            f"active tools without membership {sorted(entries.keys() - listed)}"
-        )
-        raise QpdaError(msg)
+    roster: dict[str, list[Member]] = {}
+    for entry in entries:
+        for membership in entry.sets:
+            chosen = {c.id for c in membership.chapters}
+            runs = tuple(r.id for r in book.runs if r.chapter.id in chosen)
+            roster.setdefault(membership.id, []).append(
+                Member(
+                    entry.tool, membership.role, membership.review_url, membership.chapters, runs
+                )
+            )
+    for line, (sid, tool, _) in enumerate(tables["set_features"], start=2):
+        if tool and not any(m.tool == tool for m in roster.get(sid, [])):
+            msg = f"config/set_features.tsv:{line}: {tool!r} is not a member of {sid!r}"
+            raise QpdaError(msg)
     groups: list[ComparisonSet] = []
-    for key, title, question, flag in tables["sets"]:
+    for key, title, question, flag, _ in tables["sets"]:
         chapters = tuple(c for s, c in tables["set_chapters"] if s == key)
-        members = tuple(
-            _member(entries[tool], role, url, chapters, book)
-            for s, tool, role, url in roster
-            if s == key
-        )
+        members = tuple(sorted(roster.get(key, []), key=lambda m: m.role))
         if not members:
             msg = f"config/sets.tsv: empty comparison set {key!r}"
             raise QpdaError(msg)
@@ -109,4 +100,4 @@ def load_registry(root: Path) -> Registry:
     if not any(s.is_default for s in groups):
         msg = "config/sets.tsv: exactly one default set is required"
         raise QpdaError(msg)
-    return Registry(book, tuple(entries.values()), tuple(groups))
+    return Registry(book, entries, tuple(groups))

@@ -3,7 +3,7 @@ import type { ConfigTable, Export } from '../types.js'
 // The tables as configured in config/: one subtab each, rows as the files hold them.
 
 /** The table with id `id`; undefined for an id the export does not have. */
-export function configTable (data: Export, id: string): ConfigTable | undefined {
+export function configTable (data: Pick<Export, 'tables'>, id: string): ConfigTable | undefined {
   return data.tables.find(table => table.id === id)
 }
 

@@ -56,7 +56,6 @@ def test_site_leaves_out_archived_tool_reports(repo: Path) -> None:
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
-    replace_in(repo / "config/set_tools.tsv", "qpda\tbeta\tmember\t\n", "")
     site = stage_site(repo)
     assert not (site / "reviews/beta").exists()
     assert (repo / BETA_RUN / "report.md").is_file()
@@ -64,7 +63,11 @@ def test_site_leaves_out_archived_tool_reports(repo: Path) -> None:
 
 
 def test_reports_of_excluded_sections_keep_their_pages(repo: Path) -> None:
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP1]\npapers:")
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "proteomics_downstream_analysis: {}",
+        "proteomics_downstream_analysis: {excluded_sections: [QP1]}",
+    )
     site = stage_site(repo)
     assert (site / ALPHA_RUN / "report.md").is_file()
     assert (site / ALPHA_ADVERSARY_RUN / "adversary.md").is_file()

@@ -1,6 +1,6 @@
 # Sources shared by all comparison sets. The pinned rOpenSci book is in standards/
 # at the repository root. Vocabulary snapshots are relative to this file.
-# Choose chapters in set_chapters.tsv and tools in set_tools.tsv.
+# List allowed chapters in set_chapters.tsv. Each tools/*.yaml declares its own sets.
 
 schema: 4
 standards_source:

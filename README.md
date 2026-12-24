@@ -6,7 +6,9 @@ Choose [Quantitative proteomics](https://apps-dev.bfabric.org/qpdac/#/overview?s
 
 Scientific data import compares standalone APB2 and the ProteoBridge suite with lightr, treeio and plater. Each comparison tab has a shareable address.
 
-**Overview** orders tools by their **Overall** score. It pools the included verdicts across each tool’s chapters. Four Y, one N and one NA give 4/6, displayed as **67%**. Tools can cover different chapters, so check the scope before comparing scores.
+Open **Books** in the top row to browse the standards and see which comparisons use each chapter. **Downloads** lists releases for all published comparisons.
+
+Each comparison opens at **Overview → Summary**. Select **Repositories** under **Overview** for repository history and citations. The summary orders tools by their **Overall** score. It pools the included verdicts across each tool’s chapters. Four Y, one N and one NA give 4/6, displayed as **67%**. Tools can cover different chapters, so check the scope before comparing scores.
 
 ## Open downloaded releases
 
@@ -45,7 +47,7 @@ The reviews assess documented design. Measuring performance against known result
 
 ## rOpenSci statistical software
 
-The `ropensci_stats` set compares [prolfqua](https://github.com/ropensci/software-review/issues/833) on its own with the 26 packages that had both the `stats` and `6/approved` [review labels](https://github.com/ropensci/software-review/issues?q=is%3Aissue%20label%3Astats%20label%3A6%2Fapproved) on 16 December 2026. The [roster](config/set_tools.tsv) links to each review. The [tool entries](tools/) pin the code used for this comparison, which may have changed since approval.
+The `ropensci_stats` set compares [prolfqua](https://github.com/ropensci/software-review/issues/833) on its own with the 26 packages that had both the `stats` and `6/approved` [review labels](https://github.com/ropensci/software-review/issues?q=is%3Aissue%20label%3Astats%20label%3A6%2Fapproved) on 16 December 2026. The [tool entries](tools/) link to each review and pin the code used for this comparison, which may have changed since approval.
 
 | Chapter | Packages reviewed |
 | --- | --- |
@@ -68,7 +70,7 @@ Out of scope: search engines, quantification from raw spectra or chromatograms, 
 
 ## Configuration
 
-Each tool has one [tool entry](docs/tool-entry.md): repositories, pinned versions, papers.
+Each [tool entry](docs/tool-entry.md) defines repositories, pinned versions, papers and every set the tool belongs to. Select chapters and scoring exclusions separately for each set.
 
 - Proteomics downstream analysis ([tools/](tools/)): [AlphaPeptTools](tools/alphapepttools.yaml), [DAPAR + ProStaR](tools/dapar.yaml), [DEprot](tools/deprot.yaml), [mSMU](tools/msmu.yaml), [PIMMS](tools/pimms.yaml), [prolfqua + prolfquapp](tools/prolfqua.yaml), [ProteoBridge](tools/proteobridge.yaml), [ProteoPy](tools/proteopy.yaml)
 - Scientific data import includes [APB2](tools/apb2.yaml), [ProteoBridge](tools/proteobridge.yaml), [lightr](tools/lightr.yaml), [treeio](tools/treeio.yaml) and [plater](tools/plater.yaml).
@@ -78,10 +80,11 @@ Each active tool needs at least one membership. Archive its entry when the last 
 
 | File | What it sets |
 | --- | --- |
-| [config/sets.tsv](config/sets.tsv), [set_tools.tsv](config/set_tools.tsv), [set_chapters.tsv](config/set_chapters.tsv) | Comparison questions, default set, tool membership, reference reviews and ordered chapters |
+| [config/sets.tsv](config/sets.tsv), [set_chapters.tsv](config/set_chapters.tsv) | Comparison questions, default set, readable keys and allowed chapters in display order |
 | [config/gemini.yaml](config/gemini.yaml) | Model and timeout for [a Gemini-only run of the review grid](docs/running.md#run-a-comparison-with-gemini) |
 | [config/review-grid.yaml](config/review-grid.yaml) | Reviewing models and the order of the adversary ring, tools to review, timeout |
 | [config/schema.sql](config/schema.sql) | Declares every table below: columns, primary and foreign keys, allowed values |
+| [config/books.tsv](config/books.tsv), [config/chapter_books.tsv](config/chapter_books.tsv) | Sources, revisions and citations for each chapter. Select the source under a chapter in Overview to see how the standards were adapted. |
 | [config/standards/](config/standards/) | Four rOpenSci chapters adapted for any language and QPDA's own chapters on [quantitative proteomics downstream analysis](config/standards/qp.md) and [software packaging and usability](config/standards/sp.md) |
 | [config/chapters.tsv](config/chapters.tsv), [config/sections.tsv](config/sections.tsv) | The chapters and their numbered sections, with the line of each heading |
 | [config/standards.tsv](config/standards.tsv) | Every standard: its section, label and the line of its entry |
@@ -145,8 +148,8 @@ Run `source ./setup.sh` without a name to reuse the selected round. The only hos
 
 ## Contribute a review
 
-1. Add or update `tools/<tool>.yaml` ([tool entry](docs/tool-entry.md))
-2. Run every run of its chapters with `qpdac run` ([docs/running.md](docs/running.md))
+1. Open **Tool editor** online or offline. Fill in the [tool entry](docs/tool-entry.md) on one page or edit the YAML directly. **Edit a copy** preserves all memberships. Check the preview for each set and download the validated file as `tools/<tool>.yaml`. You can also use the [schema](schema/tool.schema.json) in your own editor.
+2. Preview missing work with `qpdac grid review --set all --dry-run` and follow the [review instructions](docs/running.md). Existing eligible reports are reusable.
 3. Run `qpdac grid features` separately. Add approved proposals to [config/features.tsv](config/features.tsv) and [config/set_features.tsv](config/set_features.tsv) before opening a pull request.
 4. Before merging, two people from outside the tool's team each add an adversary review
 

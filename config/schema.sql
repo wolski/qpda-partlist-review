@@ -8,15 +8,16 @@
 -- PSI terms are checked by qpdac against the vocabulary snapshots declared in sources.yaml.
 -- `qpdac sync` checks every location against the chapter documents in config/standards/.
 
--- A chapter of standards comes from rOpenSci or QPDA (qp and sp). Its document in
+-- Preserve the historical source field in exports. The chapter document in
 -- config/standards/ has the chapter's intro under one ## heading, then one ### heading per section.
 CREATE TABLE chapters (
   id TEXT PRIMARY KEY,                 -- e.g. general, qp or sp
   title TEXT NOT NULL,                 -- the ## heading of the document
   short_title TEXT NOT NULL,           -- for narrow headings, e.g. General
   prefix TEXT NOT NULL UNIQUE,         -- start of section ids and standard codes, e.g. G
-  source TEXT NOT NULL CHECK (source IN ('rOpenSci', 'QPDA')),  -- for citation
-  location TEXT NOT NULL               -- the ## heading's line, e.g. config/standards/general.md#L4
+  source TEXT NOT NULL CHECK (source IN ('rOpenSci', 'QPDA')),  -- legacy label, see chapter_books
+  location TEXT NOT NULL,              -- the ## heading's line, e.g. config/standards/general.md#L4
+  yaml_key TEXT NOT NULL UNIQUE CHECK (yaml_key GLOB '[a-z]*' AND yaml_key NOT GLOB '*[^a-z0-9_]*')
 );
 
 -- A section of a chapter: one ### heading, numbered in document order, e.g. G2 or QP3.
@@ -77,17 +78,10 @@ CREATE TABLE sets (
   id TEXT PRIMARY KEY NOT NULL CHECK (id <> 'all' AND id NOT GLOB '*[^a-z0-9_]*'),
   title TEXT NOT NULL,
   question TEXT NOT NULL,
-  is_default TEXT NOT NULL CHECK (is_default IN ('0', '1'))
+  is_default TEXT NOT NULL CHECK (is_default IN ('0', '1')),
+  yaml_key TEXT NOT NULL UNIQUE CHECK (yaml_key GLOB '[a-z]*' AND yaml_key NOT GLOB '*[^a-z0-9_]*')
 );
 CREATE UNIQUE INDEX one_default ON sets (is_default) WHERE is_default = '1';
-
-CREATE TABLE set_tools (
-  set_id TEXT NOT NULL REFERENCES sets (id),
-  tool TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('member', 'reference')),
-  review_url TEXT CHECK (review_url LIKE 'https://%'),
-  PRIMARY KEY (set_id, tool)
-);
 
 CREATE TABLE set_chapters (
   set_id TEXT NOT NULL REFERENCES sets (id),
@@ -99,7 +93,26 @@ CREATE TABLE set_chapters (
 CREATE TABLE set_features (
   set_id TEXT NOT NULL REFERENCES sets (id),
   tool TEXT,
-  feature TEXT NOT NULL REFERENCES features (id),
-  FOREIGN KEY (set_id, tool) REFERENCES set_tools (set_id, tool)
+  feature TEXT NOT NULL REFERENCES features (id)  -- tool membership checked against tools/*.yaml
 );
 CREATE UNIQUE INDEX feature_scope ON set_features (set_id, feature, COALESCE(tool, ''));
+
+-- Books describe the origin of the standards. Sets still select chapters independently.
+CREATE TABLE books (
+  id TEXT PRIMARY KEY NOT NULL CHECK (id GLOB '[a-z]*' AND id NOT GLOB '*[^a-z0-9_]*'),
+  title TEXT NOT NULL,
+  authors TEXT NOT NULL,
+  url TEXT NOT NULL,
+  revision TEXT NOT NULL,
+  licence TEXT NOT NULL,
+  citation TEXT NOT NULL
+);
+
+CREATE TABLE chapter_books (
+  chapter TEXT PRIMARY KEY NOT NULL REFERENCES chapters (id),
+  book_id TEXT NOT NULL REFERENCES books (id),
+  relationship TEXT NOT NULL CHECK (relationship IN ('original', 'adapted')),
+  attribution TEXT NOT NULL,
+  note TEXT NOT NULL,
+  chapter_url TEXT
+);

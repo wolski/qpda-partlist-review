@@ -17,7 +17,7 @@ from qpda_partlist_review.workflow import (
     local_label_pattern,
     review_targets,
     run_args,
-    tool_ids,
+    pending_profiles,
 )
 
 configfile: "config/review-grid.yaml"
@@ -53,7 +53,7 @@ rule primary_reviews:
 
 REVIEWS = lambda wc: review_targets(ROOT, config)
 CHECKS = lambda wc: adversary_targets(ROOT, config)
-PROFILES = expand("tools/{tool}.profile.json", tool=tool_ids(ROOT, config))
+PROFILES = lambda wc: expand("tools/{tool}.profile.json", tool=pending_profiles(ROOT, config))
 
 
 rule selected_review:

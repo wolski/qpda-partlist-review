@@ -17,6 +17,7 @@ from qpda_partlist_review import cli
 from qpda_partlist_review.bundle import build_viewer
 from qpda_partlist_review.cli import main
 from qpda_partlist_review.deploy import install_viewer, seed_results
+from qpda_partlist_review.sets import load_registry
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, REPO_ROOT, replace_in
 
 
@@ -120,11 +121,10 @@ def test_bulk_selection_limits_tools_runs_and_components(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with (repo / "config/sets.tsv").open("a", encoding="utf-8") as table:
-        table.write("docs\tDocs\tDocs?\t0\n")
+        table.write("docs\tDocs\tDocs?\t0\tdocs\n")
     with (repo / "config/set_chapters.tsv").open("a", encoding="utf-8") as table:
         table.write("docs\tgeneral\n")
-    with (repo / "config/set_tools.tsv").open("a", encoding="utf-8") as table:
-        table.write("docs\talpha\tmember\t\n")
+    replace_in(repo / "tools/alpha.yaml", "sets:\n", "sets:\n  docs: {chapters: {general: {}}}\n")
     replace_in(
         repo / "tools/alpha.yaml", "  - name: alphaapp", "  - name: alphaapp\n    sections: [QP1]"
     )
@@ -488,15 +488,10 @@ def _gemini(root: Path, *options: str) -> int:
     return main(["--root", str(root), "gemini", "--set", "data_import", *options])
 
 
-@pytest.mark.parametrize(
-    ("name", "summary"),
-    [
-        ("qpda", "58 reviews on 8 tools"),
-        ("data_import", "15 reviews on 5 tools"),
-        ("ropensci_stats", "97 reviews on 27 tools"),
-    ],
-)
-def test_gemini_preview(name: str, summary: str, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize("name", ["qpda", "data_import", "ropensci_stats"])
+def test_gemini_preview(name: str, capsys: pytest.CaptureFixture[str]) -> None:
+    group = next(g for g in load_registry(REPO_ROOT).sets if g.id == name)
+    summary = f"{len(group.pairs())} reviews on {len(group.members)} tools"
     assert main(["--root", str(REPO_ROOT), "gemini", "--set", name, "--dry-run"]) == 0
     assert capsys.readouterr().out.strip().endswith(summary)
 
@@ -610,9 +605,13 @@ def test_invalid_gemini_settings_in_preview(
 @pytest.fixture
 def separate(repo: Path, verified: None) -> Path:
     """Two sets reuse alpha but hold different reviews in their own rounds."""
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "sets:\n",
+        "sets:\n  second: {chapters: {proteomics_downstream_analysis: {}}}\n",
+    )
     for table, row in (
-        ("sets", "second\tSecond\tSecond?\t0"),
-        ("set_tools", "second\talpha\tmember\t"),
+        ("sets", "second\tSecond\tSecond?\t0\tsecond"),
         ("set_chapters", "second\tqp"),
     ):
         with (repo / f"config/{table}.tsv").open("a", encoding="utf-8") as stream:

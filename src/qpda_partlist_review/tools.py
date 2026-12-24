@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
+
+import yaml
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import (
+    field,
     integer,
     mapping,
     mappings,
     one_of,
-    read_yaml,
     text,
     texts,
     unique,
@@ -19,7 +22,9 @@ from qpda_partlist_review.fields import (
 from qpda_partlist_review.partlist import Partlist, Run, load_partlist
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
     from pathlib import Path
+    from typing import Any
 
 TOOLS_DIR = "tools"
 """Folder of the tool entries, relative to the repository root."""
@@ -27,7 +32,7 @@ TOOLS_DIR = "tools"
 ARCHIVED_TOOLS_DIR = f"{TOOLS_DIR}/archived"
 """Tool entries kept for provenance after removal from the review grid."""
 
-TOOL_SCHEMA = 2
+TOOL_SCHEMA = 3
 """Tool entry schema: chapters, excluded sections and component sections."""
 
 REQUIRED_CHAPTER = "general"
@@ -48,6 +53,24 @@ class Component:
 
 
 @dataclass(frozen=True)
+class ChapterScope:
+    """The sections omitted from scoring within one chapter of one set."""
+
+    id: str
+    excluded_sections: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Membership:
+    """A tool's choice of chapters in one set, using stable evidence identifiers."""
+
+    id: str
+    role: str
+    review_url: str | None
+    chapters: tuple[ChapterScope, ...]
+
+
+@dataclass(frozen=True)
 class ToolEntry:
     """The configured repositories, chapters, excluded sections and papers for a tool."""
 
@@ -55,10 +78,12 @@ class ToolEntry:
     title: str
     components: tuple[Component, ...]
     papers: tuple[str, ...]
-    chapters: tuple[str, ...]
-    """The chapters the tool is reviewed in; ``general`` is always one."""
-    excluded_sections: tuple[str, ...] = ()
-    """Sections the tool leaves out: still reviewed, but left out of its scores."""
+    sets: tuple[Membership, ...]
+
+    @property
+    def chapters(self) -> tuple[str, ...]:
+        """Union used only for component checks and tool-wide run selection."""
+        return tuple(dict.fromkeys(c.id for group in self.sets for c in group.chapters))
 
     def runs(self, partlist: Partlist) -> tuple[Run, ...]:
         """Return the runs of the tool's chapters, in table order."""
@@ -82,6 +107,106 @@ def tool_ids(root: Path) -> list[str]:
     return sorted(path.stem for path in (root / TOOLS_DIR).glob("*.yaml"))
 
 
+class _ToolLoader(yaml.SafeLoader):
+    """Reject duplicate keys before a membership or pin can be overwritten."""
+
+    @override
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Hashable, Any]:
+        result = super().construct_mapping(node, deep)
+        if len(result) != len(node.value):
+            msg = f"duplicate key in mapping at {node.start_mark}"
+            raise yaml.YAMLError(msg)
+        return result
+
+
+def _read(path: Path, where: str) -> dict[str, object]:
+    try:
+        loader = _ToolLoader(path.read_text(encoding="utf-8"))
+        try:
+            data = loader.get_single_data()
+        finally:
+            loader.dispose()
+    except FileNotFoundError as error:
+        msg = f"{where}: file not found"
+        raise QpdaError(msg) from error
+    except yaml.YAMLError as error:
+        msg = f"{where}: invalid YAML: {error}"
+        raise QpdaError(msg) from error
+    return mapping(data, where)
+
+
+def _check_keys(data: dict[str, object], where: str, *allowed: str) -> None:
+    for key, value in data.items():
+        if key not in allowed:
+            msg = f"{where}.{key}: unknown field, expected one of {', '.join(allowed)}"
+            raise QpdaError(msg)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            msg = f"{where}.{key}: value must not be blank"
+            raise QpdaError(msg)
+
+
+def _scope(book: Partlist, chapter: str, value: object, where: str) -> ChapterScope:
+    settings = mapping(value, where)
+    _check_keys(settings, where, "excluded_sections")
+    path = f"{where}.excluded_sections"
+    excluded = texts(settings, "excluded_sections", where, optional=True)
+    if "excluded_sections" in settings and not excluded:
+        msg = f"{path}: expected at least one section id"
+        raise QpdaError(msg)
+    unique(list(excluded), "section", path)
+    parents = {s.id: s.chapter for s in book.sections()}
+    for section in excluded:
+        one_of(section, tuple(parents), path)
+        if parents[section] != chapter:
+            keys = {row[0]: row[-1] for t in book.tables if t.name == "chapters" for row in t.rows}
+            msg = f"{path}: {section} belongs to {keys[parents[section]]}"
+            raise QpdaError(msg)
+    return ChapterScope(chapter, excluded)
+
+
+def _membership(book: Partlist, sid: str, value: object, where: str) -> Membership:
+    data = mapping(value, where)
+    _check_keys(data, where, "role", "review_url", "chapters")
+    role = text(data, "role", where) if "role" in data else "member"
+    one_of(role, ("member", "reference"), f"{where}.role")
+    url = text(data, "review_url", where) if "review_url" in data else None
+    if url and not re.fullmatch(r"https://[^/\s]+(?:/\S*)?", url):
+        msg = f"{where}.review_url: expected an HTTPS link"
+        raise QpdaError(msg)
+    tables = {t.name: t.rows for t in book.tables}
+    keys = {row[0]: row[-1] for row in tables["chapters"]}
+    allowed = {keys[c]: c for group, c in tables["set_chapters"] if group == sid}
+    chapters = mapping(field(data, "chapters", where), f"{where}.chapters")
+    if not chapters:
+        msg = f"{where}.chapters: choose at least one chapter"
+        raise QpdaError(msg)
+    _check_keys(chapters, f"{where}.chapters", *allowed)
+    scopes = tuple(
+        _scope(book, c, chapters[key], f"{where}.chapters.{key}")
+        for key, c in allowed.items()
+        if key in chapters
+    )
+    return Membership(sid, role, url, scopes)
+
+
+def _memberships(book: Partlist, data: dict[str, object], where: str) -> tuple[Membership, ...]:
+    groups = mapping(field(data, "sets", where), f"{where}.sets")
+    allowed = {row[-1]: row[0] for t in book.tables if t.name == "sets" for row in t.rows}
+    if not groups:
+        msg = f"{where}.sets: choose at least one set"
+        raise QpdaError(msg)
+    _check_keys(groups, f"{where}.sets", *allowed)
+    return tuple(
+        _membership(book, allowed[key], value, f"{where}.sets.{key}")
+        for key, value in groups.items()
+    )
+
+
+def _paper(item: dict[str, object], label: str) -> str:
+    _check_keys(item, label, "doi")
+    return text(item, "doi", label)
+
+
 def load_tool(root: Path, tool_id: str, *, book: Partlist | None = None) -> ToolEntry:
     """Read and validate a tool entry.
 
@@ -100,10 +225,12 @@ def load_tool(root: Path, tool_id: str, *, book: Partlist | None = None) -> Tool
     """
     path = tool_path(root, tool_id)
     where = f"{TOOLS_DIR}/{path.name}"
-    data = mapping(read_yaml(path), where)
+    data = _read(path, where)
     if integer(data, "schema", where) != TOOL_SCHEMA:
         msg = f"{where}: unsupported schema {data['schema']!r}; expected {TOOL_SCHEMA}"
         raise QpdaError(msg)
+    _check_keys(data, where, "schema", "tool", "title", "components", "papers", "sets")
+    partlist = book or load_partlist(root)
     entry = ToolEntry(
         tool=text(data, "tool", where),
         title=text(data, "title", where),
@@ -111,12 +238,13 @@ def load_tool(root: Path, tool_id: str, *, book: Partlist | None = None) -> Tool
             _component(item, label) for item, label in mappings(data, "components", where)
         ),
         papers=tuple(
-            text(item, "doi", label)
-            for item, label in mappings(data, "papers", where, optional=True)
+            _paper(item, label) for item, label in mappings(data, "papers", where, optional=True)
         ),
-        chapters=texts(data, "chapters", where),
-        excluded_sections=texts(data, "excluded_sections", where, optional=True),
+        sets=_memberships(partlist, data, where),
     )
+    if not re.fullmatch("[a-z0-9_]+", entry.tool):
+        msg = f"{where}.tool: expected a lowercase identifier"
+        raise QpdaError(msg)
     if entry.tool != tool_id:
         msg = f"{where}: tool is {entry.tool!r}, but the file name says {tool_id!r}"
         raise QpdaError(msg)
@@ -124,12 +252,9 @@ def load_tool(root: Path, tool_id: str, *, book: Partlist | None = None) -> Tool
         msg = f"{where}.components: expected at least one repository"
         raise QpdaError(msg)
     unique([component.name for component in entry.components], "component", where)
-    partlist = book or load_partlist(root)
-    unique(list(entry.chapters), "chapter", f"{where}.chapters")
-    for chapter in entry.chapters:
-        one_of(chapter, tuple(c.id for c in partlist.chapters), f"{where}.chapters")
+    unique(list(entry.papers), "paper", where)
     if REQUIRED_CHAPTER not in entry.chapters:
-        msg = f"{where}.chapters: must include {REQUIRED_CHAPTER!r}"
+        msg = f"{where}.sets: must include {REQUIRED_CHAPTER!r} in at least one set"
         raise QpdaError(msg)
     own_sections = tuple(
         section.id
@@ -137,9 +262,6 @@ def load_tool(root: Path, tool_id: str, *, book: Partlist | None = None) -> Tool
         if chapter.id in entry.chapters
         for section in chapter.sections
     )
-    unique(list(entry.excluded_sections), "section", f"{where}.excluded_sections")
-    for section in entry.excluded_sections:
-        one_of(section, own_sections, f"{where}.excluded_sections")
     for component in entry.components:
         for section in component.sections or ():
             one_of(section, own_sections, f"{where}: component {component.name!r} sections")
@@ -151,6 +273,7 @@ def load_tool(root: Path, tool_id: str, *, book: Partlist | None = None) -> Tool
 
 
 def _component(data: dict[str, object], where: str) -> Component:
+    _check_keys(data, where, "name", "repository", "version", "licence", "language", "sections")
     sections = None
     if "sections" in data:
         sections = texts(data, "sections", where)

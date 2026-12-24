@@ -1,8 +1,16 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: alphapepttools
 title: AlphaPeptTools
-chapters: [general, eda, regression, unsupervised, qp, sp]
-excluded_sections: [QP4, QP10]
+sets:
+  quantitative_proteomics:
+    chapters:
+      general: {}
+      exploratory_data_analysis: {}
+      regression: {}
+      unsupervised_learning: {}
+      proteomics_downstream_analysis:
+        excluded_sections: [QP4, QP10]
 components:
   - name: alphapepttools
     repository: https://github.com/MannLabs/alphapepttools

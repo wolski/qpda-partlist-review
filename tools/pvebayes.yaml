@@ -1,7 +1,14 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: pvebayes
 title: pvEBayes
-chapters: [general, sp]
+sets:
+  ropensci_statistical_software:
+    role: reference
+    review_url: https://github.com/ropensci/software-review/issues/760
+    chapters:
+      general: {}
+      software_packaging: {}
 components:
   - name: pvebayes
     repository: https://github.com/ropensci/pvEBayes

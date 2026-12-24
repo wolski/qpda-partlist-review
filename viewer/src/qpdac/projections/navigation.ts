@@ -4,43 +4,55 @@ import { presentation } from '../directory.js'
 import type { Directory, Label } from '../directory.js'
 import { toolList } from './tools.js'
 
-export interface Tab { label: string; route: Route }
+export interface Tab { label: string; route: Route; current?: boolean; result?: boolean }
+interface Subnav { label: string; tabs: Tab[] }
 
 interface ComparisonTab { set: Label; label: string; href: string; current: boolean }
 
-/** Open a set's Overview from Home and keep the current view when switching sets. */
+/** A release can supply content to a global page without selecting its comparison tab. */
+export function isSiteView (route: Route): boolean {
+  return ['home', 'editor', 'chapters', 'downloads'].includes(route.view)
+}
+
+/** Enter a comparison at its Summary, or keep the current view when switching sets. */
 export function comparisonTabs (data: Directory, route: Route): ComparisonTab[] {
-  const destination: Route = route.view === 'home' ? { view: 'overview', model: null } : route
+  const global = isSiteView(route)
+  const destination: Route = global ? { view: 'overview', model: null } : route
   return data.sets.map(set => ({
     set,
     label: presentation.get(set.id)?.label ?? set.title,
     href: routeHash(destination, set.id),
-    current: route.view !== 'home' && set.id === data.comparison.id
+    current: !global && set.id === data.comparison.id
   }))
 }
 
 /** Group existing destinations without changing bookmarked addresses. */
-export function navigation (data: Export, route: Route): { primary: Tab[]; configuration: Tab[] } {
+export function navigation (data: Export, route: Route): { primary: Tab[]; subnav: Subnav | null } {
   const chapter = data.chapters[0]?.id ?? ''
-  const chapters: Tab = { label: 'Chapters', route: { view: 'chapters', chapter, line: null } }
+  const summary: Route = route.view === 'overview' ? route : { view: 'overview', model: null }
+  const overview: Tab[] = [
+    { label: 'Summary', route: summary },
+    { label: 'Repositories', route: { view: 'repositories' } }
+  ]
   const configuration: Tab[] = [
-    chapters,
     { label: 'Tool configurations', route: { view: 'tools', tool: toolList(data)[0]?.id ?? '' } },
     { label: 'Prompts', route: { view: 'prompts', run: data.runs[0]?.id ?? '', tool: null, model: null } },
     { label: 'Tables', route: { view: 'tables', table: data.tables[0]?.id ?? '' } },
     { label: 'Disagreements', route: { view: 'disagreements' } }
   ]
-  const active = configuration.some(tab => tab.route.view === route.view)
+  const inOverview = overview.some(tab => tab.route.view === route.view)
+  const inConfiguration = configuration.some(tab => tab.route.view === route.view)
+  let subnav: Subnav | null = null
+  if (inOverview) subnav = { label: 'Overview', tabs: overview }
+  if (inConfiguration) subnav = { label: 'Configuration', tabs: configuration }
   return {
     primary: [
-      { label: 'Overview', route: { view: 'overview', model: null } },
-      { label: 'Repositories', route: { view: 'repositories' } },
-      { label: 'Comparison', route: { view: 'comparison', chapter, section: null, tool: null } },
-      { label: 'Features', route: { view: 'catalog', mode: 'matrix', term: null } },
+      { label: 'Overview', route: summary, current: inOverview, result: true },
+      { label: 'Comparison', route: { view: 'comparison', chapter, section: null, tool: null }, result: true },
+      { label: 'Features', route: { view: 'catalog', mode: 'matrix', term: null }, result: true },
       { label: 'Reviews', route: { view: 'reviews' } },
-      { label: 'Downloads', route: { view: 'downloads' } },
-      { label: 'Configuration', route: active ? route : chapters.route }
+      { label: 'Configuration', route: inConfiguration ? route : configuration[0].route }
     ],
-    configuration: active ? configuration : []
+    subnav
   }
 }

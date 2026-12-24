@@ -1,8 +1,17 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: proteobridge
 title: ProteoBridge
-chapters: [general, qp, sp]
-excluded_sections: [QP3, QP4, QP6, QP7]
+sets:
+  quantitative_proteomics:
+    chapters:
+      general: {}
+      proteomics_downstream_analysis:
+        excluded_sections: [QP3, QP4, QP6, QP7]
+  data_import:
+    chapters:
+      software_packaging: {}
+      general: {}
 components:
   - name: apb2
     repository: https://github.com/anndata-omics-bridge/apb2

@@ -1,7 +1,14 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: dapar
 title: DAPAR + ProStaR
-chapters: [general, eda, unsupervised, qp, sp]
+sets:
+  quantitative_proteomics:
+    chapters:
+      general: {}
+      exploratory_data_analysis: {}
+      unsupervised_learning: {}
+      proteomics_downstream_analysis: {}
 components:
   - name: DAPAR
     repository: https://github.com/bioc/DAPAR

@@ -1,7 +1,14 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: plater
 title: plater
-chapters: [general, sp]
+sets:
+  data_import:
+    role: reference
+    review_url: https://github.com/ropensci/software-review/issues/60
+    chapters:
+      software_packaging: {}
+      general: {}
 components:
   - name: plater
     repository: https://github.com/ropensci/plater

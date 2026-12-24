@@ -70,6 +70,8 @@ export function sourceText (chapters: Array<Pick<Chapter, 'location' | 'text'>>,
 /** The HTML of a chapter document whose path is `config/standards/<name>.md`. */
 export function chapterHtml (text: string, repository: string, commit: string | null): string {
   const source = text
+    // The viewer already supplies a line anchor for each bookdown heading.
+    .replace(/^(#{2,3} .+?) +\{#[\w.-]+\}$/gm, '$1')
     // Pandoc spans such as [**G1.3**]{#G1_3}: the line ids replace their anchors.
     .replace(/\[\*\*([^*\]]+)\*\*\]\{#[^}]+\}/g, '**$1**')
     // Links relative to config/standards/, e.g. ../../standards/general.md#L199.

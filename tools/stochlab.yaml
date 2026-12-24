@@ -1,7 +1,15 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: stochlab
 title: stochLAB
-chapters: [general, eda, sp]
+sets:
+  ropensci_statistical_software:
+    role: reference
+    review_url: https://github.com/ropensci/software-review/issues/551
+    chapters:
+      general: {}
+      exploratory_data_analysis: {}
+      software_packaging: {}
 components:
   - name: stochlab
     repository: https://github.com/MarineScotlandScience/stochLAB

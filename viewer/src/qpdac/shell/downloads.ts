@@ -1,8 +1,10 @@
 import { html, nothing, until } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
-import { downloadGroups, releaseFilename } from '../links.js'
+import { downloadGroups, localReleases, releaseFilename } from '../links.js'
 import type { DownloadGroup } from '../links.js'
-import type { ScopedExport } from '../types.js'
+import { presentation } from '../directory.js'
+import type { Directory } from '../directory.js'
+import { routeHash } from '../routes.js'
 
 interface Release {
   release: number
@@ -107,14 +109,26 @@ function comparisonDownloads (set: DownloadGroup): TemplateResult {
     html`<p>Could not load releases. <a href=${set.folder}>Browse the ${set.title} archives</a>.</p>`)
   return html`
     <section>
-      <h2 id="releases-${set.id}">${set.title} <code>${set.id}</code></h2>
+      <h2 id="releases-${set.id}">${presentation.get(set.id)?.label ?? set.title}</h2>
       ${until(releases, 'Loading releases…')}
     </section>
   `
 }
 
 /** Each comparison has its own release numbers. A missing index only affects its own table. */
-export function downloadsView (data: ScopedExport): TemplateResult {
+export function downloadsView (data: Directory, local: boolean): TemplateResult {
+  if (local) return html`<section class="downloads">
+    <h2>Loaded releases</h2>
+    <p>Open a comparison or save its data as JSON. <a href="/releases/">Browse all local releases</a> to choose another version.</p>
+    <ul>${localReleases(data).map(set => {
+      const title = presentation.get(set.id)?.label ?? set.title
+      return html`<li>
+        <a href=${routeHash({ view: 'overview', model: null }, set.id)}>${title}</a>
+        ${set.release ? html` · Release ${set.release}` : nothing}
+        · <a href=${set.folder + 'data/qpdac.json'} download=${set.id + '.json'} aria-label=${'JSON for ' + title}>JSON</a>
+      </li>`
+    })}</ul>
+  </section>`
   return html`
     <div class="downloads">
       ${downloadGroups(data).map(comparisonDownloads)}

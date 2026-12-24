@@ -1,7 +1,15 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: prolfqua_r
 title: prolfqua
-chapters: [general, eda, regression, sp]
+sets:
+  ropensci_statistical_software:
+    review_url: https://github.com/ropensci/software-review/issues/833
+    chapters:
+      general: {}
+      exploratory_data_analysis: {}
+      regression: {}
+      software_packaging: {}
 components:
   - name: prolfqua
     repository: https://github.com/fgcz/prolfqua

@@ -13,7 +13,7 @@ test('reopening a set revalidates its export at the same URL', async t => {
   t.mock.method(globalThis, 'fetch', async (path, options) => {
     assert.equal(path, url)
     assert.equal(options.cache, 'no-cache')
-    return Response.json({ format: EXPORT_FORMAT, reviews: Array(count).fill({}) })
+    return Response.json({ ...DATA, format: EXPORT_FORMAT, reviews: Array(count).fill({}) })
   })
   assert.equal((await loadExport(url)).reviews.length, 174)
   count = 232
@@ -74,7 +74,9 @@ test('links preserve set, model and member and fall back within the destination 
     { view: 'comparison', chapter: 'qp', section: null, tool: null })
   assert.equal(scopedRoute(data, { view: 'prompts', run: 'general_docs' }).run, 'normalisation')
   assert.equal(scopedRoute(data, { view: 'tools', tool: 'gamma' }).tool, 'beta')
-  assert.equal(scopedRoute(data, { view: 'chapters', chapter: 'general', line: 3 }).line, null)
+  const reference = { view: 'chapters', chapter: 'general', line: 3 }
+  assert.deepEqual(scopedRoute(data, reference), reference)
+  assert.deepEqual(scopedRoute(data, { ...reference, chapter: 'unknown' }), { view: 'chapters', chapter: 'qp', line: null })
 })
 
 test('links to reasons only expand a standard in the selected section and set', () => {

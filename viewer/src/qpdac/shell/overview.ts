@@ -19,19 +19,6 @@ function score (cell: Cell, href: string, coverage?: Coverage, total = false): T
   }
 }
 
-// Keep existing releases readable without changing the exported data or other views.
-const chapterNames = new Map<string, [string, string]>([
-  ['eda', ['EDA', 'Exploratory Data Analysis']],
-  ['unsupervised', ['Unsupervised', 'Unsupervised Learning']],
-  ['qp', ['QP', 'Quantitative Proteomics']],
-  ['sp', ['SP', 'Software Packaging']]
-])
-
-function heading (id: string, label: string): string {
-  const names = chapterNames.get(id)
-  return names && label === names[0] ? names[1] : label
-}
-
 function standardCount (count: number): string {
   return `${count.toLocaleString('en')} ${count === 1 ? 'standard' : 'standards'}`
 }
@@ -95,8 +82,11 @@ export function overviewView (data: ScopedExport, model: string | null, member?:
                 <small>Across applicable chapters</small></th>
               ${map.columns.map(column => html`<th scope="col">
                 <a class="chapter-label" href=${routeHash({ view: 'comparison', chapter: column.chapter, section: null, tool: null })}
-                  title=${`Sections: ${column.sections.join(' · ')}`}>${heading(column.chapter, column.label)}</a>
-                <small>${column.source} · ${standardCount(column.standards)}</small></th>`)}
+                  title=${`Sections: ${column.sections.join(' · ')}`}>${column.label}</a>
+                <small>${column.book
+                  ? html`<a class="book-link" href=${routeHash({ view: 'chapters', chapter: column.chapter, line: null })}
+                      title=${column.book.title}>${column.book.attribution}</a>`
+                  : column.source + ' · '}${standardCount(column.standards)}</small></th>`)}
               ${model === null ? html`<th scope="col">Cited by</th>` : nothing}
             </tr>
           </thead>
@@ -118,6 +108,9 @@ export function overviewView (data: ScopedExport, model: string | null, member?:
           </tbody>
         </table>
       </div>
+      ${map.columns.some(column => column.book?.suppliedByViewer)
+        ? html`<p class="book-origin">The viewer supplied book citations for chapters whose text matches this archive.</p>`
+        : nothing}
       ${references(data, model, member)}
       ${data.issues.length ? html`<details class="note"><summary>${data.issues.length} excluded review records</summary>
         <ul>${data.issues.map(issue => html`<li><code>${issue.path}</code> — ${issue.reason}</li>`)}</ul>

@@ -83,6 +83,7 @@ const DISAGREEMENT_COLUMNS: ColumnDefinition[] = [
     title: 'Chapter',
     field: 'chapter',
     ...listFilter,
+    minWidth: 200,
     formatter: 'link',
     formatterParams: { url: (cell: CellComponent) => routeHash({ view: 'comparison', chapter: String(cell.getRow().getData().chapterId), section: null, tool: null }) }
   },

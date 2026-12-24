@@ -11,7 +11,7 @@ import { scopeExport, scopedRoute } from './projections/sets.js'
 import { parseRoute, routeHash, setFromHash } from './routes.js'
 import { selectedSet, viewerSource } from './directory.js'
 import { selectLinks } from './links.js'
-import type { Export, Route, ScopedExport } from './types.js'
+import type { FullExport, Route, ScopedExport } from './types.js'
 import './shell/qpdac-app.js'
 import '../shared/attribution.js'
 
@@ -22,12 +22,12 @@ async function main (): Promise<void> {
   if (!app) throw new Error('QPDAC viewer shell is missing')
   try {
     const { directory, defaultHash } = await viewerSource(app.dataset, location.search)
-    let cached: { url: string; full: Export } | null = null
+    let cached: { url: string; full: FullExport } | null = null
     let navigation = 0
     let table: { key: string; host: HTMLElement; table: Tabulator } | null = null
 
     // The table a route shows: its host key and how to build it; null for views without one.
-    const tableFor = (route: Route, full: Export, data: ScopedExport): { key: string; build: (host: HTMLElement) => Promise<Tabulator> } | null => {
+    const tableFor = (route: Route, full: FullExport, data: ScopedExport): { key: string; build: (host: HTMLElement) => Promise<Tabulator> } | null => {
       if (route.view === 'reviews') return { key: 'reviews', build: async host => await mountReviews(host, reviewRows(data)) }
       if (route.view === 'disagreements') {
         return { key: 'disagreements', build: async host => await mountDisagreements(host, disagreementRows(data)) }
@@ -37,7 +37,7 @@ async function main (): Promise<void> {
       return config ? { key: `table-${config.id}`, build: async host => await mountConfigTable(host, config, full.chapters) } : null
     }
 
-    const mount = async (full: Export, data: ScopedExport, token: number): Promise<void> => {
+    const mount = async (full: FullExport, data: ScopedExport, token: number): Promise<void> => {
       await app.updateComplete
       if (token !== navigation) return
       const wanted = tableFor(app.route, full, data)
@@ -53,22 +53,64 @@ async function main (): Promise<void> {
       if (token === navigation) table = { key: wanted.key, host, table: built }
       else built.destroy()
     }
+    let editor: import('./editor/tool-editor.js').ToolEditor | undefined
+    const getEditor = async () => {
+      const { ToolEditor } = await import('./editor/tool-editor.js')
+      return editor ??= new ToolEditor()
+    }
+    app.addEventListener('edit-tool', async event => {
+      const full = cached?.full
+      const token = navigation
+      if (!full) return
+      const instance = await getEditor()
+      if (token === navigation && instance.copy(full, (event as CustomEvent<string>).detail)) {
+        location.hash = routeHash({ view: 'editor' })
+      }
+    })
     const navigate = async (token: number): Promise<void> => {
       const hash = window.location.hash || defaultHash
       const selected = directory ? selectedSet(directory, hash) : undefined
       const url = exportUrl(selected)
       const before = app.route.view
       app.error = ''
+      const route = parseRoute(hash, { chapter: '', run: '', tool: '', table: '' })
+      if (route.view === 'editor') {
+        table?.table.destroy()
+        table = null
+        const instance = await getEditor()
+        if (token !== navigation) return
+        const sets = directory?.sets ?? cached?.full.sets ?? instance.sets
+        app.directory = { sets, comparison: selected ?? sets[0] }
+        if (directory) selectLinks(directory.sets, selected)
+        // Resolve IDs only for a new submission. A new YAML file never requires rebuilding the viewer.
+        instance.knownIds = async () => {
+          const release = cached?.full ?? await loadExport(url, selected)
+          return release.tools.map(t => t.id)
+        }
+        app.editor = instance
+        app.route = route
+        if (hash !== '#/editor') history.replaceState(null, '', routeHash(route))
+        await app.updateComplete
+        await instance.updateComplete
+        if (token !== navigation) return
+        if (route.section) instance.reveal(route.section)
+        else if (before !== 'editor') window.scrollTo(0, 0)
+        return
+      }
+      if (!directory) app.directory = null
       if (selected && directory) {
         app.directory = { sets: directory.sets, comparison: selected }
         selectLinks(directory.sets, selected)
-        const route = parseRoute(hash, { chapter: '', run: '', tool: '', table: '' })
-        if (route.view === 'home' || cached?.url !== url) {
+        const catalogueOnly = route.view === 'home' || route.view === 'downloads'
+        if (catalogueOnly || cached?.url !== url) {
           table?.table.destroy()
           table = null
           app.data = null
           app.route = route
-          if (route.view === 'home') return
+          if (catalogueOnly) {
+            if (before !== route.view) window.scrollTo(0, 0)
+            return
+          }
         }
       }
       const full = cached?.url === url ? cached.full : await loadExport(url, selected)

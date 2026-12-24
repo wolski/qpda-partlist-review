@@ -39,9 +39,10 @@ def test_load_partlist_reads_chapters_runs_and_features(repo: Path) -> None:
         "features",
         "feature_terms",
         "sets",
-        "set_tools",
         "set_chapters",
         "set_features",
+        "books",
+        "chapter_books",
     ]
 
 
@@ -121,6 +122,34 @@ def test_invalid_feature_class_is_rejected(
     [
         ("sources.yaml", "schema: 4", "schema: 3", "unsupported schema 3"),
         ("sources.yaml", "schema: 4", "schema: one", "expected an integer"),
+        ("books.tsv", "https://example.org/book", "http://example.org", "books.tsv:2: url"),
+        ("books.tsv", "CC0-1.0", "MIT", "books.tsv:2: rOpenSci revision and licence"),
+        ("books.tsv", "methodmark", "ropensci", "books.tsv:3: UNIQUE constraint failed"),
+        (
+            "chapter_books.tsv",
+            "https://example.org/book/general",
+            "javascript:alert(1)",
+            "chapter_books.tsv:2: chapter_url",
+        ),
+        (
+            "chapter_books.tsv",
+            "qp\tmethodmark",
+            "general\tmethodmark",
+            "chapter_books.tsv:3: UNIQUE constraint failed",
+        ),
+        (
+            "chapter_books.tsv",
+            "methodmark",
+            "unknown",
+            "chapter_books.tsv:3: book_id 'unknown' is not in books",
+        ),
+        (
+            "chapter_books.tsv",
+            "qp\t",
+            "unknown\t",
+            "chapter_books.tsv:3: chapter 'unknown' is not in chapters",
+        ),
+        ("chapter_books.tsv", "original", "copy", "chapter_books.tsv:3: CHECK constraint failed"),
         (
             "chapters.tsv",
             "qp\tQPDA",
@@ -216,6 +245,15 @@ def test_invalid_partlist_is_rejected(
 ) -> None:
     replace_in(repo / "config" / file, old, new)
     with pytest.raises(QpdaError, match=message):
+        load_partlist(repo)
+
+
+def test_chapter_requires_a_book_but_the_chapter_link_is_optional(repo: Path) -> None:
+    path = repo / "config/chapter_books.tsv"
+    replace_in(path, "https://example.org/local/qp", "")
+    load_partlist(repo)
+    path.write_text("\n".join(path.read_text(encoding="utf-8").splitlines()[:-1]), encoding="utf-8")
+    with pytest.raises(QpdaError, match=r"chapters\.tsv:3: chapter 'qp' has no entry"):
         load_partlist(repo)
 
 

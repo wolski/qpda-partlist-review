@@ -67,14 +67,17 @@ def test_snapshot_holds_the_compared_tools_reviews_and_the_export(
     assert {
         "reviews/round.json",
         "config/sets.tsv",
-        "config/set_tools.tsv",
+        "config/chapters.tsv",
         "config/set_chapters.tsv",
+        "config/books.tsv",
+        "config/chapter_books.tsv",
     } <= names
     assert not any(name.endswith("private.txt") for name in names)
     assert export["sets"][0]["id"] == "qpda"
     assert not any(name.startswith("reviews/gamma/") for name in names)
     assert export["build"]["generated"] == "2026-12-10T17:00:00Z"
     assert "# QPDAC review round 2026-12-10" in readme
+    assert "config/chapter_books.tsv" in readme
     assert "- Tools: alpha, beta" in readme
     assert "CC-BY 4.0" in readme
 

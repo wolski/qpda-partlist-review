@@ -1,7 +1,12 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: apb2
 title: APB2
-chapters: [general, sp]
+sets:
+  data_import:
+    chapters:
+      software_packaging: {}
+      general: {}
 components:
   - name: apb2
     repository: https://github.com/anndata-omics-bridge/apb2

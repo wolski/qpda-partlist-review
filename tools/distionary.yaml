@@ -1,7 +1,14 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: distionary
 title: distionary
-chapters: [general, sp]
+sets:
+  ropensci_statistical_software:
+    role: reference
+    review_url: https://github.com/ropensci/software-review/issues/688
+    chapters:
+      general: {}
+      software_packaging: {}
 components:
   - name: distionary
     repository: https://github.com/probaverse/distionary

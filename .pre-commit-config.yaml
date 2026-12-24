@@ -35,6 +35,14 @@ repos:
         pass_filenames: false
         stages: [pre-commit]
 
+      - id: tool-schema
+        name: tool schema and editor registry
+        entry: uv run --frozen python scripts/tool_schema.py --check
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-commit]
+
       - id: docs-links
         name: docs links and navigation
         entry: uv run --frozen python scripts/check_docs_links.py

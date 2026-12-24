@@ -19,6 +19,12 @@ export function selectLinks (sets: PublishedSet[], selected?: PublishedSet): voi
 
 export type DownloadGroup = Pick<ComparisonSet, 'id' | 'title'> & { folder: string }
 
+/** A numbered local viewer mounts its pinned archive at the same relative path as Home. */
+export function localReleases (data: Directory) {
+  if (published.length) return published
+  return [{ ...data.comparison, folder: '', release: null }]
+}
+
 export function downloadGroups (data: Directory, sets = published): DownloadGroup[] {
   const { id, title } = data.comparison
   if (!sets.length) return [{ id, title, folder: 'rounds/' }]

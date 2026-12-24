@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from qpda_partlist_review.profile import ComponentProfile, ToolProfile
     from qpda_partlist_review.sets import ComparisonSet
 
-EXPORT_FORMAT = 11
+EXPORT_FORMAT = 12
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -227,8 +227,6 @@ def _tool(root: Path, entry: ToolEntry, profile: ToolProfile | None) -> Json:
     return {
         "id": entry.tool,
         "title": entry.title,
-        "chapters": list(entry.chapters),
-        "excluded_sections": list(entry.excluded_sections),
         "yaml": tool_path(root, entry.tool).read_text(encoding="utf-8"),
         "profiled_on": profile.measured_on if profile else None,
         "papers": [{"doi": doi, "cited_by": citations.get(doi)} for doi in entry.papers],
@@ -390,7 +388,16 @@ def _comparison_set(comparison: Comparison, group: ComparisonSet) -> Json:
         "is_default": group.is_default,
         "chapters": list(group.chapters),
         "members": [
-            {**asdict(m), "chapters": list(m.chapters), "runs": list(m.runs)} for m in group.members
+            {
+                "tool": m.tool,
+                "role": m.role,
+                "review_url": m.review_url,
+                "chapters": [
+                    {"id": c.id, "excluded_sections": list(c.excluded_sections)} for c in m.scopes
+                ],
+                "runs": list(m.runs),
+            }
+            for m in group.members
         ],
         "coverage": _coverage(comparison, group),
     }
@@ -432,7 +439,7 @@ def _scores(comparison: Comparison, group: ComparisonSet) -> list[Json]:
     """
     section_of = {s.code: s.section for s in comparison.partlist.standards()}
     chapter_of = {run.id: run.chapter.id for run in comparison.partlist.runs}
-    excluded = {entry.tool: set(entry.excluded_sections) for entry in comparison.entries}
+    excluded = {(m.tool, c.id): c.excluded_sections for m in group.members for c in m.scopes}
     counts: dict[tuple[str | None, str, str | None, str | None], Counter[str]] = {}
     pairs = group.pairs()
     for run in comparison.runs:
@@ -442,7 +449,7 @@ def _scores(comparison: Comparison, group: ComparisonSet) -> list[Json]:
         chapter = chapter_of[review.run]
         for verdict in review.verdicts:
             section = section_of[verdict.standard]
-            if section in excluded[review.tool]:
+            if section in excluded[review.tool, chapter]:
                 continue
             for model in (None, run.label):
                 for scope, part in ((None, None), (chapter, None), (chapter, section)):

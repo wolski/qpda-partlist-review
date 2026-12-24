@@ -1,7 +1,9 @@
-schema: 2
+schema: 3
 tool: alpha
 title: Alpha suite
-chapters: [general, qp]
+sets:
+  quantitative_proteomics:
+    chapters: {general: {}, proteomics_downstream_analysis: {}}
 components:
   - name: alphalib
     repository: https://example.org/alpha/alphalib

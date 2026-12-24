@@ -1,7 +1,15 @@
-import type { Export, Review, Route, ScopedExport, Standard, Tool, Verdict } from '../types.js'
+import type { ChapterScope, FullExport, Member, PublishedTool, Review, Route, ScopedExport, Standard, Tool, Verdict } from '../types.js'
+
+/** Group historical tool-wide exclusions under each selected chapter without changing the release. */
+export function chapterScopes (source: FullExport, tool: PublishedTool, member: Member): ChapterScope[] {
+  return member.chapters.map(c => typeof c === 'string'
+    ? { id: c, excluded_sections: (tool.excluded_sections ?? []).filter(id =>
+        source.sections.some(s => s.id === id && s.chapter === c)) }
+    : c)
+}
 
 /** Project one comparison from the shared export. Tables always describe the whole registry. */
-export function scopeExport (source: Export, id: string | null): ScopedExport {
+export function scopeExport (source: FullExport, id: string | null): ScopedExport {
   const comparison = source.sets.find(s => s.id === id) ?? source.sets.find(s => s.is_default)
   if (!comparison) throw new Error('Missing default comparison')
   const chapters = comparison.chapters.flatMap(id => source.chapters.filter(c => c.id === id))
@@ -22,10 +30,12 @@ export function scopeExport (source: Export, id: string | null): ScopedExport {
   const prompts = new Set(reviews.map(r => r.prompt))
   const tools = source.tools.flatMap(tool => {
     const member = members.get(tool.id)
-    return member ? [{ ...tool, chapters: member.chapters, excluded_sections: tool.excluded_sections.filter(s => sectionIds.has(s)) }] : []
+    if (!member) return []
+    const scopes = chapterScopes(source, tool, member)
+    return [{ ...tool, chapters: scopes.map(c => c.id), excluded_sections: scopes.flatMap(c => c.excluded_sections) }]
   })
   return {
-    ...source, comparison, tools, chapters, sections, reviews, catalogSections, featureScope: scope,
+    ...source, full: source, comparison, tools, chapters, sections, reviews, catalogSections, featureScope: scope,
     feature_scans: source.feature_scans?.filter(scan => scan.set_id === comparison.id && members.has(scan.tool)),
     runs: source.runs.filter(r => comparison.members.some(m => m.runs.includes(r.id))),
     standards: sections.flatMap(section => source.standards.filter(s => s.section === section.id)),
@@ -43,7 +53,8 @@ export function scopedRoute (data: ScopedExport, route: Route): Route {
   const chapter = data.chapters[0]?.id ?? ''
   switch (route.view) {
     case 'tools': return tool(route.tool) ? route : { ...route, tool: data.tools[0]?.id ?? '' }
-    case 'chapters': return data.chapters.some(c => c.id === route.chapter) ? route : { ...route, chapter, line: null }
+    // Books covers the entire release, including chapters outside this set's scoring scope.
+    case 'chapters': return data.full.chapters.some(c => c.id === route.chapter) ? route : { ...route, chapter, line: null }
     case 'comparison': {
       const current = data.chapters.find(c => c.id === route.chapter)
       const section = route.section && current?.sections.includes(route.section) ? route.section : null

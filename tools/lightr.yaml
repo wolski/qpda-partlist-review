@@ -1,7 +1,14 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: lightr
 title: lightr
-chapters: [general, sp]
+sets:
+  data_import:
+    role: reference
+    review_url: https://github.com/ropensci/software-review/issues/267
+    chapters:
+      software_packaging: {}
+      general: {}
 components:
   - name: lightr
     repository: https://github.com/ropensci/lightr

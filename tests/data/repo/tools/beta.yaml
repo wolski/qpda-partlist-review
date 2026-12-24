@@ -1,7 +1,9 @@
-schema: 2
+schema: 3
 tool: beta
 title: Beta
-chapters: [general, qp]
+sets:
+  quantitative_proteomics:
+    chapters: {general: {}, proteomics_downstream_analysis: {}}
 components:
   - name: betapy
     repository: https://example.org/beta/betapy

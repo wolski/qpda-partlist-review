@@ -48,7 +48,7 @@ export interface ToolPage {
 
 const MISSING = '—'
 
-function sectionTitles (data: Export, ids: string[]): string[] {
+function sectionTitles (data: Pick<Export, 'sections'>, ids: string[]): string[] {
   return ids.map(id => {
     const section = data.sections.find(item => item.id === id)
     if (!section) throw new Error(`No section ${id}`)
@@ -104,7 +104,7 @@ function statsRow (component: Component): StatsRow {
 }
 
 /** The configuration page of `toolId`. */
-export function toolPage (data: Export, toolId: string): ToolPage {
+export function toolPage (data: Export, toolId: string, sections = data.sections): ToolPage {
   const tool = data.tools.find(item => item.id === toolId)
   if (!tool) throw new Error(`No tool ${toolId}`)
   const yamlFile = `tools/${tool.id}.yaml`
@@ -116,7 +116,7 @@ export function toolPage (data: Export, toolId: string): ToolPage {
       name: component.name,
       repository: repositoryUrl(component.repository),
       version: component.version,
-      sections: component.sections === null ? 'All runs' : sectionTitles(data, component.sections).join(', '),
+      sections: component.sections === null ? 'All runs' : sectionTitles({ sections }, component.sections).join(', '),
       licence: component.licence,
       language: component.language
     })),

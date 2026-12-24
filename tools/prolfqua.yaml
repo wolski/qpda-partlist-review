@@ -1,7 +1,15 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: prolfqua
 title: prolfqua + prolfquapp
-chapters: [general, eda, regression, unsupervised, qp, sp]
+sets:
+  quantitative_proteomics:
+    chapters:
+      general: {}
+      exploratory_data_analysis: {}
+      regression: {}
+      unsupervised_learning: {}
+      proteomics_downstream_analysis: {}
 components:
   - name: prolfqua
     repository: https://github.com/fgcz/prolfqua

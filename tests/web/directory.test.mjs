@@ -6,6 +6,7 @@ import { downloadGroups, reportPage, selectLinks } from '../../viewer/src/qpdac/
 import { loadExport } from '../../viewer/src/qpdac/data.ts'
 import { comparisonTabs } from '../../viewer/src/qpdac/projections/navigation.ts'
 import { homeView } from '../../viewer/src/qpdac/shell/home.ts'
+import { downloadsView } from '../../viewer/src/qpdac/shell/downloads.ts'
 
 const generation = '@' + 'a'.repeat(32)
 const qpda = { id: 'qpda', title: 'Proteomics', folder: `results/${generation}-qpda/`, format: 10 }
@@ -49,6 +50,28 @@ test('Home and navigation use the published roster independently of the default 
   selectLinks([])
 })
 
+test('Downloads uses release indexes online and mounted JSON offline without loading a comparison', t => {
+  const requests = []
+  t.mock.method(globalThis, 'fetch', async path => {
+    requests.push(path)
+    return Response.json([])
+  })
+  const data = { sets: publication.sets, comparison: next }
+  selectLinks(publication.sets, next)
+  t.after(() => selectLinks([]))
+  const local = downloadsView(data, true)
+  assert.deepEqual(local.values[0].map(tab => [tab.values[0], tab.values[3]]), [
+    ['#/overview?set=qpda', qpda.folder + 'data/qpdac.json'],
+    ['#/overview?set=future', next.folder + 'data/qpdac.json']
+  ])
+  assert.match(local.strings[0], /href="\/releases\/"/)
+  assert.deepEqual(requests, [])
+  downloadsView(data, false)
+  assert.deepEqual(requests, [next.folder + 'rounds/versions.json', qpda.folder + 'rounds/versions.json'])
+  selectLinks([])
+  assert.equal(downloadsView(data, true).values[0][0].values[3], 'data/qpdac.json')
+})
+
 test('Home explains the review once before the cards, regardless of which sets are loaded', () => {
   const imports = { id: 'data_import', title: 'Scientific data import' }
   const stats = { id: 'ropensci_stats', title: 'rOpenSci statistical software' }
@@ -79,7 +102,7 @@ test('untrusted paths, unsupported catalogs and duplicate IDs never direct reque
 })
 
 test('a damaged comparison does not prevent loading another published export', async t => {
-  const raw = JSON.stringify({ format: 10, sets: [next] })
+  const raw = JSON.stringify({ format: 10, sets: [next], chapters: [], tables: [] })
   const sha256 = createHash('sha256').update(raw).digest('hex')
   t.mock.method(globalThis, 'fetch', async url => url === 'missing'
     ? new Response(null, { status: 404 }) : new Response(raw))

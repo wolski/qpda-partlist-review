@@ -1,7 +1,27 @@
-import type { Export } from './types.js'
+import type { FullExport } from './types.js'
 import type { PublishedSet } from './directory.js'
+import { chapterBooks, chapterDigests, currentBooks } from './projections/books.js'
 
-export const EXPORT_FORMAT = 11
+export const EXPORT_FORMAT = 12
+
+async function sha256 (bytes: ArrayBuffer) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(hash, n => n.toString(16).padStart(2, '0')).join('')
+}
+
+/** Never supply a modern citation based solely on an archived chapter's name. */
+async function resolveBooks (data: FullExport) {
+  const archived = data.tables.some(t => t.id === 'books' || t.id === 'chapter_books')
+  const index = chapterBooks(data.tables)
+  await Promise.all(data.chapters.map(async chapter => {
+    chapter.book = index.get(chapter.id)
+    if (archived || !globalThis.crypto?.subtle) return
+    const book = currentBooks.get(chapter.id)
+    if (book && await sha256(new TextEncoder().encode(chapter.text).buffer) === chapterDigests.get(chapter.id)) {
+      chapter.book = { ...book, suppliedByViewer: true }
+    }
+  }))
+}
 
 /** A standalone export can be opened directly instead of selecting a catalog entry. */
 export function exportUrl (set?: PublishedSet): string {
@@ -9,20 +29,20 @@ export function exportUrl (set?: PublishedSet): string {
   return new URL(named ?? `${set?.folder ?? ''}data/qpdac.json`, document.baseURI).href
 }
 
-export async function loadExport (url: string, set?: PublishedSet): Promise<Export> {
+export async function loadExport (url: string, set?: PublishedSet): Promise<FullExport> {
   const response = await fetch(url, { cache: 'no-cache' })
   if (!response.ok) throw new Error(`Cannot read ${url}: ${response.status} ${response.statusText}`)
   const bytes = await response.arrayBuffer()
   if (set && globalThis.crypto?.subtle) {
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-    if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== set.sha256) {
+    if (await sha256(bytes) !== set.sha256) {
       throw new Error(`Unexpected export checksum for ${set.title}`)
     }
   }
-  const data = JSON.parse(new TextDecoder().decode(bytes)) as Export
-  if (![10, EXPORT_FORMAT].includes(data.format) || (set && data.format !== set.format)) {
+  const data = JSON.parse(new TextDecoder().decode(bytes)) as FullExport
+  if (![10, 11, EXPORT_FORMAT].includes(data.format) || (set && data.format !== set.format)) {
     throw new Error(`Export format ${String(data.format)} is incompatible with this viewer`)
   }
   if (set && !data.sets.some(s => s.id === set.id)) throw new Error(`Missing comparison ${set.id}`)
+  await resolveBooks(data)
   return data
 }

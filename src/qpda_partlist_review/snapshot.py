@@ -124,9 +124,8 @@ def _checked_files(root: Path, data: Json) -> list[Path]:
     if missing:
         msg = f"missing review evidence: {_shown([str(path) for path in missing])}"
         raise QpdaError(msg)
-    files.extend(
-        root / "config" / name for name in ("sets.tsv", "set_tools.tsv", "set_chapters.tsv")
-    )
+    tables = ("sets", "chapters", "set_chapters", "books", "chapter_books")
+    files.extend(root / "config" / f"{table}.tsv" for table in tables)
     if (root / ROUND).is_file():
         files.append(root / ROUND)
     hosts = _model_hosts()
@@ -201,7 +200,8 @@ This archive contains the comparison and the evidence behind it. Each review ass
 ## Layout
 
 - `{EXPORT_FILE}` contains eligible reports, set-specific scores and coverage. Its `issues` list explains any omissions.
-- `config/sets.tsv`, `config/set_tools.tsv` and `config/set_chapters.tsv` define the comparison sets.
+- `config/sets.tsv`, `config/chapters.tsv` and `config/set_chapters.tsv` define sets and allowed chapters. The export contains each original tool YAML and its resolved memberships.
+- `config/books.tsv` and `config/chapter_books.tsv` record the source, citation and adaptation of each chapter. Attribution has no effect on prompts or scores.
 - `reviews/round.json` records the intended reviewers, adversary assignments and resolved commits for rounds with a manifest.
 - `reviews/<tool>/features/<set>/<revision>/<reviewer>/`: an independent scan with `features.md`, its complete prompt, run record and session
 - `reviews/<tool>/<run>/<harness>-<model>/`: one review

@@ -129,10 +129,12 @@ def gemini_repo(repo: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch) -> 
     shutil.copy(REPO_ROOT / "workflow.smk", repo)
     with (repo / "config/review-grid.yaml").open("a", encoding="utf-8") as stream:
         stream.write("pi_agent_dir: ~/.config/qpda/pi-agent\n")
+    replace_in(
+        repo / "tools/alpha.yaml", "sets:\n", "sets:\n  data_import: {chapters: {general: {}}}\n"
+    )
     for table, row in (
-        ("sets", "data_import\tImport\tImport?\t0"),
+        ("sets", "data_import\tImport\tImport?\t0\tdata_import"),
         ("set_chapters", "data_import\tgeneral"),
-        ("set_tools", "data_import\talpha\tmember\t"),
     ):
         with (repo / f"config/{table}.tsv").open("a", encoding="utf-8") as stream:
             stream.write(row + "\n")

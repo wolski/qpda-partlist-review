@@ -1,7 +1,14 @@
-schema: 2
+# yaml-language-server: $schema=../schema/tool.schema.json
+schema: 3
 tool: ernest
 title: ernest
-chapters: [general, sp]
+sets:
+  ropensci_statistical_software:
+    role: reference
+    review_url: https://github.com/ropensci/software-review/issues/730
+    chapters:
+      general: {}
+      software_packaging: {}
 components:
   - name: ernest
     repository: https://github.com/ropensci/ernest

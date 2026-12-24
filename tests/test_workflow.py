@@ -13,12 +13,14 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from qpda_partlist_review.assemble import load_comparison
+from qpda_partlist_review.profile import GitHistory, profile_tool
 from qpda_partlist_review.workflow import (
     adversary_targets,
     codex_slots,
     default_review_targets,
     endpoint_slots,
     local_label_pattern,
+    pending_profiles,
     review_targets,
     reviewer,
     reviewers,
@@ -61,8 +63,6 @@ def test_default_targets_discover_new_tools_and_both_review_outputs(
     (repo / "tools/new_tool.yaml").write_text(
         alpha.replace("tool: alpha", "tool: new_tool"), encoding="utf-8"
     )
-    with (repo / "config/set_tools.tsv").open("a", encoding="utf-8") as table:
-        table.write("qpda\tnew_tool\tmember\t\n")
     added = set(default_review_targets(repo, config)) - before
     assert added == {
         f"reviews/new_tool/{run}/{label}/{filename}"
@@ -77,8 +77,12 @@ def test_review_grids_cover_the_tools_chapters_and_excluded_sections_too(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    replace_in(repo / "tools/alpha.yaml", "papers:", "excluded_sections: [QP2]\npapers:")
-    replace_in(repo / "tools/beta.yaml", "chapters: [general, qp]", "chapters: [general]")
+    replace_in(
+        repo / "tools/alpha.yaml",
+        "proteomics_downstream_analysis: {}",
+        "proteomics_downstream_analysis: {excluded_sections: [QP2]}",
+    )
+    replace_in(repo / "tools/beta.yaml", ", proteomics_downstream_analysis: {}", "")
     config = {
         "tools": "all",
         "models": [
@@ -193,18 +197,7 @@ def test_site_refreshes_unselected_reports_with_no_local_jobs(repo: Path, tmp_pa
     profiler = repo / "src/qpda_partlist_review/profile.py"
     profiler.parent.mkdir(parents=True)
     profiler.touch()
-    (repo / "tools/alpha.profile.json").write_text(
-        json.dumps(
-            {
-                "schema": 1,
-                "tool": "alpha",
-                "measured_on": "2026-12-01",
-                "components": [],
-                "papers": [],
-            }
-        ),
-        encoding="utf-8",
-    )
+    _profile_alpha(repo)
     (repo / "Makefile").write_text(
         ".PHONY: docs\ndocs:\n\t" + sys.executable + " -c 'from pathlib import Path; "
         "from qpda_partlist_review.api import stage_site, write_export; "
@@ -327,3 +320,30 @@ def test_grid_runs_gemini_on_either_side_of_an_adversary_pair(
     assert [a.label for a in review.adversaries] == [second]
     if gemini_first:
         assert 'read {"path": "src"}' in (root / target).with_name("prompt.md").read_text()
+
+
+def _profile_alpha(repo: Path) -> None:
+    profile_tool(
+        repo,
+        "alpha",
+        fetch=lambda _: {"cited_by_count": 2},
+        git=lambda _r, _v: GitHistory("2020", "2021", 2, 3, 4),
+    )
+
+
+def test_profile_inputs(repo: Path) -> None:
+    profiler = repo / "src/qpda_partlist_review/profile.py"
+    profiler.parent.mkdir(parents=True)
+    profiler.touch()
+    config = {"tools": ["alpha"]}
+    assert pending_profiles(repo, {"tools": "all"}) == ["alpha", "beta"]
+    assert pending_profiles(repo, config) == ["alpha"]
+    _profile_alpha(repo)
+    replace_in(repo / "tools/alpha.yaml", ", proteomics_downstream_analysis: {}", "")
+    assert not pending_profiles(repo, config)
+    assert pending_profiles(repo, {"tools": "all"}) == ["beta"]
+    replace_in(repo / "tools/alpha.yaml", "v1.2.0", "v1.3.0")
+    assert pending_profiles(repo, config) == ["alpha"]
+    _profile_alpha(repo)
+    replace_in(repo / "tools/alpha.yaml", "alpha.2024", "alpha.2025")
+    assert pending_profiles(repo, config) == ["alpha"]

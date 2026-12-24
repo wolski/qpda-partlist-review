@@ -202,9 +202,11 @@ def test_missing_template_is_reported(repo: Path) -> None:
 
 
 def test_write_prompts_covers_every_run_of_each_tools_chapters(repo: Path, tmp_path: Path) -> None:
-    replace_in(repo / "tools/beta.yaml", "chapters: [general, qp]", "chapters: [general]")
+    replace_in(repo / "tools/beta.yaml", ", proteomics_downstream_analysis: {}", "")
     replace_in(
-        repo / "tools/alpha.yaml", "tool: alpha\n", "tool: alpha\nexcluded_sections: [QP2]\n"
+        repo / "tools/alpha.yaml",
+        "proteomics_downstream_analysis: {}",
+        "proteomics_downstream_analysis: {excluded_sections: [QP2]}",
     )
     written = write_prompts(repo, tmp_path / "prompts")
     assert [path.relative_to(tmp_path / "prompts").as_posix() for path in written] == [
