@@ -6,6 +6,8 @@
 
 - **Comparison** groups each set's chapters by book. The top-level **Books** tab lists every book in the release and shows which sets use each chapter. Overview and Comparison link to each chapter's citation and adaptation notes. Tool editor shows the same details inline. Older ZIPs retain their source labels when the viewer cannot verify a matching chapter. Book metadata leaves prompts, run selection and scores unchanged.
 
+- Thanks to Jonas Grossmann for [proposing clearer chapter names in PR #6](https://github.com/wolski/qpda-partlist-review/pull/6). The viewer now shows **Exploratory Data Analysis**, **Unsupervised Learning**, **Quantitative Proteomics** and **Software Packaging** in tabs and headings, including when you open older ZIPs.
+
 - Tool editor brings repositories, sets, chapters and papers together in one form. Edit the form or YAML to see validation results and review totals for each set, online or offline.
 
 - Each schema 3 tool file declares its sets, chapters and chapter-specific scoring exclusions. Export format 12 records exclusions per membership. Formats 10 and 11 remain readable and original downloads stay intact.
